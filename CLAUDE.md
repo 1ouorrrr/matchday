@@ -7,17 +7,19 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 `server/providers.js`는 외부 데이터 수집만 담당한다.
 
 ## 반드시 유지할 동작
-- 기본 LCK 데이터는 T1 정규 라운드 1~4의 26경기다. LCK컵, Road to MSI, 플레이오프는 포함되지 않는다.
+- 기본 화면은 빈 달력이다. 공용(기본) 일정은 DB에 넣지 않으며, 팀 일정은 로그인한 사용자가 `경기 추가`로 넣은 개인 달력만 보인다(2026-12-12 사용자 결정).
+- `data/datasets/lck-2026.json`(T1 정규 라운드 1~4, 26경기)은 `경기 추가 → LCK → T1`의 저장 데이터다. LCK컵, Road to MSI, 플레이오프는 포함되지 않는다.
 - 다른 종목을 추가할 때 화면에 종목별 조건문을 추가하지 않고 공통 JSON 계약과 provider adapter를 사용한다.
 - `id`는 재수집 때 유지한다. 같은 경기의 시간 변경으로 메모가 사라지면 안 된다.
 - 경기 시각은 시간대가 있는 ISO 문자열로 입력하고 UTC 저장, KST 화면 표시한다.
 - 데이터 출처, 수집 범위, 확인일, 실데이터/연습용 여부를 표시한다. 미발표 일정이나 API 실패를 가상 경기로 채우지 않는다.
 - 표시 원은 `aspect-ratio: 1 / 1; border-radius: 50%`로 유지한다. 390px 모바일과 PC에서 확인한다.
+- 모바일(≤740px)에서 미니 달력은 큰 날짜(APR)와 같은 vw 비율로 커지고, 오늘의 문구는 미니 달력과 겹치지 않게 왼쪽 칸에서 작은 글씨로 줄바꿈한다. 경기 수가 0이면 `총 경기수`를 표시하지 않는다.
 - 오늘 영역은 선택한 달과 무관하게 KST 오늘을 기준으로 한다. 경기 없음은 '현재 데이터에 등록된 경기 없음'으로 표현한다.
 - 입력/외부 응답을 HTML에 삽입할 때 이스케이프한다. 출처 URL은 HTTPS만 허용한다.
 - Postgres RLS를 켜고 사용자 JWT로 요청한다. 일반 요청에 관리자 키를 사용하지 않는다. Origin 검증을 제거하지 않는다.
 - API 키는 `.env` 또는 배포 환경변수에만 둔다. DB/`.env`/학번은 GitHub에 올리지 않는다.
-- 기본 JSON은 검증 후 db:seed로 입력한다. 기존 SQLite는 읽기 전용 이전 도구로 처리하고 삭제하지 않는다.
+- 시드(db:seed)는 두지 않는다. 기존 SQLite는 읽기 전용 이전 도구로 처리하고 삭제하지 않는다.
 - 자동 수집은 지원 목록에 있는 대회만 허용한다. 사용자 입력 URL을 fetch하지 않는다.
 
 ## 검사
@@ -45,13 +47,14 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 | 반응형(PC 월간 목록, 모바일 원형 유지) | 완료 | `public/styles.css` | AI_LOG 2026-12-11~12 |
 | 경기 추가·자동 수집(ESPN·MLB·롤드컵) | 완료, LCK 신규 수집은 미검증 | `server/providers.js`, `server/riot.js`, `server/schedule.js` | AI_LOG 2026-12-11~12 |
 | 날짜별 통합 팝업·경기별 메모 CRUD·말풍선 | 완료 | `public/app.js`, `server/supabase-store.js` | AI_LOG 2026-12-11~12 |
-| 팀 삭제(기본 T1 계정별 제외 포함) | 완료 | `server/supabase-store.js`, migration SQL | AI_LOG 2026-12-12 |
-| 회원가입·로그인(Supabase Auth) | 코드 완료, 클라우드 미검증 | `server/supabase-auth.js`, `public/account*.{html,js}` | AI_LOG 2026-12-12 |
+| 팀 삭제(개인 달력 삭제) | 완료 | `server/supabase-store.js`, migration SQL | AI_LOG 2026-12-12 |
+| 회원가입·로그인(Supabase Auth) | 완료, 클라우드·배포 검증 | `server/supabase-auth.js`, `public/account*.{html,js}` | AI_LOG 2026-12-12 |
 | 기기 일정 사본(IndexedDB) | 완료 | `public/cache.js` | AI_LOG 2026-12-11 |
-| Supabase DB·RLS | 코드·로컬 검증 완료, 클라우드 연결 진행 | `supabase/migrations/*.sql`, `scripts/supabase-seed.js` | AI_LOG 2026-12-12 |
+| Supabase DB·RLS | 완료, 클라우드 검증 27/27 | `supabase/migrations/*.sql`, `scripts/verify-cloud-api.mjs` | AI_LOG 2026-12-12 |
+| 빈 기본 달력·T1은 추가 시에만·모바일 표지 비율 | 완료 | `server/supabase-store.js`, `public/app.js`, `public/styles.css` | AI_LOG 2026-12-12 (Claude Code) |
 | Claude Code 훅·서브에이전트·dev-log 스킬 | 완료 | `.claude/` | AI_LOG 2026-12-12 (Claude Code) |
-| GitHub 저장소·푸시 | 진행 | — | — |
-| Vercel 배포 | 진행 | `vercel.json`, `api/index.js` | — |
+| GitHub 저장소·푸시 | 진행(https://github.com/1ouorrrr/matchday) | — | AI_LOG 2026-12-12 (Claude Code) |
+| Vercel 배포 | 완료(https://matchday-nine-self.vercel.app) | `vercel.json`, `api/index.js` | AI_LOG 2026-12-12 (Claude Code) |
 
 ## 제출 기록
 GitHub 푸시와 배포 URL을 임의 작성하지 않는다. 로컬 커밋은 푸시가 아니다.

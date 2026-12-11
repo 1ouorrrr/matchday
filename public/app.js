@@ -36,7 +36,7 @@ function renderMini(){
   for(let i=0;i<offset;i++)cells+='<span></span>';
   const matches=visibleMatches(),monthMatches=matches.filter(x=>x.date.startsWith(`${y}-${String(m+1).padStart(2,'0')}`));
   for(let day=1;day<=count;day++){const key=dayKey(y,m,day);cells+=`<span class="${matches.some(x=>x.date===key)?'mini-match':''}">${day}</span>`;}
-  $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div><div class="mini-summary">총 경기수: ${monthMatches.length}경기</div>`;
+  $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div>${monthMatches.length?`<div class="mini-summary">총 경기수: ${monthMatches.length}경기</div>`:''}`;
   $('mini-next').setAttribute('aria-label',`${y}년 ${m+1}월 ${monthMatches.length}경기, 큰 달력으로 이동`);
 }
 function renderCalendar(){
@@ -148,7 +148,7 @@ async function showDayDialog(date){
 function showSources(){if(!state.meta)return;const m=state.meta;
   const sources=m.sources?.length?m.sources:[{name:m.sourceName,url:m.sourceUrl}];
   $('sources-content').innerHTML=`<div class="source-copy"><p><strong>${esc(m.title)} · ${esc(m.subtitle)}</strong><br>${esc(m.coverage)}</p><p>${esc(m.timeNote)}</p><p>출처 확인일: ${esc(m.verifiedAt)}<br>데이터 종류: ${m.isDemo?'연습용 가상 데이터':'출처를 확인해 수록한 경기 데이터'}</p>${sources.filter(s=>/^https:\/\//i.test(String(s.url||''))).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a>`).join('')}<p class="muted-note">이 사이트는 주최 측과 무관한 비공식 팬 프로젝트입니다. 수록되지 않은 경기는 달력에 표시되지 않습니다. 주황색 표시는 수록된 경기일을 뜻하며, 실시간 중계를 의미하지 않습니다.</p></div>`;
-  if(m.personal){const actions=document.createElement('div');actions.className='source-actions';const remove=document.createElement('button');remove.textContent='이 개인 달력 삭제';remove.className='secondary';remove.onclick=async()=>{if(!confirm('이 달력과 해당 메모를 삭제할까요?'))return;try{await api('/api/datasets',{method:'DELETE'});state.dataset='lck-2026';$('sources').close();await init();toast('개인 달력을 삭제했습니다.');}catch(e){toast(e.message);}};actions.append(remove);$('sources-content').append(actions);}
+  if(m.personal){const actions=document.createElement('div');actions.className='source-actions';const remove=document.createElement('button');remove.textContent='이 개인 달력 삭제';remove.className='secondary';remove.onclick=async()=>{if(!confirm('이 달력과 해당 메모를 삭제할까요?'))return;try{await api('/api/datasets',{method:'DELETE'});state.dataset='';$('sources').close();await init();toast('개인 달력을 삭제했습니다.');}catch(e){toast(e.message);}};actions.append(remove);$('sources-content').append(actions);}
   $('sources').showModal();
 }
 function renderBadges(){
@@ -289,7 +289,7 @@ async function syncCurrent(){
     await init();toast(updated+'개 팀을 갱신했습니다.'+(failed?' '+failed+'개 팀은 연결 실패로 기존 일정을 유지합니다.':''));
   }catch(e){toast(e.message);}finally{button.disabled=false;button.textContent='일정 갱신';}
 }
-async function init(){error('');const {datasets}=await api('/api/datasets');state.datasets=datasets;if(!datasets.length){state.dataset='';state.meta={title:'나의 경기 달력',sport:'',teams:[],displayColor:'#fa583b'};state.matches=[];renderBadges();renderCalendar();if(state.user)await updateSnapshot();renderCacheStatus();return;}if(state.dataset==='ALL'&&datasets.filter(d=>d.defaultTeam).length>=2){await chooseAll();if(state.user)await updateSnapshot();renderCacheStatus();return;}const preferred=datasets.find(d=>d.id===state.dataset)||datasets.find(d=>d.id==='lck-2026')||datasets[0];await chooseDataset(preferred.id);if(state.user)await updateSnapshot();renderCacheStatus();}
+async function init(){error('');const {datasets}=await api('/api/datasets');state.datasets=datasets;if(!datasets.length){state.dataset='';state.meta={title:'나의 경기 달력',sport:'',teams:[],displayColor:'#fa583b'};state.matches=[];renderBadges();renderCalendar();if(state.user)await updateSnapshot();renderCacheStatus();return;}if(state.dataset==='ALL'&&datasets.filter(d=>d.defaultTeam).length>=2){await chooseAll();if(state.user)await updateSnapshot();renderCacheStatus();return;}const preferred=datasets.find(d=>d.id===state.dataset)||datasets[0];await chooseDataset(preferred.id);if(state.user)await updateSnapshot();renderCacheStatus();}
 $('prev').onclick=()=>setMonth(-1);$('next').onclick=()=>setMonth(1);
 $('mini-next').onclick=()=>$('calendar').scrollIntoView({behavior:'smooth',block:'start'});
 $('today').onclick=()=>{const today=todayKST();state.year=Number(today.slice(0,4));state.month=Number(today.slice(5,7))-1;state.selected=today;renderCalendar();};

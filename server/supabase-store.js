@@ -15,10 +15,6 @@ export function createSupabaseStore(client,account){
   async function save(input){
     if(!account)throw fail(401,'로그인이 필요합니다.');
     const data=structuredClone(validateSchedule(input)),originalId=data.id;
-    if(originalId==='local-lck-2026-T1'){
-      if((await datasets()).some(d=>d.id==='lck-2026'))return {id:'lck-2026',count:(await matches('lck-2026')).length,reused:true};
-      return client.request('/rest/v1/rpc/restore_calendar',{method:'POST',token,body:{p_id:'lck-2026'}});
-    }
     data.id=personalId(account.id,originalId);data.originalId=originalId;
     return client.request('/rest/v1/rpc/import_schedule',{method:'POST',token,body:{p_data:data}});
   }

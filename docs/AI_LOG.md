@@ -171,3 +171,27 @@ Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키�
 - 수정: 001 재실행 후 확인 쿼리로 검증. 기본 데이터는 관리자(secret) 키 대신 SQL Editor에서 `request.jwt.claims`를 service_role로 설정한 트랜잭션 안에서 `import_schedule`을 호출해 입력 → 관리자 키를 로컬 `.env`에 둘 필요가 없어짐.
 - 근거: 확인 쿼리 결과 — 테이블 `datasets, hidden_datasets, matches, notes, teams`, 정책 10개, 함수 `import_schedule, remove_calendar, restore_calendar`; 제약 `datasets_meta_size … teams_short_len` 8개, 트리거 `datasets_limit`; 시드 결과 `{"id":"lck-2026","count":26}`.
 - 남은 한계: 앱 서버의 publishable 키 연결, 실제 가입·로그인·메모 CRUD·계정 격리의 클라우드 검증은 다음 단계.
+
+## 2026-12-12 — GitHub 저장소·푸시와 Vercel 배포
+- 도구: Claude Code + 앱 내장 브라우저(GitHub·Vercel 웹 화면), git, `scripts/verify-cloud-api.mjs`. 사람이 한 일: GitHub·Vercel 로그인, Vercel GitHub 앱 설치 승인, Vercel 본인 확인 코드 입력.
+- 요청: "알아서하고 결과만 알려줘", "문제지에 있는거 빠짐없이"
+- 결과: 공개 저장소 https://github.com/1ouorrrr/matchday 생성. 푸시 ① 02:42 KST `854e34c`(초기 구현) ② 02:43 KST `27c83b8`까지(Claude Code 구성·보안 점검·클라우드 검증) ③ 02:54 KST `f08d27f`(배포 버그 수정). Vercel 프로젝트 `matchday`(Preset Other) 배포 → https://matchday-nine-self.vercel.app, 비로그인 HTTP 200, HSTS·CSP 헤더 확인.
+- 문제 1: Vercel CLI 로그인 승인 화면의 Allow Access 버튼이 비활성화되어 CLI로 환경변수를 넣을 수 없었음.
+- 판단 1: 버튼 우회 대신 Vercel 웹 설정 화면에서 직접 입력. publishable 키는 공개용이라 화면 입력 가능, secret 키는 넣지 않음.
+- 문제 2(사람 검토): 사용자가 배포 화면을 보고 "디자인·캘린더가 없고 폰트도 다르다"고 지적. 로컬·배포 화면을 나란히 비교한 결과 CSS·조선굴림체(`ChosunGu loaded`)는 같았고, publishable 키 미설정으로 데이터 API가 503을 반환해 달력이 비어 보인 것이었음.
+- 문제 3(배포에서만 발생): 키를 넣은 뒤에도 달력·메모 조회가 400 "지원하지 않는 검색 조건". 로컬에서는 재현되지 않음. 원인은 `vercel.json`의 `/api/:path*` → `/api/index` 재작성이 요청 주소에 `?path=<경로>`를 덧붙이고, 서버의 쿼리 허용 목록 검사가 이를 거절한 것.
+- 판단 3: 허용 목록 검사(보안)는 유지하고, Vercel 진입점에서만 재작성이 붙인 `path` 키를 제거.
+- 수정 3: `api/index.js`에 `stripRewriteParam` 추가, `tests/hardening.test.js` 회귀 테스트 추가.
+- 근거: 수정 전 배포 검증 22/26(공개 일정·메모 조회 4건 실패) → 수정 후 26/26 통과. 390px에서 원 1:1 유지·가로 넘침 없음 확인. 검증용 임시 계정은 SQL로 삭제(users 0).
+
+## 2026-12-12 — 빈 기본 달력, T1은 추가 시에만 / 모바일 표지 비율
+- 도구: Claude Code(코드 수정·검사), 앱 내장 브라우저(390·600·740·1280px 화면 확인, Supabase SQL Editor)
+- 요청(사람 검토·결정): "t1일정은 추가시에만 넣는거야 기본은 캘린더만 보여줘야해", "경기수가 없으면 총경기수도 아예삭제", "모바일로 좁아지면 캘린더가 왼쪽 큰 날짜 문구만큼 비율이 커져야 되는데 여전히 작네", "왼쪽 오른쪽이 구분이 안되잖아", 오늘의 문구 두 번째 문장을 모바일에서 숨겼다가 "다시 살려줘…글씨 크기를 작게 하는 게 낫겠어"로 방향 변경. 원 안 `vs KT`에 T1이 없다는 질문에는 740px 이하에서 `.self-team`을 숨기는 기존 디자인(PC는 `T1 vs KT`)임을 측정으로 확인해 설명.
+- 결과: 처음 접속하면 팀 버튼 0개·경기 0개인 빈 달력. 로그인 후 `경기 추가 → LCK → T1`을 하면 그 계정의 개인 달력으로 26경기가 저장되고 다른 계정·비로그인에게는 보이지 않음. 이번 달 경기 수가 0이면 `총 경기수` 줄을 출력하지 않음. 모바일 미니 달력은 `clamp(136px,31vw,220px)`로 큰 날짜와 함께 커지고, 오늘의 문구는 오른쪽에 미니 달력 폭만큼 여백을 두고 작은 글씨(390px에서 약 12.9px)·어절 단위 균형 줄바꿈.
+- 문제 1: 기존 구조는 T1을 모든 사람이 보는 공용 데이터로 시드하고, T1을 "추가"하면 숨김을 해제하는 특수 분기(`restore_calendar`)를 썼음 → 사용자의 의도(기본은 빈 달력)와 다름. CLAUDE.md의 "기본 LCK 데이터는 T1 26경기" 규칙도 같은 전제였음.
+- 판단 1: 앱에 이미 데이터가 없을 때 빈 달력을 그리는 처리가 있으므로, 사용자가 대안으로 제시한 'MATCHDAY라는 빈 팀'을 만들지 않고 공용 데이터 자체를 없앰. T1 추가는 다른 팀과 같은 개인 달력 경로로 통일.
+- 수정 1: `server/supabase-store.js` 특수 분기 삭제, `scripts/supabase-seed.js`·`db:seed` 제거, `public/app.js` 기본 선택값에서 `lck-2026` 제거·`총 경기수` 0일 때 숨김, `public/index.html` 제목을 `나의 경기 달력`으로, Supabase에서 `delete from public.datasets where id='lck-2026' and owner is null` 실행, CLAUDE.md 규칙 갱신, `verify-cloud-api.mjs`를 "빈 상태 → A가 T1 추가 → B·비로그인 격리 → 각자 메모·삭제" 흐름 27항목으로 재작성.
+- 문제 2: 미니 달력을 키우자 390px에서 아래 오늘의 문구와 겹쳐 좌우 구분이 안 됨(사용자 지적). 740px에서는 미니 달력이 표지 영역 밖으로 23px 나감.
+- 수정 2: 모바일에서 오늘의 문구에 미니 달력 폭+14px 오른쪽 여백, 표지 최소 높이를 미니 달력 폭에 비례하도록 지정. 두 번째 문장 숨김은 사용자 요청으로 되돌리고 글씨 크기 축소로 대체.
+- 근거: Supabase 확인 쿼리 datasets 0·matches 0·teams 0·users 0. 로컬(클라우드 DB) 검증 첫 실행 16/27 실패 — 원인은 수정 전 코드로 떠 있던 로컬 서버(응답에 예전 오류 문구) → 서버 재시작 후 27/27 통과. `npm test` 23 통과·1 skip·0 실패. 측정값: 390px 문구 오른쪽 끝 222px < 미니 달력 시작 236px, 가로 넘침 없음, PC(1280px) 표시는 변경 없음.
+- 남은 한계: 배포 주소에서 같은 27항목 재검증과 임시 계정 정리는 푸시 후 진행.

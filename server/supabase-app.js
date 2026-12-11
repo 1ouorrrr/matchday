@@ -88,7 +88,7 @@ export function createSupabaseApp(options={}){
         return send(200,{matches,meta:{title:'등록한 팀 전체',subtitle:registered.map(d=>d.defaultTeamLabel||d.defaultTeam).join(' · '),defaultTeamLabel:'ALL',teams,coverage:`현재 등록한 ${registered.length}개 팀 달력 · ${matches.length}경기`,timeNote:'현재 등록된 팀의 저장된 경기만 모아 보여줍니다.',verifiedAt:new Date().toISOString().slice(0,10),isDemo:false,sources:registered.map(d=>({name:d.title+' · '+d.sourceName,url:d.sourceUrl}))}});
       }
       const dataset=url.searchParams.get('dataset')||datasets[0]?.id,metadata=datasets.find(d=>d.id===dataset);
-      if(!metadata)throw fail(404,'접근 가능한 일정이 없습니다. Supabase 초기 데이터를 확인해 주세요.');
+      if(!metadata)throw fail(404,'등록된 달력이 없습니다. 먼저 팀을 추가해 주세요.');
       if(url.pathname==='/api/datasets'&&req.method==='DELETE')return send(200,await store.remove(dataset));
       if(url.pathname==='/api/meta'&&req.method==='GET'){
         const [teams,rows]=await Promise.all([store.teams(dataset),store.matches(dataset)]);

@@ -1,14 +1,14 @@
 # Supabase 전환
 
 ## 현재 상태
-코드와 SQL/RLS 전환 완료, 로컬 PostgreSQL 검증 완료. 실제 Supabase 프로젝트 연결·데이터 이전·클라우드 검증은 아직 완료하지 않았습니다.
+Supabase 프로젝트 `matchday`(ap-northeast-2)에 001·002 마이그레이션 적용 완료. 기본 공용 데이터는 넣지 않습니다(빈 달력으로 시작). 클라우드 API 검증 `scripts/verify-cloud-api.mjs` 27/27 통과(로컬·배포).
 기존 SQLite 파일은 변경하거나 삭제하지 않습니다. 이미 실행 중인 이전 서버는 재시작 전까지 SQLite를 사용합니다.
 
 ## 연결 순서
 1. 본인 Supabase 계정으로 로그인하고 새 프로젝트 `matchday`를 만듭니다. DB 비밀번호는 본인이 설정·보관합니다.
 2. SQL Editor에서 `supabase/migrations/202612120001_matchday.sql` 전체를 한 번 실행합니다. 새 프로젝트 전용 초기 스키마입니다.
 3. `.env.example`을 `.env`로 복사하고 프로젝트의 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`를 설정합니다. legacy anon 키도 지원합니다.
-4. 초기 데이터 입력 시에만 `SUPABASE_SECRET_KEY`를 로컬 환경변수로 설정하고 `npm run db:seed`를 실행합니다. 이 키는 RLS를 우회하므로 앱의 publishable 키 자리에 넣으면 서버가 시작을 거부합니다.
+4. 초기 데이터 입력(seed)은 하지 않습니다. 앱 실행에는 `SUPABASE_SECRET_KEY`가 필요 없으며, 이 키를 publishable 키 자리에 넣으면 서버가 시작을 거부합니다.
 5. Authentication의 Site URL을 `http://localhost:3000`, 배포 후에는 실제 HTTPS 주소로 설정합니다. 이메일 인증을 사용하는 경우 가입 후 인증 메일 확인→로그인 흐름으로 동작합니다.
 6. `npm start`로 Supabase 서버를 실행합니다. 이전 서버가 3000 포트를 사용하면 먼저 정상 종료합니다. 설정이 없으면 SQLite로 몰래 대체하지 않고 시작을 중단합니다.
 7. `npm run test:supabase-live -- --allow-test-users`로 실제 계정 2개·CRUD·RLS를 검사합니다. 임시 검증 계정만 만들고 검사 후 제거합니다. 기존 사용자 계정을 삭제하지 않습니다.
@@ -25,7 +25,7 @@
 `npm run db:migrate-legacy`는 읽기 전용 사전 검사입니다. 두 계정의 이메일이 일치하는지 확인하고, 비밀번호를 읽거나 출력하지 않습니다.
 대상이 맞으면 `npm run db:migrate-legacy -- --apply`로 개인 달력과 메모를 이전합니다. 실패 시 기존 SQLite는 그대로이며 같은 대상에 다시 실행할 수 있습니다.
 이미 새 계정에 같은 ID로 저장한 메모는 이전 데이터로 덮어쓰므로 **첫 연결 직후, 새 메모를 작성하기 전에** 실행합니다.
-기본 공개 데이터는 먼저 seed를 실행해야 합니다. 이전 완료 후 로그인하여 내용을 확인하고 원본 SQLite는 백업으로 보관합니다.
+이전 완료 후 로그인하여 내용을 확인하고 원본 SQLite는 백업으로 보관합니다.
 작업이 끝나면 관리자 키와 이전용 환경변수를 런타임 환경에서 제거합니다.
 
 ## DB와 접근 제한

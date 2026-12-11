@@ -25,8 +25,8 @@ try{
   await assert.rejects(sb.remove(id));
   await sa.note(id,match,'DELETE');assert.equal((await sa.matches(id)).find(m=>m.id===match).saved,0);
   await sa.remove(id);assert(!(await sa.datasets()).some(d=>d.id===id));
-  const publicRows=await client.rows('datasets',{id:'eq.lck-2026'});assert.equal(publicRows.length,1);
-  console.log('PASS: live Supabase Auth, CRUD, user isolation, stable memos and public seed.');
+  const publicRows=await client.rows('datasets',{owner:'is.null'});assert.equal(publicRows.length,0,'기본 공용 일정은 없어야 합니다.');
+  console.log('PASS: live Supabase Auth, CRUD, user isolation, stable memos and empty default.');
 }finally{
   for(const id of created)await admin.request('/auth/v1/admin/users/'+id,{method:'DELETE'});
   console.log('Disposable verification accounts removed.');
