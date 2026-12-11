@@ -25,6 +25,34 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 데이터나 수집기를 변경할 때 `.claude/skills/schedule-check/SKILL.md` 절차를 적용하고
 `docs/AI_LOG.md`에 실제 결과만 기록한다.
 
+## Claude Code 구성 (2026-12-12부터)
+| 구분 | 파일 | 언제 쓰나 |
+|---|---|---|
+| 스킬 | `.claude/skills/schedule-check/SKILL.md` | 경기 데이터·수집기를 바꿀 때 출처·시간대·중복·권한 점검 |
+| 스킬 | `.claude/skills/dev-log/SKILL.md` | 기능 하나가 끝날 때마다 기록(요청→결과→문제→판단→수정→근거) |
+| 서브에이전트 | `.claude/agents/security-reviewer.md` | 푸시·배포 직전, server/·supabase/·api/ 변경 후. Read/Grep/Glob만 허용 |
+| 훅 | `.claude/settings.json` + `.claude/hooks/guard-and-check.mjs` | 수정 전: .env·SQLite 원본·비밀키 입력 차단 / 수정 후: 앱 코드면 `npm run check` 자동 실행. 기록은 `.claude/logs/hook.log` |
+
+## 기록 규칙
+- 기능 단위 작업이 끝날 때마다 `dev-log` 스킬로 `docs/AI_LOG.md`에 요청·결과·문제·판단·수정·근거를 남기고 아래 표를 갱신한다.
+- 2026-12-11~12 오전 개발은 Codex로 했다. Claude Code 사용 기록은 2026-12-12 이후 항목에만 쓴다.
+- 사람이 한 판단(화면 검토, 방향 결정, 계정 로그인)과 AI가 한 일(코드 작성·수정, 검사 실행)을 구분해 쓴다.
+
+## 기능별 개발 기록
+| 기능 | 상태 | 핵심 파일 | 기록 |
+|---|---|---|---|
+| 월간 달력·팀별 보기·오늘 경기 | 완료 | `public/app.js`, `public/styles.css` | AI_LOG 2026-12-11 |
+| 반응형(PC 월간 목록, 모바일 원형 유지) | 완료 | `public/styles.css` | AI_LOG 2026-12-11~12 |
+| 경기 추가·자동 수집(ESPN·MLB·롤드컵) | 완료, LCK 신규 수집은 미검증 | `server/providers.js`, `server/riot.js`, `server/schedule.js` | AI_LOG 2026-12-11~12 |
+| 날짜별 통합 팝업·경기별 메모 CRUD·말풍선 | 완료 | `public/app.js`, `server/supabase-store.js` | AI_LOG 2026-12-11~12 |
+| 팀 삭제(기본 T1 계정별 제외 포함) | 완료 | `server/supabase-store.js`, migration SQL | AI_LOG 2026-12-12 |
+| 회원가입·로그인(Supabase Auth) | 코드 완료, 클라우드 미검증 | `server/supabase-auth.js`, `public/account*.{html,js}` | AI_LOG 2026-12-12 |
+| 기기 일정 사본(IndexedDB) | 완료 | `public/cache.js` | AI_LOG 2026-12-11 |
+| Supabase DB·RLS | 코드·로컬 검증 완료, 클라우드 연결 진행 | `supabase/migrations/*.sql`, `scripts/supabase-seed.js` | AI_LOG 2026-12-12 |
+| Claude Code 훅·서브에이전트·dev-log 스킬 | 완료 | `.claude/` | AI_LOG 2026-12-12 (Claude Code) |
+| GitHub 저장소·푸시 | 진행 | — | — |
+| Vercel 배포 | 진행 | `vercel.json`, `api/index.js` | — |
+
 ## 제출 기록
 GitHub 푸시와 배포 URL을 임의 작성하지 않는다. 로컬 커밋은 푸시가 아니다.
 학생의 소감은 본인 답변을 근거로 기록한다. 화면 검토와 수정 요청은 사람이 검토한 사례로 기록하되 직접 코드를 편집했다고 쓰지 않는다.
