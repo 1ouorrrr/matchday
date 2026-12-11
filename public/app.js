@@ -147,7 +147,7 @@ async function showDayDialog(date){
 }
 function showSources(){if(!state.meta)return;const m=state.meta;
   const sources=m.sources?.length?m.sources:[{name:m.sourceName,url:m.sourceUrl}];
-  $('sources-content').innerHTML=`<div class="source-copy"><p><strong>${esc(m.title)} · ${esc(m.subtitle)}</strong><br>${esc(m.coverage)}</p><p>${esc(m.timeNote)}</p><p>출처 확인일: ${esc(m.verifiedAt)}<br>데이터 종류: ${m.isDemo?'연습용 가상 데이터':'출처를 확인해 수록한 경기 데이터'}</p>${sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a>`).join('')}<p class="muted-note">이 사이트는 주최 측과 무관한 비공식 팬 프로젝트입니다. 수록되지 않은 경기는 달력에 표시되지 않습니다. 주황색 표시는 수록된 경기일을 뜻하며, 실시간 중계를 의미하지 않습니다.</p></div>`;
+  $('sources-content').innerHTML=`<div class="source-copy"><p><strong>${esc(m.title)} · ${esc(m.subtitle)}</strong><br>${esc(m.coverage)}</p><p>${esc(m.timeNote)}</p><p>출처 확인일: ${esc(m.verifiedAt)}<br>데이터 종류: ${m.isDemo?'연습용 가상 데이터':'출처를 확인해 수록한 경기 데이터'}</p>${sources.filter(s=>/^https:\/\//i.test(String(s.url||''))).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a>`).join('')}<p class="muted-note">이 사이트는 주최 측과 무관한 비공식 팬 프로젝트입니다. 수록되지 않은 경기는 달력에 표시되지 않습니다. 주황색 표시는 수록된 경기일을 뜻하며, 실시간 중계를 의미하지 않습니다.</p></div>`;
   if(m.personal){const actions=document.createElement('div');actions.className='source-actions';const remove=document.createElement('button');remove.textContent='이 개인 달력 삭제';remove.className='secondary';remove.onclick=async()=>{if(!confirm('이 달력과 해당 메모를 삭제할까요?'))return;try{await api('/api/datasets',{method:'DELETE'});state.dataset='lck-2026';$('sources').close();await init();toast('개인 달력을 삭제했습니다.');}catch(e){toast(e.message);}};actions.append(remove);$('sources-content').append(actions);}
   $('sources').showModal();
 }
@@ -193,7 +193,7 @@ function dailyQuote(date){
 }
 function renderToday(){
   const date=todayKST(),matches=state.matches.filter(m=>m.date===date),team=state.meta.defaultTeamLabel||state.meta.defaultTeam||state.meta.title;
-  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><span>TODAY'S MOMENT</span><span class="today-divider" aria-hidden="true">/</span><time class="today-date" id="today-clock"></time></div>`+(matches.length?matches.map(m=>`<div class="today-game"><span class="orange-dot"></span><button data-match="${m.id}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} · ${esc(m.time)}</button><small>${esc(statusLabel(m))}</small></div>`).join(''):`<p>${quoteMarkup(date)}</p>`);
+  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><span>TODAY'S MOMENT</span><span class="today-divider" aria-hidden="true">/</span><time class="today-date" id="today-clock"></time></div>`+(matches.length?matches.map(m=>`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} · ${esc(m.time)}</button><small>${esc(statusLabel(m))}</small></div>`).join(''):`<p>${quoteMarkup(date)}</p>`);
 }
 const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function updateTodayClock(){const el=$('today-clock');if(el){el.dateTime=new Date().toISOString();el.textContent=todayKST().replaceAll('-','.')+' '+clockFormat.format(new Date())+' KST';}}

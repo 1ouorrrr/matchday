@@ -21,9 +21,13 @@ async function body(req,limit=4096){
 }
 export function createSupabaseApp(options={}){
   const client=options.client||createSupabase();
-  const auth=options.auth||createSupabaseAuth(client,{secure:options.secure??process.env.COOKIE_SECURE==='true'});
-  const storeFor=options.storeFor||(account=>createSupabaseStore(client,account));
   const origin=options.origin??process.env.APP_ORIGIN??'http://localhost:3000';
+  // HTTPS 주소이거나 Vercel에서 실행되면 COOKIE_SECURE를 빠뜨려도 Secure 쿠키를 기본으로 쓴다. 명시적 'false'만 끈다.
+  const secureDefault=process.env.COOKIE_SECURE==='true'||(process.env.COOKIE_SECURE!=='false'&&(Boolean(process.env.VERCEL)||origin.startsWith('https://')));
+  const auth=options.auth||createSupabaseAuth(client,{secure:options.secure??secureDefault});
+  const storeFor=options.storeFor||(account=>createSupabaseStore(client,account));
+  // Vercel 함수에서는 socket 주소가 프록시일 수 있어 Vercel이 덮어써 주는 x-real-ip/x-forwarded-for를 쓴다.
+  const clientIp=req=>process.env.VERCEL?(String(req.headers['x-real-ip']||req.headers['x-forwarded-for']||'').split(',')[0].trim()||'unknown'):req.socket.remoteAddress;
   const collectors=options.collectors||createCollectors(),collecting=new Set(),rates=new Map();
   return createServer(async(req,res)=>{
     const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
@@ -39,7 +43,7 @@ export function createSupabaseApp(options={}){
       const mutation=['POST','PATCH','DELETE'].includes(req.method);
       if(mutation&&req.headers.origin!==origin)throw fail(403,'요청 출처를 확인할 수 없습니다.');
       const now=Date.now();for(const[k,v]of rates)if(v.until<now)rates.delete(k);
-      const bucketKey=req.socket.remoteAddress+(url.pathname.startsWith('/api/auth/')&&mutation?':auth':':api');
+      const bucketKey=clientIp(req)+(url.pathname.startsWith('/api/auth/')&&mutation?':auth':':api');
       const limit=bucketKey.endsWith(':auth')?15:240,period=limit===15?900000:60000;
       const bucket=rates.get(bucketKey)||{count:0,until:now+period};rates.set(bucketKey,bucket);
       if(++bucket.count>limit)throw fail(429,'요청이 많습니다. 잠시 후 다시 시도해 주세요.');
