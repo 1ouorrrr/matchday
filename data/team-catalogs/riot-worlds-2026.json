@@ -1,0 +1,2644 @@
+{
+  "provider": "riot-worlds",
+  "year": 2026,
+  "checkedAt": "2026-12-12",
+  "sourceUrl": "https://lolesports.com/en-GB/news/worlds-2026-primer",
+  "tournamentId": "115660540725177488",
+  "stageId": "115660540725570706",
+  "teams": [
+    {
+      "id": "100205576309502431",
+      "name": "FURIA",
+      "code": "FUR"
+    },
+    {
+      "id": "107251245690956393",
+      "name": "MVK Esports",
+      "code": "MVK"
+    },
+    {
+      "id": "98767991877340524",
+      "name": "Cloud9 Kia",
+      "code": "C9"
+    },
+    {
+      "id": "111692118851466302",
+      "name": "Karmine Corp",
+      "code": "KC"
+    },
+    {
+      "id": "100205573495116443",
+      "name": "Gen.G Esports",
+      "code": "GEN"
+    },
+    {
+      "id": "99566404848691211",
+      "name": "Invictus Gaming",
+      "code": "IG"
+    },
+    {
+      "id": "98926509885559666",
+      "name": "Team Liquid Alienware",
+      "code": "TLAW"
+    },
+    {
+      "id": "107700199633958891",
+      "name": "CTBC Flying Oyster",
+      "code": "CFO"
+    },
+    {
+      "id": "99566404856367466",
+      "name": "Anyone's Legend",
+      "code": "AL"
+    },
+    {
+      "id": "98767991926151025",
+      "name": "G2 Esports",
+      "code": "G2"
+    },
+    {
+      "id": "100725845018863243",
+      "name": "Dplus KIA",
+      "code": "DK"
+    },
+    {
+      "id": "100205573496804586",
+      "name": "Hanwha Life Esports",
+      "code": "HLE"
+    },
+    {
+      "id": "99566404854685458",
+      "name": "TOP ESPORTS",
+      "code": "TES"
+    },
+    {
+      "id": "109480204628225868",
+      "name": "LOS",
+      "code": "LOS"
+    },
+    {
+      "id": "98767991853197861",
+      "name": "T1",
+      "code": "T1"
+    },
+    {
+      "id": "113661839307879869",
+      "name": "Team Secret Whales",
+      "code": "TSW"
+    },
+    {
+      "id": "99566405941863385",
+      "name": "LYON",
+      "code": "LYON"
+    },
+    {
+      "id": "99566404853854212",
+      "name": "BILIBILI GAMING",
+      "code": "BLG"
+    },
+    {
+      "id": "103461966965149786",
+      "name": "Movistar KOI",
+      "code": "MKOI"
+    }
+  ],
+  "matches": [
+    {
+      "__typename": "Match",
+      "id": "115660588583040710",
+      "description": "R1M1",
+      "structuralId": "match_2ab84e22ec",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205576309502431",
+          "slug": "furia",
+          "name": "FURIA",
+          "code": "FUR",
+          "image": "http://static.lolesports.com/teams/FURIA---black.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "107251245690956393",
+          "slug": "saigon-buffalo-esports",
+          "name": "MVK Esports",
+          "code": "MVK",
+          "image": "http://static.lolesports.com/teams/1767089709161_White_Logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_86c8cf1a51",
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_6de844aa4e",
+          "slot": 1
+        }
+      },
+      "startTime": "$undefined"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660588583171786",
+      "description": "R1M2",
+      "structuralId": "match_38cd3b9c40",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991877340524",
+          "slug": "cloud9",
+          "name": "Cloud9 Kia",
+          "code": "C9",
+          "image": "http://static.lolesports.com/teams/1736924120254_C9Kia_IconBlue_Transparent_2000x2000.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 2
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "111692118851466302",
+          "slug": "karmine-corp",
+          "name": "Karmine Corp",
+          "code": "KC",
+          "image": "http://static.lolesports.com/teams/1704714951336_KC.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_86c8cf1a51",
+          "slot": 2
+        },
+        "loss": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_6de844aa4e",
+          "slot": 2
+        }
+      },
+      "startTime": "$undefined"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660588583171790",
+      "description": "R2M1",
+      "structuralId": "match_86c8cf1a51",
+      "state": "completed",
+      "flags": [
+        "hasVod",
+        "isSpoiler"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "107251245690956393",
+          "slug": "saigon-buffalo-esports",
+          "name": "MVK Esports",
+          "code": "MVK",
+          "image": "http://static.lolesports.com/teams/1767089709161_White_Logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "111692118851466302",
+          "slug": "karmine-corp",
+          "name": "Karmine Corp",
+          "code": "KC",
+          "image": "http://static.lolesports.com/teams/1704714951336_KC.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_3cd454d66d",
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_53ffac46c5",
+          "slot": 1
+        }
+      },
+      "startTime": "$undefined"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660588583171794",
+      "description": "LBS",
+      "structuralId": "match_6de844aa4e",
+      "state": "completed",
+      "flags": [
+        "hasVod",
+        "isSpoiler"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205576309502431",
+          "slug": "furia",
+          "name": "FURIA",
+          "code": "FUR",
+          "image": "http://static.lolesports.com/teams/FURIA---black.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991877340524",
+          "slug": "cloud9",
+          "name": "Cloud9 Kia",
+          "code": "C9",
+          "image": "http://static.lolesports.com/teams/1736924120254_C9Kia_IconBlue_Transparent_2000x2000.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_53ffac46c5",
+          "slot": 2
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 4
+        }
+      },
+      "startTime": "$undefined"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660588583171798",
+      "description": "LBF",
+      "structuralId": "match_53ffac46c5",
+      "state": "completed",
+      "flags": [
+        "hasVod",
+        "isSpoiler"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "107251245690956393",
+          "slug": "saigon-buffalo-esports",
+          "name": "MVK Esports",
+          "code": "MVK",
+          "image": "http://static.lolesports.com/teams/1767089709161_White_Logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205576309502431",
+          "slug": "furia",
+          "name": "FURIA",
+          "code": "FUR",
+          "image": "http://static.lolesports.com/teams/FURIA---black.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_3cd454d66d",
+          "slot": 2
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 3
+        }
+      },
+      "startTime": "$undefined"
+    },
+    {
+      "__typename": "Match",
+      "id": "116299649498303884",
+      "description": "Finals",
+      "structuralId": "match_3cd454d66d",
+      "state": "completed",
+      "flags": [
+        "hasVod",
+        "isSpoiler"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "111692118851466302",
+          "slug": "karmine-corp",
+          "name": "Karmine Corp",
+          "code": "KC",
+          "image": "http://static.lolesports.com/teams/1704714951336_KC.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "107251245690956393",
+          "slug": "saigon-buffalo-esports",
+          "name": "MVK Esports",
+          "code": "MVK",
+          "image": "http://static.lolesports.com/teams/1767089709161_White_Logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 2
+        }
+      },
+      "startTime": "$undefined"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095005",
+      "description": "M1 (0-0)",
+      "structuralId": "match_33c8561235",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573495116443",
+          "slug": "geng",
+          "name": "Gen.G Esports",
+          "code": "GEN",
+          "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404848691211",
+          "slug": "invictus-gaming",
+          "name": "Invictus Gaming",
+          "code": "IG",
+          "image": "http://static.lolesports.com/teams/1634762917340_300px-Invictus_Gaming_logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 9
+        }
+      },
+      "startTime": "2026-10-23T17:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095007",
+      "description": "M2 (0-0)",
+      "structuralId": "match_40ac5bfe83",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98926509885559666",
+          "slug": "team-liquid",
+          "name": "Team Liquid Alienware",
+          "code": "TLAW",
+          "image": "http://static.lolesports.com/teams/1769357207762_TLAlienware_Minimal_Bug-White.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "107700199633958891",
+          "slug": "ctbc-flying-oyster",
+          "name": "CTBC Flying Oyster",
+          "code": "CFO",
+          "image": "http://static.lolesports.com/teams/1656307849320_CFO_Logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 2
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 10
+        }
+      },
+      "startTime": "2026-10-23T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095009",
+      "description": "M3 (0-0)",
+      "structuralId": "match_7d6f37e0d5",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404856367466",
+          "slug": "anyones-legend",
+          "name": "Anyone's Legend",
+          "code": "AL",
+          "image": "http://static.lolesports.com/teams/1641199582689_.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "111692118851466302",
+          "slug": "karmine-corp",
+          "name": "Karmine Corp",
+          "code": "KC",
+          "image": "http://static.lolesports.com/teams/1704714951336_KC.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 3
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 11
+        }
+      },
+      "startTime": "2026-10-23T20:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095011",
+      "description": "M4 (0-0)",
+      "structuralId": "match_80d2495664",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991926151025",
+          "slug": "g2-esports",
+          "name": "G2 Esports",
+          "code": "G2",
+          "image": "http://static.lolesports.com/teams/G2-FullonDark.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100725845018863243",
+          "slug": "dwg-kia",
+          "name": "Dplus KIA",
+          "code": "DK",
+          "image": "http://static.lolesports.com/teams/1673260049703_DPlusKIALOGO11.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 4
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 12
+        }
+      },
+      "startTime": "2026-10-23T21:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095013",
+      "description": "M5 (0-0)",
+      "structuralId": "match_0f02c1b47f",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573496804586",
+          "slug": "hanwha-life-esports",
+          "name": "Hanwha Life Esports",
+          "code": "HLE",
+          "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404854685458",
+          "slug": "top-esports",
+          "name": "TOP ESPORTS",
+          "code": "TES",
+          "image": "http://static.lolesports.com/teams/1592592064571_TopEsportsTES-01-FullonDark.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 5
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 13
+        }
+      },
+      "startTime": "2026-10-23T18:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095015",
+      "description": "M6 (0-0)",
+      "structuralId": "match_aa8ea815d6",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "109480204628225868",
+          "slug": "los",
+          "name": "LOS",
+          "code": "LOS",
+          "image": "http://static.lolesports.com/teams/1784013312149_LOS-OLaranja.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991853197861",
+          "slug": "t1",
+          "name": "T1",
+          "code": "T1",
+          "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 6
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 14
+        }
+      },
+      "startTime": "2026-10-23T23:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095017",
+      "description": "M7 (0-0)",
+      "structuralId": "match_59689a60e3",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "113661839307879869",
+          "slug": "team-secret-whales",
+          "name": "Team Secret Whales",
+          "code": "TSW",
+          "image": "http://static.lolesports.com/teams/1774598000328_White_EyeText_600p.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566405941863385",
+          "slug": "lyon-gaming",
+          "name": "LYON",
+          "code": "LYON",
+          "image": "http://static.lolesports.com/teams/1743717443673_isotypelyon-03.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 7
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 15
+        }
+      },
+      "startTime": "2026-10-24T00:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095019",
+      "description": "M8 (0-0)",
+      "structuralId": "match_9b46e7ebca",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404853854212",
+          "slug": "bilibili-gaming",
+          "name": "BILIBILI GAMING",
+          "code": "BLG",
+          "image": "http://static.lolesports.com/teams/1682322954525_Bilibili_Gaming_logo_20211.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "103461966965149786",
+          "slug": "mad-lions",
+          "name": "Movistar KOI",
+          "code": "MKOI",
+          "image": "http://static.lolesports.com/teams/1734012609283_MKOI_FullColor_Blue.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 8
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_2fc1f84648",
+          "slot": 16
+        }
+      },
+      "startTime": "2026-10-23T19:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095021",
+      "description": "M1 (1-0)",
+      "structuralId": "match_67fbcf22b0",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "103461966965149786",
+          "slug": "mad-lions",
+          "name": "Movistar KOI",
+          "code": "MKOI",
+          "image": "http://static.lolesports.com/teams/1734012609283_MKOI_FullColor_Blue.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "107700199633958891",
+          "slug": "ctbc-flying-oyster",
+          "name": "CTBC Flying Oyster",
+          "code": "CFO",
+          "image": "http://static.lolesports.com/teams/1656307849320_CFO_Logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 2
+        }
+      },
+      "startTime": "2026-10-24T18:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095023",
+      "description": "M2 (1-0)",
+      "structuralId": "match_af5c518390",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "111692118851466302",
+          "slug": "karmine-corp",
+          "name": "Karmine Corp",
+          "code": "KC",
+          "image": "http://static.lolesports.com/teams/1704714951336_KC.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566405941863385",
+          "slug": "lyon-gaming",
+          "name": "LYON",
+          "code": "LYON",
+          "image": "http://static.lolesports.com/teams/1743717443673_isotypelyon-03.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 3
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 4
+        }
+      },
+      "startTime": "2026-10-24T20:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095025",
+      "description": "M3 (1-0)",
+      "structuralId": "match_89a4f1919e",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573496804586",
+          "slug": "hanwha-life-esports",
+          "name": "Hanwha Life Esports",
+          "code": "HLE",
+          "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573495116443",
+          "slug": "geng",
+          "name": "Gen.G Esports",
+          "code": "GEN",
+          "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 5
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 6
+        }
+      },
+      "startTime": "2026-10-24T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095027",
+      "description": "M4 (1-0)",
+      "structuralId": "match_4501d08847",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100725845018863243",
+          "slug": "dwg-kia",
+          "name": "Dplus KIA",
+          "code": "DK",
+          "image": "http://static.lolesports.com/teams/1673260049703_DPlusKIALOGO11.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991853197861",
+          "slug": "t1",
+          "name": "T1",
+          "code": "T1",
+          "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 7
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 8
+        }
+      },
+      "startTime": "2026-10-24T23:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095029",
+      "description": "M5 (0-1)",
+      "structuralId": "match_6d00bd9247",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404854685458",
+          "slug": "top-esports",
+          "name": "TOP ESPORTS",
+          "code": "TES",
+          "image": "http://static.lolesports.com/teams/1592592064571_TopEsportsTES-01-FullonDark.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404856367466",
+          "slug": "anyones-legend",
+          "name": "Anyone's Legend",
+          "code": "AL",
+          "image": "http://static.lolesports.com/teams/1641199582689_.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 9
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 10
+        }
+      },
+      "startTime": "2026-10-24T17:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095031",
+      "description": "M6 (0-1)",
+      "structuralId": "match_2251e41abb",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "109480204628225868",
+          "slug": "los",
+          "name": "LOS",
+          "code": "LOS",
+          "image": "http://static.lolesports.com/teams/1784013312149_LOS-OLaranja.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991926151025",
+          "slug": "g2-esports",
+          "name": "G2 Esports",
+          "code": "G2",
+          "image": "http://static.lolesports.com/teams/G2-FullonDark.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 11
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 12
+        }
+      },
+      "startTime": "2026-10-24T19:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095033",
+      "description": "M7 (0-1)",
+      "structuralId": "match_5337acbc57",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404848691211",
+          "slug": "invictus-gaming",
+          "name": "Invictus Gaming",
+          "code": "IG",
+          "image": "http://static.lolesports.com/teams/1634762917340_300px-Invictus_Gaming_logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "113661839307879869",
+          "slug": "team-secret-whales",
+          "name": "Team Secret Whales",
+          "code": "TSW",
+          "image": "http://static.lolesports.com/teams/1774598000328_White_EyeText_600p.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 13
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 14
+        }
+      },
+      "startTime": "2026-10-24T21:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095035",
+      "description": "M8 (0-1)",
+      "structuralId": "match_8d4e4cb3fa",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404853854212",
+          "slug": "bilibili-gaming",
+          "name": "BILIBILI GAMING",
+          "code": "BLG",
+          "image": "http://static.lolesports.com/teams/1682322954525_Bilibili_Gaming_logo_20211.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98926509885559666",
+          "slug": "team-liquid",
+          "name": "Team Liquid Alienware",
+          "code": "TLAW",
+          "image": "http://static.lolesports.com/teams/1769357207762_TLAlienware_Minimal_Bug-White.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 15
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_cfa5b12353",
+          "slot": 16
+        }
+      },
+      "startTime": "2026-10-25T00:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095037",
+      "description": "M1 (2-0)",
+      "structuralId": "match_ad6cabf436",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100725845018863243",
+          "slug": "dwg-kia",
+          "name": "Dplus KIA",
+          "code": "DK",
+          "image": "http://static.lolesports.com/teams/1673260049703_DPlusKIALOGO11.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "103461966965149786",
+          "slug": "mad-lions",
+          "name": "Movistar KOI",
+          "code": "MKOI",
+          "image": "http://static.lolesports.com/teams/1734012609283_MKOI_FullColor_Blue.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 1
+        }
+      },
+      "startTime": "2026-10-25T19:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095041",
+      "description": "M2 (2-0)",
+      "structuralId": "match_91a940c888",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566405941863385",
+          "slug": "lyon-gaming",
+          "name": "LYON",
+          "code": "LYON",
+          "image": "http://static.lolesports.com/teams/1743717443673_isotypelyon-03.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573495116443",
+          "slug": "geng",
+          "name": "Gen.G Esports",
+          "code": "GEN",
+          "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 2
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 2
+        }
+      },
+      "startTime": "2026-10-25T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095045",
+      "description": "M3 (1-1)",
+      "structuralId": "match_c771c44f8f",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404848691211",
+          "slug": "invictus-gaming",
+          "name": "Invictus Gaming",
+          "code": "IG",
+          "image": "http://static.lolesports.com/teams/1634762917340_300px-Invictus_Gaming_logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573496804586",
+          "slug": "hanwha-life-esports",
+          "name": "Hanwha Life Esports",
+          "code": "HLE",
+          "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 3
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 4
+        }
+      },
+      "startTime": "2026-10-25T17:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095047",
+      "description": "M4 (1-1)",
+      "structuralId": "match_b73e025eb3",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991926151025",
+          "slug": "g2-esports",
+          "name": "G2 Esports",
+          "code": "G2",
+          "image": "http://static.lolesports.com/teams/G2-FullonDark.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404854685458",
+          "slug": "top-esports",
+          "name": "TOP ESPORTS",
+          "code": "TES",
+          "image": "http://static.lolesports.com/teams/1592592064571_TopEsportsTES-01-FullonDark.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 5
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 6
+        }
+      },
+      "startTime": "2026-10-25T18:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095049",
+      "description": "M5 (1-1)",
+      "structuralId": "match_58d387521b",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991853197861",
+          "slug": "t1",
+          "name": "T1",
+          "code": "T1",
+          "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "107700199633958891",
+          "slug": "ctbc-flying-oyster",
+          "name": "CTBC Flying Oyster",
+          "code": "CFO",
+          "image": "http://static.lolesports.com/teams/1656307849320_CFO_Logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 7
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 8
+        }
+      },
+      "startTime": "2026-10-26T17:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095051",
+      "description": "M6 (1-1)",
+      "structuralId": "match_87a12336bf",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "111692118851466302",
+          "slug": "karmine-corp",
+          "name": "Karmine Corp",
+          "code": "KC",
+          "image": "http://static.lolesports.com/teams/1704714951336_KC.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404853854212",
+          "slug": "bilibili-gaming",
+          "name": "BILIBILI GAMING",
+          "code": "BLG",
+          "image": "http://static.lolesports.com/teams/1682322954525_Bilibili_Gaming_logo_20211.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 9
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 10
+        }
+      },
+      "startTime": "2026-10-26T18:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095053",
+      "description": "M7 (0-2)",
+      "structuralId": "match_9a9dbc44ce",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "113661839307879869",
+          "slug": "team-secret-whales",
+          "name": "Team Secret Whales",
+          "code": "TSW",
+          "image": "http://static.lolesports.com/teams/1774598000328_White_EyeText_600p.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "109480204628225868",
+          "slug": "los",
+          "name": "LOS",
+          "code": "LOS",
+          "image": "http://static.lolesports.com/teams/1784013312149_LOS-OLaranja.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 11
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 15
+        }
+      },
+      "startTime": "2026-10-26T19:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095057",
+      "description": "M8 (0-2)",
+      "structuralId": "match_37664fed84",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404856367466",
+          "slug": "anyones-legend",
+          "name": "Anyone's Legend",
+          "code": "AL",
+          "image": "http://static.lolesports.com/teams/1641199582689_.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98926509885559666",
+          "slug": "team-liquid",
+          "name": "Team Liquid Alienware",
+          "code": "TLAW",
+          "image": "http://static.lolesports.com/teams/1769357207762_TLAlienware_Minimal_Bug-White.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_48fd3cc637",
+          "slot": 12
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 16
+        }
+      },
+      "startTime": "2026-10-26T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095061",
+      "description": "M1 (2-1)",
+      "structuralId": "match_799cbdf283",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "103461966965149786",
+          "slug": "mad-lions",
+          "name": "Movistar KOI",
+          "code": "MKOI",
+          "image": "http://static.lolesports.com/teams/1734012609283_MKOI_FullColor_Blue.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991853197861",
+          "slug": "t1",
+          "name": "T1",
+          "code": "T1",
+          "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 3
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_f600855f6d",
+          "slot": 1
+        }
+      },
+      "startTime": "2026-10-28T20:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095065",
+      "description": "M2 (2-1)",
+      "structuralId": "match_6ae6de591c",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566405941863385",
+          "slug": "lyon-gaming",
+          "name": "LYON",
+          "code": "LYON",
+          "image": "http://static.lolesports.com/teams/1743717443673_isotypelyon-03.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404848691211",
+          "slug": "invictus-gaming",
+          "name": "Invictus Gaming",
+          "code": "IG",
+          "image": "http://static.lolesports.com/teams/1634762917340_300px-Invictus_Gaming_logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 4
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_f600855f6d",
+          "slot": 2
+        }
+      },
+      "startTime": "2026-10-28T23:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095069",
+      "description": "M3 (2-1)",
+      "structuralId": "match_fc5b7491e7",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404853854212",
+          "slug": "bilibili-gaming",
+          "name": "BILIBILI GAMING",
+          "code": "BLG",
+          "image": "http://static.lolesports.com/teams/1682322954525_Bilibili_Gaming_logo_20211.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404854685458",
+          "slug": "top-esports",
+          "name": "TOP ESPORTS",
+          "code": "TES",
+          "image": "http://static.lolesports.com/teams/1592592064571_TopEsportsTES-01-FullonDark.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 5
+        },
+        "loss": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_f600855f6d",
+          "slot": 3
+        }
+      },
+      "startTime": "2026-10-29T23:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095073",
+      "description": "M4 (1-2)",
+      "structuralId": "match_9fef79db96",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "107700199633958891",
+          "slug": "ctbc-flying-oyster",
+          "name": "CTBC Flying Oyster",
+          "code": "CFO",
+          "image": "http://static.lolesports.com/teams/1656307849320_CFO_Logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "111692118851466302",
+          "slug": "karmine-corp",
+          "name": "Karmine Corp",
+          "code": "KC",
+          "image": "http://static.lolesports.com/teams/1704714951336_KC.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_f600855f6d",
+          "slot": 4
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 12
+        }
+      },
+      "startTime": "2026-10-29T20:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095077",
+      "description": "M5 (1-2)",
+      "structuralId": "match_a1ffc30277",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98926509885559666",
+          "slug": "team-liquid",
+          "name": "Team Liquid Alienware",
+          "code": "TLAW",
+          "image": "http://static.lolesports.com/teams/1769357207762_TLAlienware_Minimal_Bug-White.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "109480204628225868",
+          "slug": "los",
+          "name": "LOS",
+          "code": "LOS",
+          "image": "http://static.lolesports.com/teams/1784013312149_LOS-OLaranja.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_f600855f6d",
+          "slot": 5
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 13
+        }
+      },
+      "startTime": "2026-10-30T20:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095081",
+      "description": "M6 (1-2)",
+      "structuralId": "match_486b05abda",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991926151025",
+          "slug": "g2-esports",
+          "name": "G2 Esports",
+          "code": "G2",
+          "image": "http://static.lolesports.com/teams/G2-FullonDark.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573496804586",
+          "slug": "hanwha-life-esports",
+          "name": "Hanwha Life Esports",
+          "code": "HLE",
+          "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationDecisionPoint",
+          "type": "decisionPoint",
+          "structuralId": "decisionPoint_f600855f6d",
+          "slot": 6
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 14
+        }
+      },
+      "startTime": "2026-10-30T23:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095085",
+      "description": "M1 (2-2)",
+      "structuralId": "match_d7e6f7bd7d",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "111692118851466302",
+          "slug": "karmine-corp",
+          "name": "Karmine Corp",
+          "code": "KC",
+          "image": "http://static.lolesports.com/teams/1704714951336_KC.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "103461966965149786",
+          "slug": "mad-lions",
+          "name": "Movistar KOI",
+          "code": "MKOI",
+          "image": "http://static.lolesports.com/teams/1734012609283_MKOI_FullColor_Blue.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 6
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 9
+        }
+      },
+      "startTime": "2026-10-31T17:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095089",
+      "description": "M2 (2-2)",
+      "structuralId": "match_88e91a6d09",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566405941863385",
+          "slug": "lyon-gaming",
+          "name": "LYON",
+          "code": "LYON",
+          "image": "http://static.lolesports.com/teams/1743717443673_isotypelyon-03.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "109480204628225868",
+          "slug": "los",
+          "name": "LOS",
+          "code": "LOS",
+          "image": "http://static.lolesports.com/teams/1784013312149_LOS-OLaranja.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 7
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 10
+        }
+      },
+      "startTime": "2026-10-31T20:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095093",
+      "description": "M3 (2-2)",
+      "structuralId": "match_23969be1c6",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404853854212",
+          "slug": "bilibili-gaming",
+          "name": "BILIBILI GAMING",
+          "code": "BLG",
+          "image": "http://static.lolesports.com/teams/1682322954525_Bilibili_Gaming_logo_20211.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 2
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573496804586",
+          "slug": "hanwha-life-esports",
+          "name": "Hanwha Life Esports",
+          "code": "HLE",
+          "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 8
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 11
+        }
+      },
+      "startTime": "2026-10-31T23:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095097",
+      "description": "QF1",
+      "structuralId": "match_d6ae207aa0",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100725845018863243",
+          "slug": "dwg-kia",
+          "name": "Dplus KIA",
+          "code": "DK",
+          "image": "http://static.lolesports.com/teams/1673260049703_DPlusKIALOGO11.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404853854212",
+          "slug": "bilibili-gaming",
+          "name": "BILIBILI GAMING",
+          "code": "BLG",
+          "image": "http://static.lolesports.com/teams/1682322954525_Bilibili_Gaming_logo_20211.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_c09550107e",
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 5
+        }
+      },
+      "startTime": "2026-11-05T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095103",
+      "description": "QF2",
+      "structuralId": "match_59ce50b18d",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "111692118851466302",
+          "slug": "karmine-corp",
+          "name": "Karmine Corp",
+          "code": "KC",
+          "image": "http://static.lolesports.com/teams/1704714951336_KC.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991853197861",
+          "slug": "t1",
+          "name": "T1",
+          "code": "T1",
+          "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_c09550107e",
+          "slot": 2
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 6
+        }
+      },
+      "startTime": "2026-11-06T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095109",
+      "description": "QF3",
+      "structuralId": "match_0788bd4ef7",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404854685458",
+          "slug": "top-esports",
+          "name": "TOP ESPORTS",
+          "code": "TES",
+          "image": "http://static.lolesports.com/teams/1592592064571_TopEsportsTES-01-FullonDark.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404848691211",
+          "slug": "invictus-gaming",
+          "name": "Invictus Gaming",
+          "code": "IG",
+          "image": "http://static.lolesports.com/teams/1634762917340_300px-Invictus_Gaming_logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_c45c67b67c",
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 7
+        }
+      },
+      "startTime": "2026-11-03T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095115",
+      "description": "QF4",
+      "structuralId": "match_4cf67dfc7f",
+      "state": "completed",
+      "flags": [
+        "hasVod"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573495116443",
+          "slug": "geng",
+          "name": "Gen.G Esports",
+          "code": "GEN",
+          "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566405941863385",
+          "slug": "lyon-gaming",
+          "name": "LYON",
+          "code": "LYON",
+          "image": "http://static.lolesports.com/teams/1743717443673_isotypelyon-03.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_c45c67b67c",
+          "slot": 2
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 8
+        }
+      },
+      "startTime": "2026-11-04T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095121",
+      "description": "SF1",
+      "structuralId": "match_c09550107e",
+      "state": "completed",
+      "flags": [
+        "hasVod",
+        "isSpoiler"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404853854212",
+          "slug": "bilibili-gaming",
+          "name": "BILIBILI GAMING",
+          "code": "BLG",
+          "image": "http://static.lolesports.com/teams/1682322954525_Bilibili_Gaming_logo_20211.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "98767991853197861",
+          "slug": "t1",
+          "name": "T1",
+          "code": "T1",
+          "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_a3b14b2264",
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 3
+        }
+      },
+      "startTime": "2026-11-08T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095127",
+      "description": "SF2",
+      "structuralId": "match_c45c67b67c",
+      "state": "completed",
+      "flags": [
+        "hasVod",
+        "isSpoiler"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404848691211",
+          "slug": "invictus-gaming",
+          "name": "Invictus Gaming",
+          "code": "IG",
+          "image": "http://static.lolesports.com/teams/1634762917340_300px-Invictus_Gaming_logo.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 0
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573495116443",
+          "slug": "geng",
+          "name": "Gen.G Esports",
+          "code": "GEN",
+          "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationMatch",
+          "type": "match",
+          "structuralId": "match_a3b14b2264",
+          "slot": 2
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 4
+        }
+      },
+      "startTime": "2026-11-07T22:00:00Z"
+    },
+    {
+      "__typename": "Match",
+      "id": "115660540726095133",
+      "description": "Finals",
+      "structuralId": "match_a3b14b2264",
+      "state": "completed",
+      "flags": [
+        "hasVod",
+        "isSpoiler"
+      ],
+      "type": "normal",
+      "matchTeams": [
+        {
+          "__typename": "MatchTeam",
+          "teamId": "99566404853854212",
+          "slug": "bilibili-gaming",
+          "name": "BILIBILI GAMING",
+          "code": "BLG",
+          "image": "http://static.lolesports.com/teams/1682322954525_Bilibili_Gaming_logo_20211.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "win",
+            "gameWins": 3
+          }
+        },
+        {
+          "__typename": "MatchTeam",
+          "teamId": "100205573495116443",
+          "slug": "geng",
+          "name": "Gen.G Esports",
+          "code": "GEN",
+          "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
+          "result": {
+            "__typename": "TeamResult",
+            "outcome": "loss",
+            "gameWins": 1
+          }
+        }
+      ],
+      "destinations": {
+        "__typename": "Destinations",
+        "win": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 1
+        },
+        "loss": {
+          "__typename": "DestinationStanding",
+          "type": "standing",
+          "structuralId": null,
+          "slot": 2
+        }
+      },
+      "startTime": "2026-11-14T19:00:00Z"
+    }
+  ]
+}

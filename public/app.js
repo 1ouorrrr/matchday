@@ -1,0 +1,447 @@
+import {makeSnapshot,readSnapshot,writeSnapshot,clearSnapshot,readCached} from './cache.js';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const weekdays=['Mo','Tu','We','Th','Fr','Sa','Su'];
+const state={user:null,cacheMode:false,snapshot:null,dataset:'',datasets:[],meta:null,matches:[],year:2026,month:3,selected:'',savedOnly:false,scores:false,query:'',version:0};
+let toastTimer,searchTimer,manageTeams=false,teamDeleting=false,snapshotGeneration=0;
+const todayKST=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+const dayKey=(year,month,day)=>new Date(Date.UTC(year,month,day)).toISOString().slice(0,10);
+const dateLabel=date=>new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Seoul'}).format(new Date(date+'T12:00:00+09:00'));
+function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3500);}
+function error(message){$('feedback').innerHTML=message?`<div class="error">${esc(message)} <button id="retry">다시 시도 ↗</button></div>`:'';if($('retry'))$('retry').onclick=()=>init().catch(e=>error(e.message));}
+async function api(path,options={},dataset=state.dataset){
+  if(state.cacheMode&&!path.startsWith('/api/auth/')&&(!options.method||options.method==='GET')){const cached=readCached(state.snapshot,path,dataset);if(cached)return cached;throw new Error('기기 저장본에 없는 내용입니다. 로그인해서 갱신해 주세요.');}
+  if(options.method&&options.method!=='GET'&&!path.startsWith('/api/auth/')&&!state.user)throw new Error('로그인 후 이용해 주세요.');
+  const url=new URL(path,location.origin);
+  if(dataset&&dataset!=='ALL')url.searchParams.set('dataset',dataset);
+  const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers}});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'요청에 실패했습니다.');return data;
+}
+const teamName=id=>state.meta?.teams.find(t=>t.id===id)?.name||id;
+const teamShort=id=>state.meta?.teams.find(t=>t.id===id)?.short_name||id;
+function statusLabel(m){
+  if(m.status==='completed')return '종료';if(m.status==='postponed')return '연기';if(m.status==='cancelled')return '취소';
+  const remaining=new Date(m.starts_at).getTime()-Date.now();
+  if(remaining<=0)return '시작 시각 지남';
+  const kstToday=new Date(todayKST()+'T00:00:00+09:00'),date=new Date(m.date+'T00:00:00+09:00');
+  const days=Math.round((date-kstToday)/86400000);
+  return days===0?'D-DAY':`D-${days}`;
+}
+function visibleMatches(){return state.matches.filter(m=>(!state.savedOnly||m.saved)&&(!state.query||`${m.team1} ${m.team2} ${teamName(m.team1)} ${teamName(m.team2)}`.toLowerCase().includes(state.query.toLowerCase())));}
+function renderMini(){
+  const next=new Date(Date.UTC(state.year,state.month,1));const y=next.getUTCFullYear(),m=next.getUTCMonth();
+  const offset=(next.getUTCDay()+6)%7,count=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  let cells=weekdays.map(w=>`<span class="mini-week">${w}</span>`).join('');
+  for(let i=0;i<offset;i++)cells+='<span></span>';
+  const matches=visibleMatches(),monthMatches=matches.filter(x=>x.date.startsWith(`${y}-${String(m+1).padStart(2,'0')}`));
+  for(let day=1;day<=count;day++){const key=dayKey(y,m,day);cells+=`<span class="${matches.some(x=>x.date===key)?'mini-match':''}">${day}</span>`;}
+  $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div><div class="mini-summary">총 경기수: ${monthMatches.length}경기</div>`;
+  $('mini-next').setAttribute('aria-label',`${y}년 ${m+1}월 ${monthMatches.length}경기, 큰 달력으로 이동`);
+}
+function renderCalendar(){
+  hideMemoTooltip();
+  if(!state.meta)return;
+  const all=visibleMatches().sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.id.localeCompare(b.id)),first=new Date(Date.UTC(state.year,state.month,1));
+  const offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(state.year,state.month+1,0)).getUTCDate(),total=Math.ceil((offset+days)/7)*7;
+  const monthKey=`${state.year}-${String(state.month+1).padStart(2,'0')}`;
+  $('month-name').textContent=months[state.month];$('month-number').textContent=String(state.month+1).padStart(2,'0');
+  $('year').innerHTML=`${String(state.year).slice(0,2)}<br>${String(state.year).slice(2)}`;
+  $('month-korean').textContent=`${state.year}년 ${state.month+1}월`;
+  $('calendar').setAttribute('aria-label',`${state.year}년 ${state.month+1}월 경기 달력`);
+  let html=weekdays.map(w=>`<div class="weekday">${w}</div>`).join('');
+  for(let i=0;i<total;i++){
+    const key=dayKey(state.year,state.month,i-offset+1),date=new Date(key),outside=date.getUTCMonth()!==state.month;
+    const matches=outside?[]:all.filter(x=>x.date===key),match=matches[0];
+    const opponent=match?(state.meta.defaultTeam===match.team2?match.team1:match.team2):'';
+    const score=match&&state.meta.defaultTeam===match.team2?[match.score2,match.score1]:match?[match.score1,match.score2]:[];
+    const multi=matches.length>1;
+    const event=multi?'<span class="day-events" tabindex="0" role="region" aria-label="시간순 경기 목록, 위아래로 스크롤">'+matches.map(m=>`<button type="button" class="stacked-event" data-fixture="${esc(m.id)}"><span class="stacked-teams"><span>${esc(teamShort(m.team1))}</span><span class="stacked-vs">vs</span><span>${esc(teamShort(m.team2))}</span></span><span class="stacked-time">${esc(m.time)}</span>${state.scores&&m.status==='completed'?`<span class="stacked-score">${m.score1} : ${m.score2}</span>`:''}</button>`).join('')+'</span>':match?`<span data-fixture="${esc(match.id)}" class="day-event ${state.meta.defaultTeam?'':'all-teams-event'}"><span class="opponent"><span class="self-team">${esc(teamShort(state.meta.defaultTeam||match.team1))} </span>vs ${esc(teamShort(opponent))}</span><span class="time">${esc(match.time)}</span>${state.scores&&match.status==='completed'?`<span class="score">${score[0]} : ${score[1]}</span>`:''}</span>`:'';
+    const label=`${dateLabel(key)}${matches.length?' '+matches.map(x=>`${teamShort(x.team1)} 대 ${teamShort(x.team2)} ${x.time}`).join(', '):' 수록 경기 없음'}`;
+    if(multi){html+=`<div class="day has-match multi-match ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}"><button class="day-date-button" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span></button>${event}</div>`;}
+    else{html+=`<button class="day ${outside?'outside':''} ${matches.length?'has-match':''} ${multi?'multi-match':''} ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span>${event}</button>`;}
+  }
+  $('calendar').innerHTML=html;applyMatchColors();$('calendar').setAttribute('aria-busy','false');
+  renderMini();renderToday();renderMonthAgenda();
+}
+function setMonth(delta){const d=new Date(Date.UTC(state.year,state.month+delta,1));if(d.getUTCFullYear()<1900||d.getUTCFullYear()>2200)return;state.year=d.getUTCFullYear();state.month=d.getUTCMonth();const key=dayKey(state.year,state.month,1).slice(0,7);state.selected=visibleMatches().find(m=>m.date.startsWith(key))?.date||key+'-01';renderCalendar();}
+async function refreshMatches(){
+  if(state.dataset==='ALL'){await chooseAll(true);return;}
+  const version=++state.version;const q=new URLSearchParams();if(state.meta.defaultTeam)q.set('team',state.meta.defaultTeam);
+  const data=await api('/api/matches?'+q);if(version!==state.version)return;
+  state.matches=data.matches;renderCalendar();
+}
+async function chooseAll(refresh=false){
+  const version=++state.version;state.dataset='ALL';
+  const data=await api('/api/all');if(version!==state.version||state.dataset!=='ALL')return;
+  state.meta=data.meta;state.matches=data.matches;
+  if(!refresh){state.savedOnly=false;state.query='';}
+  renderBadges();document.title='MATCHDAY — 등록한 팀 전체';
+  if(!state.selected){state.selected=todayKST();state.year=Number(state.selected.slice(0,4));state.month=Number(state.selected.slice(5,7))-1;}
+  renderCalendar();
+}
+async function chooseDataset(id){
+  if(id==='ALL')return chooseAll();
+  state.dataset=id;state.version++;const meta=await api('/api/meta');if(state.dataset!==id)return;state.meta=meta;
+  state.savedOnly=false;state.query='';
+  renderBadges();
+  applyColor(meta.displayColor||'#fa583b');
+  document.title=`MATCHDAY — ${meta.title}${meta.defaultTeam?' · '+(meta.defaultTeamLabel||teamShort(meta.defaultTeam)):''}`;
+  const data=await api('/api/matches'+(meta.defaultTeam?'?team='+encodeURIComponent(meta.defaultTeam):''));if(state.dataset!==id)return;
+  state.matches=data.matches;
+  // Historical 2026 data starts at its first match; do not invent a live upcoming fixture.
+  const initial=state.matches.find(m=>m.status==='scheduled'&&m.date>=todayKST())?.date||state.matches[0]?.date||todayKST();
+  state.selected=initial;state.year=Number(initial.slice(0,4));state.month=Number(initial.slice(5,7))-1;renderCalendar();
+}
+async function toggleSave(id,button){
+  const m=state.matches.find(x=>x.id===id);if(!m)return;
+  if(button)button.disabled=true;
+  try{await api('/api/favorites/'+(m.original_id||id),{method:m.saved?'DELETE':'POST'},m.dataset_id);toast(m.saved?'메모를 삭제했습니다.':'메모를 저장했습니다.');await refreshMatches();}
+  catch(e){toast(e.message);}finally{if(button)button.disabled=false;}
+}
+async function showDetail(id){
+  try{
+    const shown=state.matches.find(x=>x.id===id),originalId=shown?.original_id||id,sourceDataset=shown?.dataset_id||state.dataset;
+    const m=await api('/api/matches/'+originalId,{},sourceDataset);
+    $('detail-content').innerHTML=`<p class="detail-tags">${esc(shown?.sourceTitle||state.meta.title)} / ${esc(m.format)}</p><h2 id="detail-title">${esc(teamShort(shown?.team1||m.team1))} <span class="vs">vs</span> ${esc(teamShort(shown?.team2||m.team2))}</h2><div class="detail-row"><span>경기 날짜</span><span>${esc(dateLabel(m.date))}</span></div><div class="detail-row"><span>편성 시각</span><span>${esc(m.time)} KST</span></div><div class="detail-row"><span>라운드</span><span>${esc(m.stage)}</span></div><div class="detail-row"><span>상태</span><span>${esc(statusLabel(m))}${state.scores&&m.status==='completed'?` · ${m.score1} : ${m.score2}`:''}</span></div>${m.venue?`<div class="detail-row"><span>경기장</span><span>${esc(m.venue)}</span></div>`:''}<label class="note-label" for="note">나의 관전 메모 <span>(최대 300자)</span></label><textarea id="note" maxlength="300" placeholder="다시 보고 싶은 장면, 관전 계획을 남겨보세요.">${esc(m.note)}</textarea><div class="dialog-actions"><button class="primary" id="save-note">${m.saved?'메모 수정':'메모 저장'}</button>${m.saved?'<button class="secondary" id="remove-favorite">메모 삭제</button>':''}</div><p class="muted-note">로그인하면 메모를 계정에 보관할 수 있습니다. 개인정보는 입력하지 마세요.<br>${esc(state.meta.timeNote)}</p><p id="detail-error" role="status" class="muted-note"></p>`;
+    if(!$('detail').open)$('detail').showModal();
+    $('save-note').onclick=async()=>{
+      const button=$('save-note');button.disabled=true;$('detail-error').textContent='';
+      try{if(!m.saved)await api('/api/favorites/'+originalId,{method:'POST'},sourceDataset);await api('/api/favorites/'+originalId,{method:'PATCH',body:JSON.stringify({note:$('note').value})},sourceDataset);await refreshMatches();$('detail').close();toast('메모를 저장했습니다.');}
+      catch(e){$('detail-error').textContent=e.message;button.disabled=false;}
+    };
+    if($('remove-favorite'))$('remove-favorite').onclick=async()=>{await toggleSave(id,$('remove-favorite'));$('detail').close();};
+  }catch(e){toast(e.message);}
+}
+let dayDialogVersion=0;
+async function showDayDialog(date){
+  hideMemoTooltip();
+  const shown=visibleMatches().filter(m=>m.date===date).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.id.localeCompare(b.id));
+  if(!shown.length)return;
+
+  const version=++dayDialogVersion;
+  $('detail-content').innerHTML=`<h2 id="detail-title" class="day-dialog-title">${esc(dateLabel(date))}</h2><p class="day-dialog-summary">${shown.length}경기 · 시간순 · KST</p><p role="status">경기를 불러오고 있습니다.</p>`;
+  if(!$('detail').open)$('detail').showModal();
+  try{
+    const rows=await Promise.all(shown.map(m=>api('/api/matches/'+(m.original_id||m.id),{},m.dataset_id||state.dataset)));
+    if(version!==dayDialogVersion||!$('detail').open)return;
+    $('detail-content').innerHTML=`<h2 id="detail-title" class="day-dialog-title">${esc(dateLabel(date))}</h2><p class="day-dialog-summary">${shown.length}경기 · 시간순 · KST</p><div class="day-dialog-list">${rows.map((m,i)=>`<article class="day-dialog-card" aria-labelledby="day-game-${i}"><p class="detail-tags">${esc(shown[i].sourceTitle||state.meta.title)} · ${esc(m.format)}</p><h3 id="day-game-${i}">${esc(teamShort(shown[i].team1))} <span class="vs">vs</span> ${esc(teamShort(shown[i].team2))}</h3><p class="day-dialog-time">${esc(m.time)} KST <span>· ${esc(statusLabel(m))}${state.scores&&m.status==='completed'?` · ${m.score1} : ${m.score2}`:''}</span></p><p class="day-dialog-stage">${esc(m.stage)}${m.venue?' · '+esc(m.venue):''}</p><details class="day-game-notes"><summary>관전 메모${m.saved?' · 저장됨':''}</summary><form data-game-index="${i}"><label class="note-label" for="day-note-${i}">${esc(teamShort(shown[i].team1))} vs ${esc(teamShort(shown[i].team2))} 메모</label><textarea id="day-note-${i}" maxlength="300" placeholder="관전 계획을 남겨보세요. (최대 300자)">${esc(m.note)}</textarea><div class="dialog-actions"><button type="submit" class="primary">${m.saved?'메모 수정':'메모 저장'}</button><button type="button" class="secondary day-remove-note" ${m.saved?'':'hidden'}>메모 삭제</button></div><p class="muted-note day-note-status" role="status"></p></form></details></article>`).join('')}</div>`;
+    for(const [i,article] of [...$('detail-content').querySelectorAll('.day-dialog-card')].entries()){
+      article.style.setProperty('--fixture-color',fixtureColor(shown[i]));
+      if(!state.user){const notes=article.querySelector('.day-game-notes');notes.outerHTML='<p class="muted-note">메모는 로그인 후 이용할 수 있습니다.</p>';continue;}
+      const form=article.querySelector('form'),m=rows[i],id=shown[i].original_id||shown[i].id,dataset=shown[i].dataset_id||state.dataset;
+      const submit=form.querySelector('[type=submit]'),remove=form.querySelector('.day-remove-note'),status=form.querySelector('.day-note-status'),summary=article.querySelector('summary');
+      let busy=false,saved=!!m.saved;
+      form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=remove.disabled=true;status.textContent='저장 중…';
+        try{if(!saved){await api('/api/favorites/'+id,{method:'POST'},dataset);saved=true;remove.hidden=false;}
+          await api('/api/favorites/'+id,{method:'PATCH',body:JSON.stringify({note:form.querySelector('textarea').value})},dataset);
+          submit.textContent='메모 수정';summary.textContent='관전 메모 · 저장됨';status.textContent='저장했습니다.';await refreshMatches();
+        }catch(e){status.textContent=e.message;}finally{busy=false;submit.disabled=remove.disabled=false;}
+      };
+      remove.onclick=async()=>{if(busy)return;busy=true;submit.disabled=remove.disabled=true;
+        try{await api('/api/favorites/'+id,{method:'DELETE'},dataset);saved=false;remove.hidden=true;form.querySelector('textarea').value='';submit.textContent='메모 저장';summary.textContent='관전 메모';status.textContent='메모를 삭제했습니다.';await refreshMatches();}
+        catch(e){status.textContent=e.message;}finally{busy=false;submit.disabled=remove.disabled=false;}
+      };
+    }
+  }catch(e){if(version===dayDialogVersion&&$('detail').open)$('detail-content').innerHTML=`<h2 id="detail-title" class="day-dialog-title">${esc(dateLabel(date))}</h2><p role="alert">${esc(e.message)}</p>`;}
+}
+function showSources(){if(!state.meta)return;const m=state.meta;
+  const sources=m.sources?.length?m.sources:[{name:m.sourceName,url:m.sourceUrl}];
+  $('sources-content').innerHTML=`<div class="source-copy"><p><strong>${esc(m.title)} · ${esc(m.subtitle)}</strong><br>${esc(m.coverage)}</p><p>${esc(m.timeNote)}</p><p>출처 확인일: ${esc(m.verifiedAt)}<br>데이터 종류: ${m.isDemo?'연습용 가상 데이터':'출처를 확인해 수록한 경기 데이터'}</p>${sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ↗</a>`).join('')}<p class="muted-note">이 사이트는 주최 측과 무관한 비공식 팬 프로젝트입니다. 수록되지 않은 경기는 달력에 표시되지 않습니다. 주황색 표시는 수록된 경기일을 뜻하며, 실시간 중계를 의미하지 않습니다.</p></div>`;
+  if(m.personal){const actions=document.createElement('div');actions.className='source-actions';const remove=document.createElement('button');remove.textContent='이 개인 달력 삭제';remove.className='secondary';remove.onclick=async()=>{if(!confirm('이 달력과 해당 메모를 삭제할까요?'))return;try{await api('/api/datasets',{method:'DELETE'});state.dataset='lck-2026';$('sources').close();await init();toast('개인 달력을 삭제했습니다.');}catch(e){toast(e.message);}};actions.append(remove);$('sources-content').append(actions);}
+  $('sources').showModal();
+}
+function renderBadges(){
+  const teamKeys=new Set(state.datasets.filter(d=>d.defaultTeam).map(d=>(d.sport||'')+':'+(d.defaultTeamLabel||d.defaultTeam)));
+  const badges=state.datasets.filter(d=>d.defaultTeamLabel!=='ALL');
+  $('team-badges').innerHTML=(teamKeys.size>=2?`<button class="team-badge-button" data-dataset="ALL" aria-pressed="${state.dataset==='ALL'}" title="등록한 팀 전체">ALL</button>`:'')+badges.map(d=>`<span class="team-badge-item"><button class="team-badge-button" data-dataset="${d.id}" title="${esc(d.title+' · '+d.subtitle)}" aria-pressed="${d.id===state.dataset}">${esc(d.defaultTeamLabel||d.defaultTeam||d.title)}${d.isDemo?' · 예제':''}</button>${manageTeams&&state.user?`<button type="button" class="team-badge-remove" data-remove-dataset="${d.id}" aria-label="${esc(d.defaultTeamLabel||d.defaultTeam||d.title)} 팀 삭제" ${teamDeleting?'disabled':''}>×</button>`:''}</span>`).join('');
+  $('team-manage').hidden=!state.user;$('team-manage').setAttribute('aria-pressed',String(manageTeams));
+}
+function inkFor(color){
+  const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  return rgb.reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0)<.18?'#ffffff':'#10233d';
+}
+function fixtureColor(m){
+  if(m.displayColor)return m.displayColor;
+  if(state.meta.defaultTeam)return state.meta.displayColor||'#fa583b';
+  const saved=state.datasets.find(d=>d.defaultTeam&&d.displayColor&&d.sport===state.meta.sport&&[m.team1,m.team2].some(id=>d.defaultTeam===id||d.defaultTeamLabel===teamShort(id)));
+  return saved?.displayColor||state.meta.teams.find(t=>t.id===m.team1)?.color||state.meta.displayColor||'#fa583b';
+}
+function applyMatchColors(){
+  const matches=new Map(state.matches.map(m=>[m.id,m]));
+  for(const el of $('calendar').querySelectorAll('[data-fixture]')){
+    const m=matches.get(el.dataset.fixture);if(!m)continue;
+    const color=fixtureColor(m),target=el.classList.contains('day-event')?el.closest('.day'):el;
+    target.style.setProperty('--match-color',color);target.style.setProperty('--match-ink',inkFor(color));
+  }
+}
+function applyColor(color){
+  if(!/^#[0-9a-f]{6}$/i.test(color))color='#fa583b';
+  document.documentElement.style.setProperty('--orange',color);
+  const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+  const luminance=[r,g,b].map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  document.documentElement.style.setProperty('--event-ink',luminance<.18?'#ffffff':'#10233d');
+}
+function quoteMarkup(date){
+  const quote=dailyQuote(date),sentences=quote.match(/[^.]+\./g)||[quote];
+  const emoji=quote.includes('휴식')?'🫧':quote.includes('쉬어')?'🍊':quote.includes('에너지')?'⚡':quote.includes('즐거움')?'🍀':'✨';
+  return sentences.map((sentence,index)=>'<span class="quote-line">'+(index===0&&state.user?'<strong class="quote-nickname">'+esc(state.user.nickname+'님,')+'</strong> ':'')+esc(sentence.trim())+(index===sentences.length-1?' <span class="quote-emoji" aria-hidden="true">'+emoji+'</span>':'')+'</span>').join('');
+}
+function dailyQuote(date){
+  const quotes=['오늘은 응원도 잠시 쉬어가는 날. 좋아하는 일로 하루를 채워보세요.','다음 경기를 기다리는 시간도 소중해요. 오늘의 나에게도 응원을 보내주세요.','경기 없는 날도 좋은 날이 될 수 있어요. 작은 즐거움을 하나 찾아보세요.','승리만큼 소중한 건 즐겁게 기다리는 마음이에요. 오늘도 좋아하는 일로 마음을 채워보세요.','잠깐의 휴식도 멋진 플레이의 일부예요. 오늘은 편안하게 보내세요.','오늘의 좋은 순간이 내일의 응원 에너지가 될 거예요. 오늘은 나만의 페이스로 즐겨보세요.'];
+  try{const cached=JSON.parse(localStorage.getItem('matchday-daily-quote')||'null');if(cached?.date===date&&Number.isInteger(cached.index)&&quotes[cached.index])return quotes[cached.index];const index=crypto.getRandomValues(new Uint32Array(1))[0]%quotes.length;localStorage.setItem('matchday-daily-quote',JSON.stringify({date,index}));return quotes[index];}catch{return quotes[Number(date.replaceAll('-',''))%quotes.length];}
+}
+function renderToday(){
+  const date=todayKST(),matches=state.matches.filter(m=>m.date===date),team=state.meta.defaultTeamLabel||state.meta.defaultTeam||state.meta.title;
+  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><span>TODAY'S MOMENT</span><span class="today-divider" aria-hidden="true">/</span><time class="today-date" id="today-clock"></time></div>`+(matches.length?matches.map(m=>`<div class="today-game"><span class="orange-dot"></span><button data-match="${m.id}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} · ${esc(m.time)}</button><small>${esc(statusLabel(m))}</small></div>`).join(''):`<p>${quoteMarkup(date)}</p>`);
+}
+const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function updateTodayClock(){const el=$('today-clock');if(el){el.dateTime=new Date().toISOString();el.textContent=todayKST().replaceAll('-','.')+' '+clockFormat.format(new Date())+' KST';}}
+function sizeTodayHeading(){
+  const month=document.querySelector('.month-lockup'),year=$('year'),heading=document.querySelector('.today-heading');
+  if(!month||!year)return;
+  $('today-panel').style.setProperty('--month-width',Math.floor(year.getBoundingClientRect().right-month.getBoundingClientRect().left)+'px');
+  document.querySelector('.calendar-cover').style.setProperty('--lockup-width',Math.ceil(year.getBoundingClientRect().right-month.getBoundingClientRect().left)+'px');
+  if(!heading)return;
+  const label=heading.firstElementChild,time=$('today-clock'),divider=heading.querySelector('.today-divider');
+  if(!time||!time.textContent)return;
+  let font=matchMedia('(max-width:740px)').matches?12:14.4,spacing=2;
+  const apply=()=>{heading.style.fontSize=font+'px';label.style.letterSpacing=spacing+'px';time.style.letterSpacing=spacing+'px';};
+  const fits=()=>label.getBoundingClientRect().width+time.getBoundingClientRect().width+divider.getBoundingClientRect().width<=heading.clientWidth;
+  apply();while(!fits()&&spacing>0){spacing=Math.max(0,spacing-.1);apply();}
+  while(!fits()&&font>1){font-=.1;apply();}
+}
+
+new ResizeObserver(sizeTodayHeading).observe(document.querySelector('.month-lockup'));
+new MutationObserver(()=>{updateTodayClock();sizeTodayHeading();}).observe($('today-panel'),{childList:true});
+setInterval(()=>{updateTodayClock();sizeTodayHeading();},30000);
+document.fonts.ready.then(sizeTodayHeading);
+window.addEventListener("resize",sizeTodayHeading);
+let providerChoices=[],teamLoadVersion=0,competitionTimer,autoTeams=[];
+function updateTeamAvailability(){
+  const t=autoTeams.find(t=>t.id===$('auto-team').value);
+  $('collect-submit').disabled=!t||t.collectable===false;
+  $('collect-submit').textContent=t?.local?'추가하기':'추가하기';
+  if(t?.availabilityNote)$('provider-note').textContent=t.availabilityNote;
+  if(t?.local)$('provider-note').textContent=t.id==='ALL'?'ALL은 현재 저장된 T1 관련 26경기를 표시합니다. LCK 전체 일정은 아직 연결되지 않았습니다.':t.collectable?'현재 저장된 T1 정규 라운드 1~4의 26경기를 추가합니다. 새 일정 자동 수집은 API 연결이 필요합니다.':'팀 선택은 가능하지만, 현재 저장된 일정은 T1 경기뿐입니다. 이 팀의 전체 일정은 API 연결 후 추가할 수 있습니다.';
+}
+const competitionAliases={'espn-epl':['프리미어리그','프리미어 리그','Premier League'],'espn-laliga':['La Liga','LaLiga'],'espn-bundesliga':['Bundesliga'],'espn-seriea':['Serie A','세리에A'],'mlb':['메이저리그'],'panda-lck':['롤챔스'],'riot-worlds':['Worlds','World Championship','월즈']};
+const normalizeCompetition=text=>text.trim().toLowerCase().replace(/[\s·-]+/g,'');
+function currentProviders(){return providerChoices.filter(p=>p.sport===$('auto-sport').value&&(p.sport!=='esports'||p.game==='lol'));}
+function updateCompetitionChoices(){
+  clearTimeout(competitionTimer);$('auto-competition').value='';
+  const choices=currentProviders();
+  $('competition-suggestions').innerHTML=choices.map(p=>'<button type="button" data-competition="'+esc(p.competition)+'">'+esc(p.competition)+'</button>').join('');
+  $('auto-competition').placeholder={football:'예: EPL, 라리가',baseball:'예: MLB',esports:'예: LCK'}[$('auto-sport').value];
+  resolveCompetition();
+}
+function resolveCompetition(){
+  const value=normalizeCompetition($('auto-competition').value);
+  const p=currentProviders().find(p=>[p.competition,...(competitionAliases[p.id]||[])].some(name=>normalizeCompetition(name)===value));
+  $('auto-provider').value=p?.id||'';
+  for(const button of $('competition-suggestions').querySelectorAll('button'))button.setAttribute('aria-pressed',String(!!p&&button.dataset.competition===p.competition));
+  loadAutoTeams();
+}
+
+async function loadAutoTeams(){
+  const version=++teamLoadVersion,p=providerChoices.find(p=>p.id===$('auto-provider').value),year=Number($('auto-year').value);
+  autoTeams=[];$('collect-submit').textContent='추가하기';
+  $('import-error').textContent='';$('auto-team').innerHTML='<option value="">팀 목록 불러오는 중…</option>';$('auto-team').disabled=true;$('collect-submit').disabled=true;
+  $('provider-note').textContent=p?.note||'';
+  if(!p){$('auto-team').innerHTML='<option value="">대회명을 입력해 주세요.</option>';$('provider-note').textContent=$('auto-competition').value.trim()?'이 대회는 자동 수집 제공처가 아직 연결되지 않았습니다. 연결된 추천 대회를 선택하거나 JSON 파일로 추가해 주세요.':'';return;}
+  if(!p.ready&&!(p.id==='panda-lck'&&year===2026)){$('auto-team').innerHTML='<option value="">참가 팀 조회를 위한 API 연결이 필요합니다.</option>';return;}
+  try{const {teams}=await api('/api/providers/teams?'+new URLSearchParams({provider:p.id,year:String(year)}));if(version!==teamLoadVersion)return;if(!teams.length)throw new Error('선택한 연도에 팀 데이터가 없습니다.');autoTeams=teams;$('auto-team').innerHTML=autoTeams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.id==='ALL'||t.name===t.code?'':' ('+esc(t.code)+')'}</option>`).join('');$('auto-team').value=(teams.find(t=>t.collectable!==false)||teams[0]).id;$('auto-team').disabled=false;updateTeamAvailability();if(teams.some(t=>t.cached))$('provider-note').textContent='제공처 연결이 지연되어 저장된 팀 목록을 표시합니다. 일정 추가 시 최신 경기 데이터를 다시 조회합니다.';}
+  catch(e){if(version!==teamLoadVersion)return;$('auto-team').innerHTML='<option value="">팀 목록을 가져오지 못했습니다.</option>';$('import-error').textContent=e.message;}
+}
+const palette=[['코랄','#fa583b'],['머스터드','#efb232'],['올리브','#82a844'],['민트','#2b9d85'],['스카이','#59b9ce'],['블루','#4075bc'],['퍼플','#8b68bd'],['로즈','#c96e9b'],['브라운','#b57b52'],['슬레이트','#607d8b']];
+function usedPaletteColors(){return new Set(state.datasets.map(d=>(d.displayColor||'#fa583b').toLowerCase()));}
+function choosePaletteColor(color){
+  if(usedPaletteColors().has(color))return;
+  $('new-color').value=color;
+  $('palette-note').classList.toggle('is-warning',usedPaletteColors().has(color));
+  $('palette-note').textContent=usedPaletteColors().has(color)?'이미 사용 중인 색상입니다. 다른 색상을 고르면 팀을 구분하기 쉽습니다.':'아직 사용하지 않은 색상입니다.';
+}
+function renderPalette(){
+  const used=usedPaletteColors();
+  const free=palette.filter(([,color])=>!used.has(color));
+  const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  const distance=c=>Math.min(...[...used].map(u=>rgb(c).reduce((sum,v,i)=>sum+(v-rgb(u)[i])**2,0)));
+  const color=free.sort((a,b)=>distance(b[1])-distance(a[1]))[0]?.[1]||'';
+  $('color-palette').innerHTML=palette.map(([name,value])=>`<label class="palette-choice"><input type="radio" name="palette-color" value="${value}" ${used.has(value)?'disabled':value===color?'checked':''} aria-label="${name}${used.has(value)?' · 사용 중':''}"><span class="palette-swatch" aria-hidden="true"></span><span class="palette-name">${name}</span><span class="palette-used">${used.has(value)?'사용 중':''}</span></label>`).join('');
+  for(const label of $('color-palette').children)label.style.setProperty('--swatch',label.querySelector('input').value);
+  choosePaletteColor(color);
+  if(!color){$('palette-note').classList.add('is-warning');$('palette-note').textContent='모든 색상이 사용 중입니다. 등록된 팀을 정리한 뒤 추가해 주세요.';}
+}
+$('color-palette').onchange=e=>{if(e.target.matches('input'))choosePaletteColor(e.target.value);};
+async function openAdd(){
+  if(!requireLogin())return;
+  renderPalette();
+  $('import-error').textContent='';$('collect-status').textContent='';$('add-dialog').showModal();
+  try{const {providers}=await api('/api/providers');providerChoices=providers;updateCompetitionChoices();}catch(e){$('import-error').textContent=e.message;}
+}
+async function collectAndSelect(input){const result=await api('/api/collect',{method:'POST',body:JSON.stringify(input)});state.dataset=result.id;await init();return result;}
+async function syncCurrent(){
+  if(!requireLogin())return;
+  const sources=state.dataset==='ALL'?state.datasets.filter(d=>d.syncSource).map(d=>d.syncSource):state.meta?.syncSource?[state.meta.syncSource]:[];
+  if(!sources.length){toast('현재 달력은 저장된 수록형 일정입니다. 자동 수집 연결이 있는 팀만 갱신할 수 있습니다.');return;}
+  const button=$('sync-dataset');button.disabled=true;button.textContent='갱신 중…';let updated=0,failed=0;
+  try{for(const source of sources){try{await api('/api/collect',{method:'POST',body:JSON.stringify(source)});updated++;}catch{failed++;}}
+    await init();toast(updated+'개 팀을 갱신했습니다.'+(failed?' '+failed+'개 팀은 연결 실패로 기존 일정을 유지합니다.':''));
+  }catch(e){toast(e.message);}finally{button.disabled=false;button.textContent='일정 갱신';}
+}
+async function init(){error('');const {datasets}=await api('/api/datasets');state.datasets=datasets;if(!datasets.length){state.dataset='';state.meta={title:'나의 경기 달력',sport:'',teams:[],displayColor:'#fa583b'};state.matches=[];renderBadges();renderCalendar();if(state.user)await updateSnapshot();renderCacheStatus();return;}if(state.dataset==='ALL'&&datasets.filter(d=>d.defaultTeam).length>=2){await chooseAll();if(state.user)await updateSnapshot();renderCacheStatus();return;}const preferred=datasets.find(d=>d.id===state.dataset)||datasets.find(d=>d.id==='lck-2026')||datasets[0];await chooseDataset(preferred.id);if(state.user)await updateSnapshot();renderCacheStatus();}
+$('prev').onclick=()=>setMonth(-1);$('next').onclick=()=>setMonth(1);
+$('mini-next').onclick=()=>$('calendar').scrollIntoView({behavior:'smooth',block:'start'});
+$('today').onclick=()=>{const today=todayKST();state.year=Number(today.slice(0,4));state.month=Number(today.slice(5,7))-1;state.selected=today;renderCalendar();};
+$('calendar').onclick=e=>{const fixture=e.target.closest('[data-fixture]'),button=e.target.closest('[data-date]');const date=fixture?state.matches.find(m=>m.id===fixture.dataset.fixture)?.date:button?.dataset.date;if(!date)return;if(visibleMatches().some(m=>m.date===date)){showDayDialog(date);return;}state.selected=date;state.year=Number(date.slice(0,4));state.month=Number(date.slice(5,7))-1;renderCalendar();};
+$('calendar').onkeydown=e=>{if(e.target.closest('.day-events'))return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!e.target.matches('[data-date]'))return;e.preventDefault();const shift={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];const d=new Date(e.target.dataset.date);d.setUTCDate(d.getUTCDate()+shift);state.selected=d.toISOString().slice(0,10);state.year=d.getUTCFullYear();state.month=d.getUTCMonth();renderCalendar();document.querySelector(`[data-date="${state.selected}"]`)?.focus();};
+
+$('close-detail').onclick=()=>$('detail').close();$('close-sources').onclick=()=>$('sources').close();
+$('add-dataset').onclick=openAdd;$('close-add').onclick=()=>$('add-dialog').close();
+$('auto-sport').onchange=updateCompetitionChoices;
+$('auto-competition').oninput=()=>{++teamLoadVersion;$('auto-provider').value='';$('auto-team').disabled=true;$('collect-submit').disabled=true;clearTimeout(competitionTimer);competitionTimer=setTimeout(resolveCompetition,250);};
+$('auto-competition').onchange=()=>{clearTimeout(competitionTimer);resolveCompetition();};
+$('competition-suggestions').onclick=e=>{const button=e.target.closest('[data-competition]');if(!button)return;clearTimeout(competitionTimer);$('auto-competition').value=button.dataset.competition;resolveCompetition();};
+$('auto-year').onchange=loadAutoTeams;
+$('auto-team').onchange=updateTeamAvailability;
+$('sync-dataset').onclick=syncCurrent;
+$('today-panel').onclick=e=>{const button=e.target.closest('[data-match]');if(button){const m=state.matches.find(m=>m.id===button.dataset.match);if(m)showDayDialog(m.date);}};
+$('team-manage').onclick=()=>{if(!state.user||teamDeleting)return;manageTeams=!manageTeams;renderBadges();};
+$('team-badges').onclick=async e=>{
+ const remove=e.target.closest('[data-remove-dataset]');
+ if(remove){
+  if(teamDeleting||!state.user)return;
+  const d=state.datasets.find(d=>d.id===remove.dataset.removeDataset);if(!d)return;
+  const name=d.defaultTeamLabel||d.defaultTeam||d.title;
+  if(!confirm(`${name} 팀을 삭제하시겠습니까?\n해당 일정과 저장한 메모가 함께 삭제됩니다.`))return;
+  teamDeleting=true;renderBadges();
+  try{
+   await api('/api/datasets',{method:'DELETE'},d.id);++snapshotGeneration;
+   if(state.snapshot){state.snapshot={...state.snapshot,entries:state.snapshot.entries.filter(x=>x.meta.id!==d.id)};try{await writeSnapshot(state.snapshot);}catch{await clearSnapshot();state.snapshot=null;}}
+   if(state.dataset===d.id)state.dataset='';
+   await init();toast(`${name} 팀을 삭제했습니다.`);
+  }catch(err){toast(err.message);}finally{teamDeleting=false;renderBadges();}
+  return;
+ }
+ const button=e.target.closest('[data-dataset]');if(button){chooseDataset(button.dataset.dataset).catch(err=>error(err.message));}
+};
+$('add-form').onsubmit=async e=>{
+  e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}if(!$('auto-provider').value||$('auto-team').disabled||$('collect-submit').disabled)return;const local=autoTeams.find(t=>t.id===$('auto-team').value)?.local;$('import-error').textContent='';$('collect-status').textContent=local?'저장된 일정을 추가하고 있습니다…':'일정을 수집하고 검증한 뒤 저장하고 있습니다…';$('collect-submit').disabled=true;
+  try{const result=await collectAndSelect({providerId:$('auto-provider').value,teamId:$('auto-team').value,year:Number($('auto-year').value),color:$('new-color').value});$('add-dialog').close();toast(result.reused?'이미 등록된 T1 달력으로 이동했습니다.':local?`저장된 ${result.count}경기를 추가했습니다. 새 일정 자동 수집은 아닙니다.`:`${result.count}경기를 자동 수집해 추가했습니다.`);}
+  catch(err){$('import-error').textContent=err.message;}finally{$('collect-status').textContent='';updateTeamAvailability();}
+};
+$('json-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>524288)throw new Error('파일은 512KB 이하로 선택해 주세요.');const text=await file.text();const d=JSON.parse(text);$('json-text').value=text;$('import-preview').textContent=`${d.title||'제목 없음'} · ${d.matches?.length??0}경기 — 추가 시 서버가 형식을 검사합니다.`;}catch(err){$('import-error').textContent=err.message;}};
+$('manual-form').onsubmit=async e=>{e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}$('import-error').textContent='';const button=e.submitter;button.disabled=true;try{const d=JSON.parse($('json-text').value);d.displayColor=$('new-color').value;const result=await api('/api/datasets',{method:'POST',body:JSON.stringify(d)});state.dataset=result.id;await init();$('add-dialog').close();toast(`${result.count}경기를 가져왔습니다.`);}catch(err){$('import-error').textContent=err.message;}finally{button.disabled=false;}};
+function requireLogin(){
+  if(state.user&&!state.cacheMode)return true;
+  location.assign('/login');return false;
+}
+function renderCacheStatus(){
+  $('device-cache-clear').hidden=!state.snapshot;
+  $('schedule-actions').hidden=!state.user&&!state.snapshot;
+}
+async function updateSnapshot(){
+  const user=state.user,generation=snapshotGeneration;if(!user||state.cacheMode)return;
+  try{
+    const entries=await Promise.all(state.datasets.map(async d=>({meta:await api('/api/meta',{},d.id),matches:(await api('/api/matches'+(d.defaultTeam?'?team='+encodeURIComponent(d.defaultTeam):''),{},d.id)).matches})));
+    if(state.user!==user||state.cacheMode||generation!==snapshotGeneration)return;
+    const snapshot=makeSnapshot(entries);await writeSnapshot(snapshot);if(state.user===user){state.snapshot=snapshot;renderCacheStatus();}
+  }catch{toast('계정 일정은 불러왔지만 기기 저장에 실패했습니다. 브라우저 저장 공간을 확인해 주세요.');}
+}
+$('device-cache-clear').onclick=async()=>{try{await clearSnapshot();state.snapshot=null;state.cacheMode=false;renderCacheStatus();if(!state.user){state.dataset='';await init();}toast('이 기기의 저장본만 삭제했습니다. 계정 데이터는 유지됩니다.');}catch(e){toast('기기 저장본을 삭제하지 못했습니다.');}};
+function renderAccount(){
+  hideMemoTooltip();
+  const signedIn=!!state.user;if(!signedIn)manageTeams=false;$('team-manage').hidden=!signedIn;$('guest-banner').hidden=signedIn;$('schedule-actions').hidden=!signedIn&&!state.snapshot;$('add-dataset').hidden=!signedIn;$('sync-dataset').hidden=!signedIn;$('account-open').hidden=signedIn;$('account-nickname').hidden=true;$('account-logout').hidden=!signedIn;
+  $('account-nickname').textContent=signedIn?state.user.nickname+'님':'';
+  $('account-nickname').title=signedIn?state.user.nickname:'';
+  if(state.meta)renderToday();
+}
+async function loadAccount(){const {user}=await api('/api/auth/me');state.user=user;state.cacheMode=!user&&!!state.snapshot;renderAccount();}
+$('account-logout').onclick=async()=>{const button=$('account-logout');button.disabled=true;try{await api('/api/auth/logout',{method:'POST'});state.user=null;state.cacheMode=!!state.snapshot;state.dataset='';renderAccount();await init();toast(state.snapshot?'로그아웃했습니다. 기기에 저장된 일정을 볼 수 있습니다.':'로그아웃했습니다.');}catch(e){toast(e.message);}finally{button.disabled=false;}};
+setInterval(()=>{if(state.meta)renderToday();},60000);
+readSnapshot().catch(()=>null).then(async snapshot=>{state.snapshot=snapshot;try{await loadAccount();}catch(e){if(!snapshot)throw e;state.user=null;state.cacheMode=true;renderAccount();}await init();}).catch(e=>{error(e.message);$('calendar').setAttribute('aria-busy','false');$('calendar').innerHTML='<div class="loading">데이터를 불러오지 못했습니다.</div>';});
+
+
+function renderMonthAgenda(){
+  const prefix=dayKey(state.year,state.month,1).slice(0,7);
+  const rows=visibleMatches().filter(m=>m.date.startsWith(prefix)).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.id.localeCompare(b.id));
+  $('month-agenda-title').textContent=(state.month+1)+'월 경기 일정';
+  $('month-agenda-list').innerHTML=rows.length?rows.map(m=>'<button type="button" class="agenda-row" data-memo-fixture="'+esc(m.id)+'" data-date="'+esc(m.date)+'"><span class="agenda-date">'+Number(m.date.slice(5,7))+'.'+m.date.slice(8)+'</span><span class="agenda-teams">'+esc(teamShort(m.team1))+' <span>vs</span> '+esc(teamShort(m.team2))+'</span><time>'+esc(m.time)+'</time></button>').join(''):'<p class="agenda-empty">이번 달 등록된 경기가 없습니다.</p>';
+  for(const [i,button] of [...$('month-agenda-list').children].entries())if(rows[i])button.style.setProperty('--agenda-color',rows[i].displayColor||state.meta.displayColor||'#fa583b');
+  requestAnimationFrame(sizeMonthAgenda);
+}
+$('month-agenda-list').onclick=e=>{const row=e.target.closest('[data-date]');if(row)showDayDialog(row.dataset.date);};
+new ResizeObserver(entries=>{document.querySelector('.calendar-cover').style.setProperty('--cover-height',Math.ceil(entries[0].contentRect.height)+'px');}).observe(document.querySelector('.cover-left'));
+
+function markAgendaOverflow(){const list=$('month-agenda-list');list.classList.toggle('has-more',list.scrollTop+list.clientHeight<list.scrollHeight-2);}
+function sizeMonthAgenda(){
+ const panel=$('month-agenda'),list=$('month-agenda-list');if(!panel.clientHeight)return;
+ list.style.height='';const row=list.querySelector('.agenda-row'),available=panel.clientHeight-$('month-agenda-title').offsetHeight-10;
+ if(row&&list.scrollHeight>available){const rowHeight=row.getBoundingClientRect().height;list.style.height=Math.max(rowHeight*.5,(Math.floor(available/rowHeight)-.5)*rowHeight)+'px';}
+ markAgendaOverflow();
+}
+$('month-agenda-list').addEventListener('scroll',markAgendaOverflow,{passive:true});
+new ResizeObserver(sizeMonthAgenda).observe($('month-agenda'));
+
+// Keep the balloon outside the calendar so cell clipping cannot cut off notes.
+const memoTooltip=document.createElement('div');
+memoTooltip.id='memo-tooltip';memoTooltip.className='memo-tooltip';memoTooltip.setAttribute('role','tooltip');memoTooltip.hidden=true;document.body.append(memoTooltip);
+let memoAnchor=null,memoDescription=null,memoHideTimer;
+function hideMemoTooltip(fade=false){
+ clearTimeout(memoHideTimer);
+ const finish=()=>{
+  if(memoAnchor){if(memoDescription===null)memoAnchor.removeAttribute('aria-describedby');else memoAnchor.setAttribute('aria-describedby',memoDescription);}
+  memoAnchor=null;memoDescription=null;memoTooltip.hidden=true;memoTooltip.classList.remove('is-visible');memoTooltip.replaceChildren();
+ };
+ if(fade===true&&!memoTooltip.hidden){memoTooltip.classList.remove('is-visible');memoHideTimer=setTimeout(finish,180);}else finish();
+}
+function memoTarget(element){
+ if(!(element instanceof Element))return null;
+ const fixture=element.closest('#calendar [data-fixture]');
+ if(fixture)return {anchor:fixture,rows:visibleMatches().filter(m=>m.id===fixture.dataset.fixture)};
+ const row=element.closest('#month-agenda [data-memo-fixture]');
+ return row?{anchor:row,rows:visibleMatches().filter(m=>m.id===row.dataset.memoFixture)}:null;
+}
+function showMemoTooltip(element){
+ const target=memoTarget(element);
+ if(!state.user){hideMemoTooltip();return;}if(!target){hideMemoTooltip(true);return;}
+ const rows=target.rows.filter(m=>m.note?.trim()).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));
+ if(!rows.length){hideMemoTooltip(true);return;}
+ if(memoAnchor===target.anchor&&!memoTooltip.hidden){clearTimeout(memoHideTimer);memoTooltip.classList.add('is-visible');return;}
+ hideMemoTooltip();memoAnchor=target.anchor;memoDescription=memoAnchor.getAttribute('aria-describedby');
+ memoAnchor.setAttribute('aria-describedby',[memoDescription,'memo-tooltip'].filter(Boolean).join(' '));
+ memoTooltip.innerHTML='<svg class="memo-pixel-frame" aria-hidden="true" focusable="false"><path class="memo-pixel-shadow"></path><path class="memo-pixel-outline"></path></svg><div class="memo-tooltip-content">'+rows.map(m=>'<p class="memo-tooltip-note">'+esc(m.note)+'</p>').join('')+'</div>';
+ memoTooltip.style.setProperty('--memo-accent',fixtureColor(rows[0]));memoTooltip.hidden=false;
+ const rect=memoAnchor.getBoundingClientRect(),width=memoTooltip.offsetWidth,height=memoTooltip.offsetHeight,gap=12;
+ const left=Math.max(10,Math.min(innerWidth-width-10,rect.left+rect.width/2-width*.3));
+ const below=rect.top<height+gap+10;
+ // Overlap only the cell's blank edge, keeping date and fixture text clear.
+ const textNodes=memoAnchor.matches('.day')?[...memoAnchor.querySelectorAll('.day-num,.day-event,.stacked-event')]:[...memoAnchor.children];
+ const textRects=textNodes.map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
+ const firstText=textRects.length?Math.min(...textRects.map(r=>r.top)):rect.top+10;
+ const lastText=textRects.length?Math.max(...textRects.map(r=>r.bottom)):rect.bottom-10;
+ const tailX=rect.left+rect.width/2;
+ const tailObstacles=textRects.filter(r=>r.left<tailX+18&&r.right>tailX-18);
+ const tailTop=tailObstacles.length?Math.min(...tailObstacles.map(r=>r.top)):rect.top+30;
+ const tailBottom=tailObstacles.length?Math.max(...tailObstacles.map(r=>r.bottom)):rect.bottom-30;
+ const overlapTop=Math.max(0,Math.min(22,tailTop-rect.top-3,firstText-rect.top+19));
+ const overlapBottom=Math.max(0,Math.min(22,rect.bottom-tailBottom-3,rect.bottom-lastText+19));
+ const top=below?Math.min(innerHeight-height-10,rect.bottom-overlapBottom):rect.top-height+overlapTop;
+ memoTooltip.classList.toggle('is-below',below);memoTooltip.style.left=left+'px';memoTooltip.style.top=Math.max(10,top)+'px';
+ const tail=Math.round(Math.max(24,Math.min(width-44,rect.left+rect.width/2-left-10))),w=width-6,b=height-24;
+ const path='M 12 2 H '+(w-12)+' V 6 H '+(w-4)+' V 10 H '+w+' V '+(b-8)+' H '+(w-4)+' V '+(b-4)+' H '+(w-12)+' V '+b+' H '+(tail+22)+' V '+(b+8)+' H '+(tail+16)+' V '+(b+14)+' H '+(tail+8)+' V '+(b+20)+' H '+tail+' V '+(b+10)+' H '+(tail+4)+' V '+b+' H 12 V '+(b-4)+' H 6 V '+(b-8)+' H 2 V 10 H 6 V 6 H 12 Z';
+ const frame=memoTooltip.querySelector('svg');frame.setAttribute('viewBox','0 0 '+width+' '+height);
+ for(const line of frame.querySelectorAll('path'))line.setAttribute('d',path);
+ requestAnimationFrame(()=>{if(memoAnchor===target.anchor)memoTooltip.classList.add('is-visible');});
+}
+for(const region of [$('calendar'),$('month-agenda')]){
+ region.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')showMemoTooltip(e.target);});
+ region.addEventListener('pointerout',e=>{if(memoAnchor&&!memoAnchor.contains(e.relatedTarget)&&!memoTooltip.contains(e.relatedTarget))hideMemoTooltip(true);});
+ region.addEventListener('focusin',e=>showMemoTooltip(e.target.matches('.day')?e.target.querySelector('[data-fixture]')||e.target:e.target));
+ region.addEventListener('focusout',e=>{if(!memoAnchor?.contains(e.relatedTarget))hideMemoTooltip(true);});
+}
+memoTooltip.addEventListener('pointerenter',()=>{clearTimeout(memoHideTimer);memoTooltip.classList.add('is-visible');});
+memoTooltip.addEventListener('pointerleave',e=>{if(!memoAnchor?.contains(e.relatedTarget))hideMemoTooltip(true);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMemoTooltip();});
+document.addEventListener('scroll',e=>{if(!memoTooltip.contains(e.target)&&!memoAnchor?.contains(e.target))hideMemoTooltip();},true);
+window.addEventListener('resize',hideMemoTooltip);

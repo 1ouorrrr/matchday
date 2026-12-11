@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createCollectors} from '../server/providers.js';
+import {providerList} from '../server/providers.js';
+test('LCK without token allows stored team selection and T1 import without claiming live collection',async()=>{
+  const previous=process.env.PANDASCORE_TOKEN;delete process.env.PANDASCORE_TOKEN;
+  try{
+    const c=createCollectors(()=>{throw new Error('Unexpected network request');});
+    const teams=await c.teams('panda-lck',2026);
+    assert.equal(teams.length,10);assert.equal(teams.find(t=>t.id==='T1').collectable,true);
+    assert.equal(teams.find(t=>t.id==='GEN').collectable,false);
+    const input={providerId:'panda-lck',year:2026,teamId:'T1',color:'#123456'};
+    const d=await c.collect(input);
+    assert.equal(d.matches.length,26);assert.equal(d.displayColor,'#123456');assert.equal(d.syncSource,undefined);
+    assert.match(d.subtitle,/자동 수집 아님/);
+    await assert.rejects(()=>c.collect({...input,teamId:'GEN'}),/T1 경기뿐/);
+    await assert.rejects(()=>c.collect({...input,color:'bad'}),/색상/);
+    await assert.rejects(()=>c.teams('panda-lck',2027),/PANDASCORE_TOKEN/);
+  }finally{if(previous===undefined)delete process.env.PANDASCORE_TOKEN;else process.env.PANDASCORE_TOKEN=previous;}
+});
+const teams={sports:[{leagues:[{teams:[{team:{id:'359',displayName:'Arsenal',abbreviation:'ARS'}},{team:{id:'367',displayName:'Tottenham Hotspur',abbreviation:'TOT'}}]}]}]};
+const events={events:[{id:'70001',date:'2026-12-12T23:30Z',competitions:[{timeValid:true,status:{type:{completed:false}},competitors:[{team:{id:'367',displayName:'Tottenham Hotspur',abbreviation:'TOT'}},{team:{id:'359',displayName:'Arsenal',abbreviation:'ARS'}}],venue:{fullName:'Test Arena'}}]}]};
+test('automatic collection: maps real provider schema to portable contract and caches concurrent reads',async()=>{
+  let calls=0;const collectors=createCollectors(async url=>{calls++;return new Response(JSON.stringify(url.includes('/teams')?teams:events));});
+  const input={providerId:'espn-epl',teamId:'359',year:2026,color:'#123456'};
+  const [a,b]=await Promise.all([collectors.collect(input),collectors.collect(input)]);
+  assert.equal(calls,2);assert.equal(a.matches[0].startsAt,'2026-12-12T23:30:00.000Z');assert.equal(a.defaultTeam,'359');assert.equal(a.matches[0].team2,'359');assert.equal(a.displayColor,'#123456');assert.deepEqual({...a,collectedAt:undefined},{...b,collectedAt:undefined});
+  await assert.rejects(()=>collectors.collect({...input,providerId:'http://localhost'}),/지원하지/);
+});
+test('baseball uses MLB team IDs, rejects incomplete data and excludes unconfirmed start times',async()=>{
+  const roster={teams:[{id:119,name:'Dodgers',abbreviation:'LAD'},{id:108,name:'Angels',abbreviation:'LAA'}]};
+  const game={gamePk:123,gameDate:'2026-04-01T23:00:00Z',teams:{away:{team:roster.teams[0],score:3},home:{team:roster.teams[1],score:2}},status:{abstractGameState:'Final',startTimeTBD:false},scheduledInnings:9};
+  const fixture={totalGames:2,dates:[{games:[game,{...game,gamePk:124,status:{startTimeTBD:true}}]}]};
+  const urls=[];
+  const c=createCollectors(async url=>{urls.push(url);return Response.json(url.includes('/teams?')?roster:fixture);});
+  const input={providerId:'mlb',teamId:'119',year:2026,color:'#123456'};
+  const d=await c.collect(input);
+  assert.ok(urls.every(url=>url.startsWith('https://statsapi.mlb.com/')));
+  assert.ok(urls.some(url=>url.includes('teamId=119')&&url.includes('endDate=2026-12-31')));
+  assert.equal(d.matches.length,1);assert.equal(d.matches[0].format,'9이닝');assert.equal(d.matches[0].score1,3);assert.equal(d.matches[0].status,'completed');assert.equal(d.sourceName,'MLB Stats API');
+  const broken=createCollectors(async url=>Response.json(url.includes('/teams?')?roster:{...fixture,totalGames:3}));
+  await assert.rejects(()=>broken.collect(input),/불완전/);
+});
+test('Only verified LoL competition is exposed; unverified tournaments are rejected',async()=>{
+  const previous=process.env.PANDASCORE_TOKEN;process.env.PANDASCORE_TOKEN='test-only';
+  try{
+    assert.deepEqual(providerList().filter(p=>p.game==='lol').map(p=>p.competition),['롤드컵','LCK']);
+    const urls=[];
+    const c=createCollectors(async url=>{
+      urls.push(url);const u=new URL(url);
+      if(u.pathname.endsWith('/leagues'))return Response.json([{id:1,name:'LCK'},{id:2,name:'MSI'},{id:3,name:'Worlds'}]);
+      const id=u.searchParams.get('filter[league_id]');
+      return Response.json([{id:Number(id),scheduled_at:'2026-06-01T10:00:00Z',opponents:[{opponent:{id:10,name:'T1',acronym:'T1'}},{opponent:{id:20,name:'Gen.G',acronym:'GEN'}}],status:'not_started'}]);
+    });
+    for(const [providerId,leagueId] of [['panda-lck','1']]){
+      const d=await c.collect({providerId,teamId:'10',year:2026,color:'#123456'});
+      assert.equal(d.matches[0].id,'panda-'+leagueId);assert.equal(d.sourceName,'PandaScore API');
+    }
+    assert.equal(urls.filter(url=>url.includes('/matches?')).length,1);
+    for(const id of ['panda-msi','panda-worlds'])await assert.rejects(()=>c.teams(id,2026),/지원하지 않는 대회/);
+  }finally{if(previous===undefined)delete process.env.PANDASCORE_TOKEN;else process.env.PANDASCORE_TOKEN=previous;}
+});
+test('automatic collection: no fabricated fixtures on empty, failed or time-unconfirmed data',async()=>{
+  for(const fixture of [{events:[]},{events:[{...events.events[0],competitions:[{...events.events[0].competitions[0],timeValid:false}]}]}]){
+    const c=createCollectors(async url=>new Response(JSON.stringify(url.includes('/teams')?teams:fixture)));
+    await assert.rejects(()=>c.collect({providerId:'espn-epl',teamId:'359',year:2026,color:'#fa583b'}),/확정된 경기가 없습니다/);
+  }
+  const failed=createCollectors(async()=>new Response('{}',{status:429}));
+  const fallback=await failed.teams('espn-epl',2026);
+  assert.equal(fallback.length,20);assert.ok(fallback.every(t=>t.cached));
+  await assert.rejects(()=>failed.teams('espn-epl',2025),/요청 한도/);
+  await assert.rejects(()=>failed.collect({providerId:'espn-epl',teamId:fallback[0].id,year:2026,color:'#fa583b'}),/요청 한도/);
+});
+
+test('ALL imports opponents beyond the selected team without assigning a fake team ID',async()=>{
+  const other={...events.events[0],id:'70002',competitions:[{timeValid:true,status:{type:{completed:false}},competitors:[{team:{id:'10',displayName:'Blue',abbreviation:'BLU'}},{team:{id:'20',displayName:'Red',abbreviation:'RED'}}]}]};
+  const c=createCollectors(async url=>Response.json(url.includes('/teams')?teams:{events:[...events.events,other]}));
+  const input={providerId:'espn-epl',teamId:'ALL',year:2026,color:'#123456'};
+  const d=await c.collect(input);
+  assert.equal(d.matches.length,2);assert.equal(d.defaultTeam,undefined);assert.equal(d.defaultTeamLabel,'ALL');
+  const single=await c.collect({...input,teamId:'359'});assert.equal(single.matches.length,1);
+  const {validateSchedule}=await import('../server/database.js');validateSchedule(d);
+});
+test('MLB ALL omits team filter and supports a full league season',async()=>{
+  const roster={teams:[{id:119,name:'Dodgers',abbreviation:'LAD'},{id:108,name:'Angels',abbreviation:'LAA'}]};
+  const game={gamePk:1,gameDate:'2026-04-01T23:00:00Z',teams:{away:{team:roster.teams[0]},home:{team:roster.teams[1]}},status:{startTimeTBD:false}};
+  const games=Array.from({length:2500},(_,i)=>({...game,gamePk:i+1}));let scheduleUrl;
+  const c=createCollectors(async url=>{if(url.includes('/teams?'))return Response.json(roster);scheduleUrl=url;return Response.json({totalGames:games.length,dates:[{games}]});});
+  const d=await c.collect({providerId:'mlb',teamId:'ALL',year:2026,color:'#123456'});
+  assert.equal(new URL(scheduleUrl).searchParams.has('teamId'),false);assert.equal(d.matches.length,2500);
+  const {validateSchedule}=await import('../server/database.js');validateSchedule(d);
+});

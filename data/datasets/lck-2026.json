@@ -1,0 +1,375 @@
+{
+  "version": 1,
+  "coverage": "T1 정규 라운드 1~4 · 26경기 · LCK컵·Road to MSI·플레이오프 제외",
+  "verifiedAt": "2026-12-11",
+  "sourceName": "달위키 · Strafe · bo3.gg · Sheep Esports",
+  "sourceUrl": "https://dal.wiki/t/BzGUT0wOWsgx?focus=2026-04&view=agenda",
+  "crossCheckUrl": "https://www.reddit.com/r/LoLeventVoDs/comments/1s98w53/lck_2026_rounds_12/",
+  "timeNote": "한국 시간(KST) 편성 시각입니다. 실제 시작은 앞 경기 진행에 따라 달라질 수 있습니다. 출처를 확인해 수록한 일정으로 자동 갱신되지 않습니다.",
+  "teams": [
+    {
+      "id": "T1",
+      "name": "T1",
+      "color": "#ed3047"
+    },
+    {
+      "id": "GEN",
+      "name": "젠지",
+      "color": "#bc9a58"
+    },
+    {
+      "id": "HLE",
+      "name": "한화생명e스포츠",
+      "color": "#ff763b"
+    },
+    {
+      "id": "DK",
+      "name": "디플러스 기아",
+      "color": "#45d8b5"
+    },
+    {
+      "id": "KT",
+      "name": "KT 롤스터",
+      "color": "#ed5365"
+    },
+    {
+      "id": "NS",
+      "name": "농심 레드포스",
+      "color": "#dc484a"
+    },
+    {
+      "id": "DRX",
+      "name": "키움 DRX",
+      "color": "#689bff"
+    },
+    {
+      "id": "BFX",
+      "name": "BNK 피어엑스",
+      "color": "#edc94d"
+    },
+    {
+      "id": "BRO",
+      "name": "한진 브리온",
+      "color": "#63c48b"
+    },
+    {
+      "id": "DNS",
+      "name": "DN 수퍼스",
+      "color": "#66b5e8"
+    }
+  ],
+  "matches": [
+    {
+      "id": "t1-2026-04-01",
+      "startsAt": "2026-04-01T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "KT",
+      "score1": 0,
+      "score2": 2,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-04-04",
+      "startsAt": "2026-04-04T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "HLE",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-04-08",
+      "startsAt": "2026-04-08T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "GEN",
+      "score1": 0,
+      "score2": 2,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-04-10",
+      "startsAt": "2026-04-10T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "DNS",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-04-17",
+      "startsAt": "2026-04-17T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "DK",
+      "score1": 1,
+      "score2": 2,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-04-19",
+      "startsAt": "2026-04-19T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "DRX",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-04-25",
+      "startsAt": "2026-04-25T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "BRO",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-04-26",
+      "startsAt": "2026-04-26T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "BFX",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-04-29",
+      "startsAt": "2026-04-29T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "NS",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-05-01",
+      "startsAt": "2026-05-01T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "HLE",
+      "score1": 1,
+      "score2": 2,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-05-08",
+      "startsAt": "2026-05-08T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "DNS",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-05-10",
+      "startsAt": "2026-05-10T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "DK",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-05-13",
+      "startsAt": "2026-05-13T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "NS",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-05-16",
+      "startsAt": "2026-05-16T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "GEN",
+      "score1": 2,
+      "score2": 1,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-05-20",
+      "startsAt": "2026-05-20T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "DRX",
+      "score1": 2,
+      "score2": 1,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-05-24",
+      "startsAt": "2026-05-24T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "BRO",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-05-28",
+      "startsAt": "2026-05-28T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "KT",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-05-30",
+      "startsAt": "2026-05-30T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "BFX",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 1~2",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-07-29",
+      "startsAt": "2026-07-29T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "KT",
+      "score1": 0,
+      "score2": 2,
+      "status": "completed",
+      "stage": "정규 라운드 3~4",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-07-31",
+      "startsAt": "2026-07-31T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "GEN",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 3~4",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-08-06",
+      "startsAt": "2026-08-06T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "DK",
+      "score1": 2,
+      "score2": 0,
+      "status": "completed",
+      "stage": "정규 라운드 3~4",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-08-08",
+      "startsAt": "2026-08-08T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "HLE",
+      "score1": 1,
+      "score2": 2,
+      "status": "completed",
+      "stage": "정규 라운드 3~4",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-08-14",
+      "startsAt": "2026-08-14T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "DK",
+      "score1": 1,
+      "score2": 2,
+      "status": "completed",
+      "stage": "정규 라운드 3~4",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-08-16",
+      "startsAt": "2026-08-16T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "GEN",
+      "score1": 0,
+      "score2": 2,
+      "status": "completed",
+      "stage": "정규 라운드 3~4",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-08-21",
+      "startsAt": "2026-08-21T19:00:00+09:00",
+      "team1": "T1",
+      "team2": "KT",
+      "score1": 2,
+      "score2": 1,
+      "status": "completed",
+      "stage": "정규 라운드 3~4",
+      "format": "BO3"
+    },
+    {
+      "id": "t1-2026-08-23",
+      "startsAt": "2026-08-23T17:00:00+09:00",
+      "team1": "T1",
+      "team2": "HLE",
+      "score1": 0,
+      "score2": 2,
+      "status": "completed",
+      "stage": "정규 라운드 3~4",
+      "format": "BO3"
+    }
+  ],
+  "id": "lck-2026",
+  "sport": "esports",
+  "title": "2026 LCK",
+  "subtitle": "LoL 챔피언스 코리아",
+  "season": "2026",
+  "isDemo": false,
+  "defaultTeam": "T1",
+  "sources": [
+    {
+      "name": "라운드 1~2 일정 (한국 시간)",
+      "url": "https://dal.wiki/t/BzGUT0wOWsgx?focus=2026-04&view=agenda"
+    },
+    {
+      "name": "라운드 1~2 결과",
+      "url": "https://www.strafe.com/event/lck-lck-2026-1ff185/"
+    },
+    {
+      "name": "라운드 3~4 편성 일정",
+      "url": "https://bo3.gg/lol/news/lck-2026-rounds-3-4-schedule-announced"
+    },
+    {
+      "name": "라운드 3~4 결과",
+      "url": "https://www.sheepesports.com/en/all/leagues/lck/lck-2026-rounds-3-4?tab=matches"
+    }
+  ],
+  "displayColor": "#fa583b"
+}

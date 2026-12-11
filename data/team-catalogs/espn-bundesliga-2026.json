@@ -1,0 +1,98 @@
+{
+  "provider": "espn-bundesliga",
+  "year": 2026,
+  "sourceUrl": "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/teams?limit=100",
+  "checkedAt": "2026-12-11T15:22:18.528Z",
+  "teams": [
+    {
+      "id": "598",
+      "name": "1. FC Union Berlin",
+      "code": "FCU"
+    },
+    {
+      "id": "131",
+      "name": "Bayer Leverkusen",
+      "code": "B04"
+    },
+    {
+      "id": "132",
+      "name": "Bayern Munich",
+      "code": "MUN"
+    },
+    {
+      "id": "124",
+      "name": "Borussia Dortmund",
+      "code": "DOR"
+    },
+    {
+      "id": "268",
+      "name": "Borussia Mönchengladbach",
+      "code": "BMG"
+    },
+    {
+      "id": "125",
+      "name": "Eintracht Frankfurt",
+      "code": "SGE"
+    },
+    {
+      "id": "3841",
+      "name": "FC Augsburg",
+      "code": "FCA"
+    },
+    {
+      "id": "122",
+      "name": "FC Cologne",
+      "code": "KOE"
+    },
+    {
+      "id": "127",
+      "name": "Hamburg SV",
+      "code": "HSV"
+    },
+    {
+      "id": "2950",
+      "name": "Mainz",
+      "code": "M05"
+    },
+    {
+      "id": "11420",
+      "name": "RB Leipzig",
+      "code": "RBL"
+    },
+    {
+      "id": "126",
+      "name": "SC Freiburg",
+      "code": "SCF"
+    },
+    {
+      "id": "3307",
+      "name": "SC Paderborn 07",
+      "code": "SCP"
+    },
+    {
+      "id": "10388",
+      "name": "SV Elversberg",
+      "code": "ELV"
+    },
+    {
+      "id": "133",
+      "name": "Schalke 04",
+      "code": "S04"
+    },
+    {
+      "id": "7911",
+      "name": "TSG Hoffenheim",
+      "code": "TSG"
+    },
+    {
+      "id": "134",
+      "name": "VfB Stuttgart",
+      "code": "VFB"
+    },
+    {
+      "id": "137",
+      "name": "Werder Bremen",
+      "code": "SVW"
+    }
+  ]
+}

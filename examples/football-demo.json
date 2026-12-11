@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "football-demo",
+  "title": "축구 형식 예제",
+  "subtitle": "실제 일정이 아닌 연습용 데이터",
+  "sport": "football",
+  "season": "2027",
+  "isDemo": true,
+  "defaultTeam": "BLUE",
+  "coverage": "연습용 가상 경기 1개 — 실제 경기 아님",
+  "verifiedAt": "2026-12-11",
+  "sourceName": "직접 만든 형식 예제 (실제 경기 출처 아님)",
+  "sourceUrl": "https://example.com/",
+  "timeNote": "입력 형식 설명을 위한 가상 경기입니다.",
+  "teams": [
+    {"id":"BLUE","name":"연습 블루 팀","color":"#17365d"},
+    {"id":"RED","name":"연습 레드 팀","color":"#fa583b"}
+  ],
+  "matches": [
+    {"id":"demo-001","startsAt":"2027-01-15T20:00:00+09:00","team1":"BLUE","team2":"RED","score1":null,"score2":null,"status":"scheduled","stage":"연습 리그","format":"90분"}
+  ]
+}

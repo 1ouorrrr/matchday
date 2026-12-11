@@ -1,0 +1,108 @@
+{
+  "provider": "espn-laliga",
+  "year": 2026,
+  "sourceUrl": "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams?limit=100",
+  "checkedAt": "2026-12-11T15:22:18.470Z",
+  "teams": [
+    {
+      "id": "96",
+      "name": "Alavés",
+      "code": "ALA"
+    },
+    {
+      "id": "93",
+      "name": "Athletic Club",
+      "code": "ATH"
+    },
+    {
+      "id": "1068",
+      "name": "Atlético Madrid",
+      "code": "ATM"
+    },
+    {
+      "id": "83",
+      "name": "Barcelona",
+      "code": "BAR"
+    },
+    {
+      "id": "85",
+      "name": "Celta Vigo",
+      "code": "CEL"
+    },
+    {
+      "id": "90",
+      "name": "Deportivo",
+      "code": "DEP"
+    },
+    {
+      "id": "3751",
+      "name": "Elche",
+      "code": "ELC"
+    },
+    {
+      "id": "88",
+      "name": "Espanyol",
+      "code": "ESP"
+    },
+    {
+      "id": "2922",
+      "name": "Getafe",
+      "code": "GET"
+    },
+    {
+      "id": "1538",
+      "name": "Levante",
+      "code": "LEV"
+    },
+    {
+      "id": "99",
+      "name": "Málaga",
+      "code": "MCF"
+    },
+    {
+      "id": "97",
+      "name": "Osasuna",
+      "code": "OSA"
+    },
+    {
+      "id": "87",
+      "name": "Racing Santander",
+      "code": "RAC"
+    },
+    {
+      "id": "101",
+      "name": "Rayo Vallecano",
+      "code": "RAY"
+    },
+    {
+      "id": "244",
+      "name": "Real Betis",
+      "code": "BET"
+    },
+    {
+      "id": "86",
+      "name": "Real Madrid",
+      "code": "RMA"
+    },
+    {
+      "id": "89",
+      "name": "Real Sociedad",
+      "code": "RSO"
+    },
+    {
+      "id": "243",
+      "name": "Sevilla",
+      "code": "SEV"
+    },
+    {
+      "id": "94",
+      "name": "Valencia",
+      "code": "VAL"
+    },
+    {
+      "id": "102",
+      "name": "Villarreal",
+      "code": "VIL"
+    }
+  ]
+}

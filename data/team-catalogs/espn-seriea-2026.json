@@ -1,0 +1,108 @@
+{
+  "provider": "espn-seriea",
+  "year": 2026,
+  "sourceUrl": "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/teams?limit=100",
+  "checkedAt": "2026-12-11T15:22:18.596Z",
+  "teams": [
+    {
+      "id": "103",
+      "name": "AC Milan",
+      "code": "MIL"
+    },
+    {
+      "id": "104",
+      "name": "AS Roma",
+      "code": "ROMA"
+    },
+    {
+      "id": "105",
+      "name": "Atalanta",
+      "code": "ATA"
+    },
+    {
+      "id": "107",
+      "name": "Bologna",
+      "code": "BOL"
+    },
+    {
+      "id": "2925",
+      "name": "Cagliari",
+      "code": "CAG"
+    },
+    {
+      "id": "2572",
+      "name": "Como",
+      "code": "COMO"
+    },
+    {
+      "id": "109",
+      "name": "Fiorentina",
+      "code": "FIO"
+    },
+    {
+      "id": "4057",
+      "name": "Frosinone",
+      "code": "FRO"
+    },
+    {
+      "id": "3263",
+      "name": "Genoa",
+      "code": "GEN"
+    },
+    {
+      "id": "110",
+      "name": "Internazionale",
+      "code": "INT"
+    },
+    {
+      "id": "111",
+      "name": "Juventus",
+      "code": "JUV"
+    },
+    {
+      "id": "112",
+      "name": "Lazio",
+      "code": "LAZ"
+    },
+    {
+      "id": "113",
+      "name": "Lecce",
+      "code": "LEC"
+    },
+    {
+      "id": "4007",
+      "name": "Monza",
+      "code": "MON"
+    },
+    {
+      "id": "114",
+      "name": "Napoli",
+      "code": "NAP"
+    },
+    {
+      "id": "115",
+      "name": "Parma",
+      "code": "PAR"
+    },
+    {
+      "id": "3997",
+      "name": "Sassuolo",
+      "code": "SAS"
+    },
+    {
+      "id": "239",
+      "name": "Torino",
+      "code": "TOR"
+    },
+    {
+      "id": "118",
+      "name": "Udinese",
+      "code": "UDI"
+    },
+    {
+      "id": "17530",
+      "name": "Venezia",
+      "code": "VEN"
+    }
+  ]
+}

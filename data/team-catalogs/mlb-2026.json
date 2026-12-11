@@ -1,0 +1,158 @@
+{
+  "provider": "mlb",
+  "year": 2026,
+  "sourceUrl": "https://statsapi.mlb.com/api/v1/teams?sportId=1&season=2026",
+  "checkedAt": "2026-12-11T15:22:19.175Z",
+  "teams": [
+    {
+      "id": "133",
+      "name": "Athletics",
+      "code": "ATH"
+    },
+    {
+      "id": "134",
+      "name": "Pittsburgh Pirates",
+      "code": "PIT"
+    },
+    {
+      "id": "135",
+      "name": "San Diego Padres",
+      "code": "SD"
+    },
+    {
+      "id": "136",
+      "name": "Seattle Mariners",
+      "code": "SEA"
+    },
+    {
+      "id": "137",
+      "name": "San Francisco Giants",
+      "code": "SF"
+    },
+    {
+      "id": "138",
+      "name": "St. Louis Cardinals",
+      "code": "STL"
+    },
+    {
+      "id": "139",
+      "name": "Tampa Bay Rays",
+      "code": "TB"
+    },
+    {
+      "id": "140",
+      "name": "Texas Rangers",
+      "code": "TEX"
+    },
+    {
+      "id": "141",
+      "name": "Toronto Blue Jays",
+      "code": "TOR"
+    },
+    {
+      "id": "142",
+      "name": "Minnesota Twins",
+      "code": "MIN"
+    },
+    {
+      "id": "143",
+      "name": "Philadelphia Phillies",
+      "code": "PHI"
+    },
+    {
+      "id": "144",
+      "name": "Atlanta Braves",
+      "code": "ATL"
+    },
+    {
+      "id": "145",
+      "name": "Chicago White Sox",
+      "code": "CWS"
+    },
+    {
+      "id": "146",
+      "name": "Miami Marlins",
+      "code": "MIA"
+    },
+    {
+      "id": "147",
+      "name": "New York Yankees",
+      "code": "NYY"
+    },
+    {
+      "id": "158",
+      "name": "Milwaukee Brewers",
+      "code": "MIL"
+    },
+    {
+      "id": "108",
+      "name": "Los Angeles Angels",
+      "code": "LAA"
+    },
+    {
+      "id": "109",
+      "name": "Arizona Diamondbacks",
+      "code": "AZ"
+    },
+    {
+      "id": "110",
+      "name": "Baltimore Orioles",
+      "code": "BAL"
+    },
+    {
+      "id": "111",
+      "name": "Boston Red Sox",
+      "code": "BOS"
+    },
+    {
+      "id": "112",
+      "name": "Chicago Cubs",
+      "code": "CHC"
+    },
+    {
+      "id": "113",
+      "name": "Cincinnati Reds",
+      "code": "CIN"
+    },
+    {
+      "id": "114",
+      "name": "Cleveland Guardians",
+      "code": "CLE"
+    },
+    {
+      "id": "115",
+      "name": "Colorado Rockies",
+      "code": "COL"
+    },
+    {
+      "id": "116",
+      "name": "Detroit Tigers",
+      "code": "DET"
+    },
+    {
+      "id": "117",
+      "name": "Houston Astros",
+      "code": "HOU"
+    },
+    {
+      "id": "118",
+      "name": "Kansas City Royals",
+      "code": "KC"
+    },
+    {
+      "id": "119",
+      "name": "Los Angeles Dodgers",
+      "code": "LAD"
+    },
+    {
+      "id": "120",
+      "name": "Washington Nationals",
+      "code": "WSH"
+    },
+    {
+      "id": "121",
+      "name": "New York Mets",
+      "code": "NYM"
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "provider": "espn-epl",
+  "year": 2026,
+  "sourceUrl": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams?limit=100",
+  "checkedAt": "2026-12-11T15:22:18.389Z",
+  "teams": [
+    {
+      "id": "349",
+      "name": "AFC Bournemouth",
+      "code": "BOU"
+    },
+    {
+      "id": "359",
+      "name": "Arsenal",
+      "code": "ARS"
+    },
+    {
+      "id": "362",
+      "name": "Aston Villa",
+      "code": "AVL"
+    },
+    {
+      "id": "337",
+      "name": "Brentford",
+      "code": "BRE"
+    },
+    {
+      "id": "331",
+      "name": "Brighton & Hove Albion",
+      "code": "BHA"
+    },
+    {
+      "id": "363",
+      "name": "Chelsea",
+      "code": "CHE"
+    },
+    {
+      "id": "388",
+      "name": "Coventry City",
+      "code": "COV"
+    },
+    {
+      "id": "384",
+      "name": "Crystal Palace",
+      "code": "CRY"
+    },
+    {
+      "id": "368",
+      "name": "Everton",
+      "code": "EVE"
+    },
+    {
+      "id": "370",
+      "name": "Fulham",
+      "code": "FUL"
+    },
+    {
+      "id": "306",
+      "name": "Hull City",
+      "code": "HUL"
+    },
+    {
+      "id": "373",
+      "name": "Ipswich Town",
+      "code": "IPS"
+    },
+    {
+      "id": "357",
+      "name": "Leeds United",
+      "code": "LEE"
+    },
+    {
+      "id": "364",
+      "name": "Liverpool",
+      "code": "LIV"
+    },
+    {
+      "id": "382",
+      "name": "Manchester City",
+      "code": "MNC"
+    },
+    {
+      "id": "360",
+      "name": "Manchester United",
+      "code": "MAN"
+    },
+    {
+      "id": "361",
+      "name": "Newcastle United",
+      "code": "NEW"
+    },
+    {
+      "id": "393",
+      "name": "Nottingham Forest",
+      "code": "NFO"
+    },
+    {
+      "id": "366",
+      "name": "Sunderland",
+      "code": "SUN"
+    },
+    {
+      "id": "367",
+      "name": "Tottenham Hotspur",
+      "code": "TOT"
+    }
+  ]
+}
