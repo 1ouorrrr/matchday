@@ -134,3 +134,40 @@ T1 기본 일정도 ⚙→×에서 삭제할 수 있습니다. 공개 원본을 
 
 ### 현재 외부 진행 상태
 Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키마 적용·실제 데이터 이전·클라우드 CRUD 검증은 진행 중이며 아직 완료로 적지 않습니다. GitHub 저장소·3회 푸시·Vercel 배포도 아직 미완료입니다.
+
+---
+
+# Claude Code 작업 기록 (2026-12-12~)
+
+아래부터는 Claude Code에서 실제로 실행한 작업입니다. `dev-log` 스킬 형식(요청→결과→문제→판단→수정→근거)으로 기록합니다.
+
+## 2026-12-12 — Claude Code 구성: 훅·서브에이전트·dev-log 스킬
+- 도구: Claude Code (Write, Bash로 훅 시험)
+- 요청: "문제지에 있는 조건들 빠짐없이 다 수행", "개발할 때마다 기능 단위로 기록을 CLAUDE.md에 작성하고 스킬도 작성…요청 결과 문제 판단, 수정, 근거 등을 기록"
+- 결과: `.claude/settings.json` + `.claude/hooks/guard-and-check.mjs`(PreToolUse: .env·SQLite 원본·비밀키 입력 차단 / PostToolUse: 앱 코드 수정 시 `npm run check` 자동 실행·`.claude/logs/hook.log` 기록), `.claude/agents/security-reviewer.md`(Read/Grep/Glob만 허용), `.claude/skills/dev-log/SKILL.md`, CLAUDE.md에 Claude Code 구성 표·기록 규칙·기능별 개발 기록 표 추가.
+- 문제: ① 훅 로그 시각이 UTC로 찍혀 기록과 맞지 않음. ② 세션이 다른 폴더에서 시작돼 `security-reviewer`가 에이전트 목록에 바로 등록되지 않음(`Agent type 'security-reviewer' not found`).
+- 판단: 기록은 KST 기준으로 통일한다. 정의 파일은 다음 세션부터 자동 등록되므로, 이번 점검은 같은 지침 파일을 읽기 전용 Explore 에이전트에 넘겨 실행하고 그 사실을 그대로 적는다.
+- 수정: 훅 `stamp()`를 KST로 변경. 
+- 근거: 훅 수동 시험 6건 — `.env` 수정 exit 2, `data/lck.sqlite` exit 2, `sb_secret_…` 포함 내용 exit 2, 일반 코드 pre exit 0, `public/app.js` post → check 통과 exit 0, README post → 검사 생략 exit 0. 실제 작업 중 hook.log에 `CHECK ok supabase/migrations/202612120002_hardening.sql`, `CHECK ok server/schedule.js` 등 자동 기록 확인.
+- 남은 한계: 훅은 Edit/Write 도구만 감시하며 Bash로 직접 쓰는 파일은 검사하지 않음.
+
+## 2026-12-12 — 첫 푸시 전 보안 점검(서브에이전트)과 반영
+- 도구: security-reviewer 지침(읽기 전용 에이전트), 훅, `npm test`
+- 요청: 첫 GitHub 푸시 전 비밀키·RLS·입력 검증·Origin·쿠키 점검.
+- 결과: 심각 0건, 주의 7건 보고. ① RLS가 소유자만 확인하고 값 형식·길이·개인 달력 10개 제한은 앱 서버에만 있음 ② `app.js`의 `data-match="${m.id}"` 미이스케이프, 출처 링크 렌더링 시 https 재검사 없음 ③ COOKIE_SECURE 기본 false ④ APP_ORIGIN 기본 localhost ⑤ Vercel에서 `req.socket.remoteAddress`가 프록시 주소일 수 있어 로그인 제한이 사용자 전체에 공유될 위험 ⑥ `teams:[null]` 입력 시 내부 TypeError 문구가 400 응답에 노출 ⑦ HSTS 헤더 없음.
+- 문제: AI(Codex)가 이전에 작성한 코드가 정상 경로에서는 안전했지만, 앱 서버를 우회해 Supabase에 직접 요청하는 경로까지는 막지 못했음.
+- 판단: ①②③⑤⑥⑦은 코드로 고치고, ④는 배포 환경변수 설정 항목으로 처리. DB 제약은 서버 `validateSchedule`과 같은 기준으로 맞춰 정상 데이터가 거절되지 않게 함.
+- 수정: `supabase/migrations/202612120002_hardening.sql`(제약 8개 + 개인 달력 10개 트리거), `server/schedule.js`(`isObj` 검사), `public/app.js`(`esc(m.id)`, 출처 https 필터), `server/supabase-app.js`(HTTPS/Vercel이면 Secure 쿠키 기본, Vercel에서 x-real-ip 사용), `vercel.json`(HSTS·Permissions-Policy), `tests/hardening.test.js` 추가.
+- 문제 2(AI 자체 오류): 처음 작성한 트리거가 `insert … on conflict`(일정 갱신)에도 실행되어, 달력 10개를 가진 사용자의 **기존 달력 갱신까지 막는** 버그가 있었음. DB 적용 전에 SQL을 다시 읽다가 발견.
+- 수정 2: 트리거에 `not exists (select 1 from public.datasets where id = new.id)` 조건 추가.
+- 근거: `npm test` 23개 중 22개 통과·1개 skip(PGlite 경로 없음)·실패 0. 신규 4개 테스트 통과.
+
+## 2026-12-12 — Supabase 클라우드 스키마 적용·기본 데이터 입력
+- 도구: Claude Code + 앱 내장 브라우저(Supabase 대시보드 SQL Editor). 로그인은 사용자가 직접 함.
+- 요청: "그냥 니가 알아서해줘", "secret 키 필요하다고 했어?"
+- 결과: `matchday`(ap-northeast-2) 프로젝트 public 스키마에 테이블 0개 확인 → 001 마이그레이션 실행 → 002 보안 보강 실행 → T1 2026 LCK 기본 데이터 입력.
+- 문제: 001 실행 시 Supabase가 `revoke` 구문 때문에 "Potential issue detected(destructive operations)" 확인창을 띄웠는데, 화면에 남아 있던 이전 조회의 "Success. No rows returned"를 보고 **성공으로 잘못 판단**함. 다음 단계에서 같은 확인창이 다시 보여 의심하고 테이블 목록을 재조회해 0개임을 발견.
+- 판단: 결과 화면 문구가 아니라 **조회 쿼리로 실제 상태를 확인한 뒤에만** 완료로 기록한다. 빈 DB에 새 테이블을 만드는 작업이라 확인창에서 실행을 승인.
+- 수정: 001 재실행 후 확인 쿼리로 검증. 기본 데이터는 관리자(secret) 키 대신 SQL Editor에서 `request.jwt.claims`를 service_role로 설정한 트랜잭션 안에서 `import_schedule`을 호출해 입력 → 관리자 키를 로컬 `.env`에 둘 필요가 없어짐.
+- 근거: 확인 쿼리 결과 — 테이블 `datasets, hidden_datasets, matches, notes, teams`, 정책 10개, 함수 `import_schedule, remove_calendar, restore_calendar`; 제약 `datasets_meta_size … teams_short_len` 8개, 트리거 `datasets_limit`; 시드 결과 `{"id":"lck-2026","count":26}`.
+- 남은 한계: 앱 서버의 publishable 키 연결, 실제 가입·로그인·메모 CRUD·계정 격리의 클라우드 검증은 다음 단계.
