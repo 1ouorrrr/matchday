@@ -43,3 +43,10 @@ test('Vercel 응답 헤더에 HSTS가 있다', async () => {
   const keys = cfg.headers.flatMap(h => h.headers.map(x => x.key));
   assert.ok(keys.includes('Strict-Transport-Security'));
 });
+
+test('Vercel 재작성 규칙이 붙인 path 쿼리를 제거한다', async () => {
+  const {stripRewriteParam} = await import('../api/index.js');
+  assert.equal(stripRewriteParam('/api/matches?dataset=lck-2026&path=matches'), '/api/matches?dataset=lck-2026');
+  assert.equal(stripRewriteParam('/api/notes?path=notes'), '/api/notes');
+  assert.equal(stripRewriteParam('/api/datasets'), '/api/datasets');
+});

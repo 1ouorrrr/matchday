@@ -1,9 +1,18 @@
 import {createSupabaseApp} from '../server/supabase-app.js';
 
 // Vercel invokes the request listener; never bind a port in a function.
+// The rewrite "/api/:path*" -> "/api/index" appends ?path=<segment> to the query.
+// The app rejects unknown query keys, so strip that injected key before routing.
+export function stripRewriteParam(rawUrl){
+  const u=new URL(rawUrl||'/','http://internal');
+  if(!u.searchParams.has('path'))return rawUrl;
+  u.searchParams.delete('path');
+  return u.pathname+u.search;
+}
 let handler;
 export default async function(req,res){
   try{
+    req.url=stripRewriteParam(req.url);
     if(!handler)handler=createSupabaseApp().listeners('request')[0];
     return await handler(req,res);
   }catch{
