@@ -39,6 +39,8 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 | 스킬 | `.claude/skills/dev-log/SKILL.md` | 기능 하나가 끝날 때마다 기록(요청→결과→문제→판단→수정→근거) |
 | 서브에이전트 | `.claude/agents/security-reviewer.md` | 푸시·배포 직전, server/·supabase/·api/ 변경 후. Read/Grep/Glob만 허용 |
 | 훅 | `.claude/settings.json` + `.claude/hooks/guard-and-check.mjs` | 수정 전: .env·SQLite 원본·비밀키 입력 차단 / 수정 후: 앱 코드면 `npm run check` 자동 실행. 기록은 `.claude/logs/hook.log` |
+| 멀티에이전트 | `.claude/agents/ui-designer.md`, `server-dev.md`, `qa-tester.md` | 기능 하나를 화면·서버·테스트 담당이 파일 범위를 나눠 진행. 화면·서버는 합의한 API 계약으로 병렬, 테스트는 둘이 끝난 뒤 검증 |
+| 플러그인 | `plugins/matchday-toolkit/` + `.claude-plugin/marketplace.json` | 위 스킬·에이전트·훅을 한 패키지로 배포. `/plugin marketplace add ./` → `/plugin install matchday-toolkit@matchday`. `.claude/`가 원본이며 `tests/plugin.test.js`가 사본 일치를 검사 |
 
 ## 기록 규칙
 - 기능 단위 작업이 끝날 때마다 `dev-log` 스킬로 `docs/AI_LOG.md`에 요청·결과·문제·판단·수정·근거를 남기고 아래 표를 갱신한다.
@@ -59,6 +61,8 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 | 빈 기본 달력·T1은 추가 시에만·모바일 표지 비율 | 완료 | `server/supabase-store.js`, `public/app.js`, `public/styles.css` | AI_LOG 2026-12-12 (Claude Code) |
 | 오늘 경기 SOON·월간 목록(모바일 포함)·응원 문구·계정별 기기 저장본 | 완료(Codex 개발, Claude Code 검토·배포) | `public/app.js`, `public/cache.js`, `public/styles.css` | AI_LOG 2026-12-12 |
 | Claude Code 훅·서브에이전트·dev-log 스킬 | 완료 | `.claude/` | AI_LOG 2026-12-12 (Claude Code) |
+| 플러그인 패키지(matchday-toolkit) | 완료, validate·임시 설치 확인 | `plugins/matchday-toolkit/`, `.claude-plugin/marketplace.json` | AI_LOG 2026-12-12 (Claude Code) |
+| 멀티에이전트로 메모 저장 1회 요청화 | 진행 | `public/app.js`, `server/supabase-store.js`, `tests/` | AI_LOG 2026-12-12 (Claude Code) |
 | GitHub 저장소·푸시 | 진행(https://github.com/1ouorrrr/matchday) | — | AI_LOG 2026-12-12 (Claude Code) |
 | Vercel 배포 | 완료(https://matchday-nine-self.vercel.app) | `vercel.json`, `api/index.js` | AI_LOG 2026-12-12 (Claude Code) |
 

@@ -107,11 +107,12 @@ export function createSupabaseApp(options={}){
       }
       const route=/^\/api\/(matches|favorites)\/([a-zA-Z0-9-]{1,60})$/.exec(url.pathname);
       if(route){
-        const [,resource,id]=route,match=(await store.matches(dataset)).find(m=>m.id===id);if(!match)throw fail(404,'경기를 찾을 수 없습니다.');
-        if(resource==='matches'&&req.method==='GET')return send(200,match);
+        const [,resource,id]=route;
+        if(resource==='matches'&&req.method==='GET'){const match=(await store.matches(dataset)).find(m=>m.id===id);if(!match)throw fail(404,'경기를 찾을 수 없습니다.');return send(200,match);}
         if(resource==='favorites'&&['POST','PATCH','DELETE'].includes(req.method)){
           let note;
           if(req.method==='PATCH'){const data=await body(req);if(typeof data.note!=='string'||data.note.length>300||Object.keys(data).some(k=>k!=='note'))throw fail(400,'메모는 300자 이내의 글자로 입력해 주세요.');note=data.note.trim();}
+          if(!(await store.hasMatch(dataset,id)))throw fail(404,'경기를 찾을 수 없습니다.');
           return send(200,await store.note(dataset,id,req.method,note));
         }
       }

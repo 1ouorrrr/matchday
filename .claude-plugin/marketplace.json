@@ -1,0 +1,13 @@
+{
+  "name": "matchday",
+  "owner": { "name": "1ouorrrr" },
+  "metadata": { "description": "MATCHDAY 프로젝트의 Claude Code 플러그인 마켓" },
+  "plugins": [
+    {
+      "name": "matchday-toolkit",
+      "source": "./plugins/matchday-toolkit",
+      "description": "경기 데이터 검증 스킬·개발 기록 스킬·보안 리뷰 에이전트·보안 검사 훅을 하나로 묶은 패키지",
+      "version": "1.0.0"
+    }
+  ]
+}

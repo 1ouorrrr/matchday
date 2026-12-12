@@ -109,8 +109,17 @@ async function chooseDataset(id){
 async function toggleSave(id,button){
   const m=state.matches.find(x=>x.id===id);if(!m)return;
   if(button)button.disabled=true;
-  try{await api('/api/favorites/'+(m.original_id||id),{method:m.saved?'DELETE':'POST'},m.dataset_id);toast(m.saved?'메모를 삭제했습니다.':'메모를 저장했습니다.');await refreshMatches();}
+  try{
+    const wasSaved=m.saved,original=m.original_id||id,dataset=m.dataset_id||state.dataset;
+    const data=await api('/api/favorites/'+original,wasSaved?{method:'DELETE'}:{method:'PATCH',body:JSON.stringify({note:''})},dataset);
+    applyMemo(original,dataset,!!data.saved,data.note??'');toast(wasSaved?'메모를 삭제했습니다.':'메모를 저장했습니다.');
+  }
   catch(e){toast(e.message);}finally{if(button)button.disabled=false;}
+}
+// Update the memo of one match in the already-loaded list from the server response, then redraw (no list re-fetch).
+function applyMemo(originalId,dataset,saved,note){
+  for(const x of state.matches)if((x.original_id||x.id)===originalId&&(x.dataset_id||state.dataset)===dataset){x.saved=saved;x.note=saved?note:'';}
+  renderCalendar();
 }
 async function showDetail(id){
   try{
@@ -119,9 +128,9 @@ async function showDetail(id){
     $('detail-content').innerHTML=`<p class="detail-tags">${esc(shown?.sourceTitle||state.meta.title)} / ${esc(m.format)}</p><h2 id="detail-title">${esc(teamShort(shown?.team1||m.team1))} <span class="vs">vs</span> ${esc(teamShort(shown?.team2||m.team2))}</h2><div class="detail-row"><span>경기 날짜</span><span>${esc(dateLabel(m.date))}</span></div><div class="detail-row"><span>편성 시각</span><span>${esc(m.time)} KST</span></div><div class="detail-row"><span>라운드</span><span>${esc(m.stage)}</span></div><div class="detail-row"><span>상태</span><span>${esc(statusLabel(m))}${state.scores&&m.status==='completed'?` · ${m.score1} : ${m.score2}`:''}</span></div>${m.venue?`<div class="detail-row"><span>경기장</span><span>${esc(m.venue)}</span></div>`:''}<label class="note-label" for="note">나의 관전 메모 <span>(최대 300자)</span></label><textarea id="note" maxlength="300" placeholder="다시 보고 싶은 장면, 관전 계획을 남겨보세요.">${esc(m.note)}</textarea><div class="dialog-actions"><button class="primary" id="save-note">${m.saved?'메모 수정':'메모 저장'}</button>${m.saved?'<button class="secondary" id="remove-favorite">메모 삭제</button>':''}</div><p class="muted-note">로그인하면 메모를 계정에 보관할 수 있습니다. 개인정보는 입력하지 마세요.<br>${esc(state.meta.timeNote)}</p><p id="detail-error" role="status" class="muted-note"></p>`;
     if(!$('detail').open)$('detail').showModal();
     $('save-note').onclick=async()=>{
-      const button=$('save-note');button.disabled=true;$('detail-error').textContent='';
-      try{if(!m.saved)await api('/api/favorites/'+originalId,{method:'POST'},sourceDataset);await api('/api/favorites/'+originalId,{method:'PATCH',body:JSON.stringify({note:$('note').value})},sourceDataset);await refreshMatches();$('detail').close();toast('메모를 저장했습니다.');}
-      catch(e){$('detail-error').textContent=e.message;button.disabled=false;}
+      const button=$('save-note'),label=button.textContent;button.disabled=true;button.textContent='저장 중…';$('detail-error').textContent='';
+      try{const data=await api('/api/favorites/'+originalId,{method:'PATCH',body:JSON.stringify({note:$('note').value})},sourceDataset);applyMemo(originalId,sourceDataset,true,data.note??'');$('detail').close();toast('메모를 저장했습니다.');}
+      catch(e){$('detail-error').textContent=e.message;button.disabled=false;button.textContent=label;}
     };
     if($('remove-favorite'))$('remove-favorite').onclick=async()=>{await toggleSave(id,$('remove-favorite'));$('detail').close();};
   }catch(e){toast(e.message);}
@@ -144,14 +153,13 @@ async function showDayDialog(date){
       const form=article.querySelector('form'),m=rows[i],id=shown[i].original_id||shown[i].id,dataset=shown[i].dataset_id||state.dataset;
       const submit=form.querySelector('[type=submit]'),remove=form.querySelector('.day-remove-note'),status=form.querySelector('.day-note-status'),summary=article.querySelector('summary');
       let busy=false,saved=!!m.saved;
-      form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=remove.disabled=true;status.textContent='저장 중…';
-        try{if(!saved){await api('/api/favorites/'+id,{method:'POST'},dataset);saved=true;remove.hidden=false;}
-          await api('/api/favorites/'+id,{method:'PATCH',body:JSON.stringify({note:form.querySelector('textarea').value})},dataset);
-          submit.textContent='메모 수정';summary.textContent='관전 메모 · 저장됨';status.textContent='저장했습니다.';await refreshMatches();
-        }catch(e){status.textContent=e.message;}finally{busy=false;submit.disabled=remove.disabled=false;}
+      form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=remove.disabled=true;const label=submit.textContent;submit.textContent='저장 중…';status.textContent='저장 중…';
+        try{const data=await api('/api/favorites/'+id,{method:'PATCH',body:JSON.stringify({note:form.querySelector('textarea').value})},dataset);
+          saved=true;remove.hidden=false;submit.textContent='메모 수정';summary.textContent='관전 메모 · 저장됨';status.textContent='저장했습니다.';applyMemo(id,dataset,true,data.note??'');
+        }catch(e){submit.textContent=label;status.textContent=e.message;}finally{busy=false;submit.disabled=remove.disabled=false;}
       };
       remove.onclick=async()=>{if(busy)return;busy=true;submit.disabled=remove.disabled=true;
-        try{await api('/api/favorites/'+id,{method:'DELETE'},dataset);saved=false;remove.hidden=true;form.querySelector('textarea').value='';submit.textContent='메모 저장';summary.textContent='관전 메모';status.textContent='메모를 삭제했습니다.';await refreshMatches();}
+        try{await api('/api/favorites/'+id,{method:'DELETE'},dataset);saved=false;remove.hidden=true;form.querySelector('textarea').value='';submit.textContent='메모 저장';summary.textContent='관전 메모';status.textContent='메모를 삭제했습니다.';applyMemo(id,dataset,false,'');}
         catch(e){status.textContent=e.message;}finally{busy=false;submit.disabled=remove.disabled=false;}
       };
     }

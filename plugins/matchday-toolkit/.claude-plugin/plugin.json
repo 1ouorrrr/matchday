@@ -1,0 +1,8 @@
+{
+  "name": "matchday-toolkit",
+  "version": "1.0.0",
+  "description": "MATCHDAY 개발용 Claude Code 도구 모음: 경기 데이터 검증 스킬, 개발 기록 스킬, 보안 리뷰 서브에이전트, 비밀 파일 보호·자동 검사 훅",
+  "author": { "name": "1ouorrrr" },
+  "repository": "https://github.com/1ouorrrr/matchday",
+  "keywords": ["matchday", "schedule", "security", "hooks"]
+}

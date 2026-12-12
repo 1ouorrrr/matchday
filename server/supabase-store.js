@@ -21,13 +21,19 @@ export function createSupabaseStore(client,account){
   async function remove(id){
     return client.request('/rest/v1/rpc/remove_calendar',{method:'POST',token,body:{p_id:id}});
   }
+  async function hasMatch(id,match){
+    const found=await rows('matches',{dataset_id:'eq.'+id,id:'eq.'+match,select:'id'});return found.length>0;
+  }
   async function note(id,match,method,text){
-    const query=new URLSearchParams({dataset_id:'eq.'+id,match_id:'eq.'+match,user_id:'eq.'+account.id});
     if(method==='POST'){
       await client.request('/rest/v1/notes?on_conflict=user_id,dataset_id,match_id',{method,token,headers:{Prefer:'resolution=ignore-duplicates'},body:{user_id:account.id,dataset_id:id,match_id:match,note:''}});return {saved:true};
     }
-    const result=await client.request('/rest/v1/notes?'+query,{method,token,headers:{Prefer:'return=representation'},...(method==='PATCH'?{body:{note:text}}:{})});
-    if(method==='PATCH'&&!result.length)throw fail(404,'먼저 메모를 저장해 주세요.');return method==='PATCH'?{updated:true}:{saved:false};
+    if(method==='PATCH'){
+      const result=await client.request('/rest/v1/notes?on_conflict=user_id,dataset_id,match_id',{method:'POST',token,headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{user_id:account.id,dataset_id:id,match_id:match,note:text}});
+      if(!Array.isArray(result)||!result.length)throw fail(502,'메모를 저장하지 못했습니다.');return {saved:true,note:result[0].note};
+    }
+    const query=new URLSearchParams({dataset_id:'eq.'+id,match_id:'eq.'+match,user_id:'eq.'+account.id});
+    await client.request('/rest/v1/notes?'+query,{method,token,headers:{Prefer:'return=representation'}});return {saved:false};
   }
-  return {datasets,teams,matches,save,remove,note};
+  return {datasets,teams,matches,save,remove,note,hasMatch};
 }

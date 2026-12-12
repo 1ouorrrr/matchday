@@ -424,3 +424,47 @@ Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키�
   - 로컬 측정(날짜 줄 오른쪽 / 문구 1·2줄 오른쪽): 1166px 300 / 299·303, 820px 330 / 329·329.
   - 390px는 문구가 12px로 줄바꿈되는 모드라 자간 맞춤 없이 기존 표시를 유지했다.
 - 추가 수정(사람 검토 "3 글씨 크기 왜 이래?"): 숫자를 감싼 `span`에 기존 규칙 `.mini-summary span{font-size:10px}`이 걸려 3만 10px로 작아졌다. `.mini-count-num{font-size:inherit}`로 주변 글자 크기를 따르게 했다.
+
+## 2026-12-12 — 플러그인 패키지 구성, 멀티에이전트로 메모 저장 1회 요청화 (Claude Code)
+
+- 요청: 사용자가 과제의 AI 협업 기능 중 "⑤ 플러그인(여러 AI 기능을 하나로 묶은 도구 모음)"과 "⑥ 멀티에이전트(여러 AI가 역할을 나누어 협업)"가 부족하다는 평가를 전하며 방법을 물었다. 방법을 설명하자 "둘 다 진행"으로 결정했다(사람의 결정).
+
+### ⑤ 플러그인
+- 결과: `plugins/matchday-toolkit/`(`.claude-plugin/plugin.json`, skills 2, agents 4, `hooks/hooks.json`)과 저장소 루트의 `.claude-plugin/marketplace.json`을 만들었다.
+- 판단:
+  - 프로젝트 안에서는 `.claude/`가 원본이고, 플러그인은 다른 폴더·다른 사람에게 배포하는 사본이다.
+  - 사본이 어긋나지 않게 `tests/plugin.test.js`가 두 곳의 내용과 매니페스트·마켓 항목을 비교한다.
+  - 훅 경로는 `${CLAUDE_PLUGIN_ROOT}`로 바꿨다.
+- 근거:
+  - `claude plugin validate ./plugins/matchday-toolkit`, `claude plugin validate .` 모두 "Validation passed".
+  - 사용자 실제 설정을 건드리지 않도록 임시 설정 폴더(CLAUDE_CONFIG_DIR)로 `/plugin marketplace add ./` → `install matchday-toolkit@matchday`를 실행했다. 결과는 enabled였다.
+  - 설치된 플러그인의 훅에 `.env` 수정을 넣어 보니 차단(exit 2)되었다.
+
+### ⑥ 멀티에이전트
+- 대상 기능: 메모 저장이 브라우저 요청 3번(POST 빈 메모 → PATCH 내용 → 목록 전체 재조회)이라 느린 문제. 앞서 사용자가 "메모 하나 남기는데 왜 오래 걸리냐"고 물었던 건의 후속이다.
+- 구성: `.claude/agents/ui-designer.md`(public/만 수정), `server-dev.md`(server/만), `qa-tester.md`(tests/만)를 정의했다. 파일 범위를 겹치지 않게 나눴다.
+- 진행(실제 순서):
+  1. 메인 에이전트(Claude Code)가 API 계약을 먼저 정했다. 계약은 `PATCH /api/favorites/:id {note}` → 없으면 생성·있으면 수정, 응답 `{saved:true,note}`.
+  2. 서버 담당과 화면 담당을 **병렬**로 실행했다.
+     - 새로 만든 에이전트 정의는 세션을 다시 열어야 등록된다. 그래서 이번 실행은 일반 에이전트에 역할 정의 파일을 먼저 읽게 하는 방식으로 했다. 이후 등록이 확인됐다.
+  3. 둘이 끝난 뒤 메인 에이전트가 두 diff를 읽어 계약대로인지 확인했다.
+  4. 테스트 담당을 **순차**로 실행했다.
+  5. 기존 `security-reviewer`로 서버 변경을 읽기 전용 검토했다.
+- 각 담당의 결과(보고 요약):
+  - 서버 담당:
+    - `store.note()` PATCH를 PostgREST upsert(`on_conflict` + `merge-duplicates`)로 바꿨다.
+    - 경기 존재 확인을 `store.matches()` 전체 조회에서 `hasMatch()` 1건 조회로 바꿨다.
+    - RLS `notes_own`(for all, using/with check `user_id=auth.uid()`)이 upsert를 허용함을 확인했다.
+    - 메모 저장 1회의 Supabase 순차 왕복은 6단계(POST+PATCH)에서 3단계로 줄었다(코드 기준).
+  - 화면 담당:
+    - 저장을 PATCH 1회로 바꿨다.
+    - 응답으로 `state.matches`를 직접 갱신하는 `applyMemo()`를 추가하고 `renderCalendar()`만 다시 호출한다.
+    - 저장 버튼에 '저장 중…'을 표시한다.
+    - 브라우저 요청은 새 메모 3→1회, 수정·삭제 2→1회다.
+    - 메모가 기기 저장본(IndexedDB)에 즉시 반영되지 않는 것은 기존 동작 그대로라고 보고했다(이번 범위 밖).
+  - 테스트 담당:
+    - 기존 "PATCH 먼저 보내면 거절" 기대를 새 계약으로 교체했다.
+    - store 수준 4개, HTTP 수준 1개(정상·trim, 없는 경기 404, 300자 초과·잘못된 JSON 400, 다른 Origin 403, 비로그인 401, POST·DELETE 하위 호환) 테스트를 추가했다.
+  - 보안 검토: 심각 0, 주의 3(낮음). 다른 사용자 메모 덮어쓰기·남의 개인 달력 경기에 메모 생성은 RLS와 서버 지정 user_id로 불가함을 확인했다. 주의 1은 DELETE도 경기 존재 확인을 거쳐 삭제된 경기에 404가 나는 것인데, 화면은 존재하는 경기에서만 삭제하므로 그대로 두었다.
+- 문제·판단: 에이전트 정의가 세션 중간에 만든 것이라 바로 호출되지 않았다(위 2번). 계약을 먼저 고정해 두어 병렬 작업 간 충돌은 없었다.
+- 근거: 메인 에이전트가 직접 다시 실행했다. `npm run check` 통과, `npm test` tests 31 · pass 30 · fail 0 · skipped 1(실제 DB가 없을 때 건너뛰는 기존 RLS 통합 테스트). 실제 Supabase upsert는 배포 후 확인한다.
