@@ -394,3 +394,21 @@
   .toolbar .month-nav #today{grid-column:5;justify-self:end}
 }
 /* 2026-12-12 사용자 결정: 모바일 문구는 닉네임 다음 줄에서 들여쓰기 없이 바로 시작한다. */
+/* 2026-12-12 사용자 결정: 세로 배치(≤900px)는 윗줄에 큰 월 글자 | 날짜·오늘의 문구를 나란히 두고,
+   미니 달력은 그 아래로 내려 가로 전체 폭으로 크게 보여 준다(이전 4:6 좌우 배치 대체). */
+@media(max-width:900px){
+  .calendar-cover{grid-template-columns:minmax(0,1fr);row-gap:clamp(18px,4vw,30px)}
+  .cover-left{grid-area:1/1;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(14px,3.5vw,32px);align-items:end}
+  .cover-left .month-lockup{max-width:none}
+  .calendar-cover .today-panel{margin-top:0;min-width:0}
+  .calendar-cover .cover-aside{grid-area:2/1;height:auto;margin-top:0}
+  .calendar-cover .mini-grid{row-gap:clamp(6px,1.8vw,12px)}
+  .calendar-cover .mini-head{font-size:clamp(11px,2.6vw,15px)}
+  .calendar-cover .mini-head strong{font-size:clamp(24px,6vw,34px)}
+  .calendar-cover .mini-grid,.calendar-cover .mini-grid .mini-week{font-size:clamp(13px,3.6vw,17px)}
+  .calendar-cover .mini-summary{font-size:clamp(15px,3.8vw,18px)}
+  .month-agenda{grid-row:3}
+}
+@media(741px <= width <= 900px){.month-lockup h1{font-size:15vw}}
+@media(max-width:740px){.month-lockup h1{font-size:clamp(56px,20vw,150px)}}
+@media(max-width:900px){.calendar-cover .today-panel p{font-size:clamp(12px,3.4vw,18px)}}

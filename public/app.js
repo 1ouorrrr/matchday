@@ -280,8 +280,10 @@ function fitDailyQuote(){
   // 가장 긴 줄이 날짜·시간 줄 폭을 넘지 않게 글자 크기를 정한 뒤, 짧은 줄은 자간으로 같은 폭을 맞춘다.
   const clock=glyphBox($('today-clock')),clockWidth=clock?clock.right-quote.getBoundingClientRect().left:Infinity;
   const limit=Math.min(available(),clockWidth);
-  if(limit>0&&width()>limit)shrinkDailyQuote(quote,width,limit);
-  if(quote.classList.contains('quote-wrap')&&quote.dataset.quoteDate){
+  // 세로 배치(≤900px)에서는 글자를 줄이지 않고 날짜 줄 폭에 맞춰 어절 단위로 줄을 채운다.
+  const stacked=!matchMedia('(min-width:901px)').matches;
+  if(!stacked&&limit>0&&width()>limit)shrinkDailyQuote(quote,width,limit);
+  if((stacked||quote.classList.contains('quote-wrap'))&&quote.dataset.quoteDate&&limit>0){
     // 12px 하한에서 한 줄에 안 들어가면 문장을 두 줄로 나눠 각 줄을 날짜 줄 폭에 맞춘다.
     quote.classList.remove('quote-wrap','quote-wide');quote.style.removeProperty('--quote-gap');
     quote.dataset.split='1';quote.innerHTML=flowQuoteMarkup(quote,limit);lines=quote.querySelectorAll('.quote-line');
@@ -335,10 +337,13 @@ function sizeTodayHeading(){
   heading.style.removeProperty('margin-left');
   const monthInk=glyphBox($('month-name')),yearInk=[glyphBox(year),glyphBox(year,true)].filter(Boolean);
   const inkLeft=monthInk?monthInk.left:month.getBoundingClientRect().left,inkRight=yearInk.length?Math.max(...yearInk.map(g=>g.right)):year.getBoundingClientRect().right;
-  const target=inkRight-inkLeft,inkWidth=()=>{const g=glyphBox(time);return g?g.right-g.left:time.getBoundingClientRect().width};let low=6,high=64;
+  // 세로 배치(≤900px)에서는 날짜·문구가 월 글자 오른쪽에 놓이므로, 그 칸의 폭에 맞춘다.
+  const stacked=!matchMedia('(min-width:901px)').matches,panelBox=$('today-panel').getBoundingClientRect();
+  const lineLeft=stacked?panelBox.left:inkLeft,target=stacked?panelBox.width-1:inkRight-inkLeft;
+  const inkWidth=()=>{const g=glyphBox(time);return g?g.right-g.left:time.getBoundingClientRect().width};let low=6,high=64;
   while(high-low>.05){const size=(low+high)/2;heading.style.fontSize=size+'px';if(inkWidth()<=target)low=size;else high=size;}
   heading.style.fontSize=low+'px';
-  const timeInk=glyphBox(time);if(timeInk)heading.style.marginLeft=(inkLeft-timeInk.left)+'px';
+  const timeInk=glyphBox(time);if(timeInk)heading.style.marginLeft=(lineLeft-timeInk.left)+'px';
   fitDailyQuote();
   alignMonthAgenda();
 }
@@ -561,13 +566,8 @@ function alignMonthAgenda(){
   const agenda=$('month-agenda'),left=document.querySelector('.cover-left'),aside=document.querySelector('.cover-aside');
   if(!matchMedia('(min-width:901px)').matches){
     for(const el of [agenda,left]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}
-    // 세로 배치(≤900px): 미니 달력이 왼쪽 묶음(DEC 윗선~오늘의 문구 끝)과 같은 높이로 늘어난다.
-    const month=glyphBox($('month-name')),quote=glyphBox($('today-panel').querySelector('p'),true);
-    const head=[...document.querySelectorAll('.mini-head>*')].map(el=>glyphBox(el)).filter(Boolean);
-    if(!month||!quote||!head.length)return;
-    shiftTop(aside,month.top-Math.min(...head.map(g=>g.top)));
-    const last=glyphBox(document.querySelector('.mini-summary'),true)||glyphBox(document.querySelector('.mini-grid'),true);
-    if(last){const box=aside.getBoundingClientRect(),height=Math.round(box.height+quote.bottom-last.bottom);if(height>=80&&Math.abs(height-box.height)>.5)aside.style.height=height+'px';}
+    // 세로 배치(≤900px): 미니 달력은 날짜·문구 아래 전체 폭으로 내려가므로 높이·위치를 맞추지 않는다.
+    for(const el of [aside]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}
     return;
   }
   const first=glyphBox($('today-feature').querySelector('button'))||glyphBox($('month-agenda-title'));
