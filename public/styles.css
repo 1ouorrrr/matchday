@@ -483,3 +483,4 @@
 .today-feature-title{margin-bottom:calc(clamp(6px,1.6vw,12px) + 6px)}
 .calendar-cover #month-agenda-title{margin-bottom:6px}
 .calendar-title{margin-bottom:calc(clamp(8px,2vw,14px) + 6px)}
+#competition-found.is-loading::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border:2px solid #17365d33;border-top-color:var(--navy);border-radius:50%;animation:note-spin .8s linear infinite}

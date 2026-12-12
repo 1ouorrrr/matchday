@@ -108,3 +108,39 @@ test('LCK collects every team from Leaguepedia, merges renamed teams and keeps s
   const {validateSchedule}=await import('../server/database.js');validateSchedule(d);
   assert.equal(providerList().some(p=>p.id==='panda-lck'),false);
 });
+test('API-Sports: KBO and searched leagues need the server key, use fixed hosts and keep stable game IDs',async()=>{
+  const previous=process.env.API_SPORTS_KEY;
+  try{
+    delete process.env.API_SPORTS_KEY;
+    const none=createCollectors(()=>{throw new Error('Unexpected network request');});
+    await assert.rejects(none.teams('as-kbo',2026),/API_SPORTS_KEY/);
+    await assert.rejects(none.search('KBO'),/API_SPORTS_KEY/);
+    process.env.API_SPORTS_KEY='test-key';
+    const calls=[];
+    const c=createCollectors(async(url,options)=>{
+      calls.push({url,key:options.headers['x-apisports-key']});const u=new URL(url);
+      if(u.pathname==='/teams')return Response.json({errors:[],response:[{id:1,name:'LG Twins'},{id:2,name:'Hanwha Eagles'}]});
+      if(u.pathname==='/games')return Response.json({errors:[],response:[
+        {id:900,timestamp:1774674000,week:'Regular Season',status:{short:'FT',long:'Finished'},teams:{home:{id:1,name:'LG Twins'},away:{id:2,name:'Hanwha Eagles'}},scores:{home:{total:5},away:{total:3}}},
+        {id:901,timestamp:1774760400,status:{short:'POST',long:'Postponed'},teams:{home:{id:2,name:'Hanwha Eagles'},away:{id:1,name:'LG Twins'}},scores:{home:{total:null},away:{total:null}}}]});
+      if(u.pathname==='/leagues')return Response.json({errors:[],response:u.hostname.startsWith('v1.baseball')?[{id:5,name:'KBO',type:'League',country:{name:'South-Korea'}}]:[]});
+      throw new Error('unexpected '+url);
+    });
+    const teams=await c.teams('as-kbo',2026);
+    assert.deepEqual(teams.map(t=>t.name).sort(),['LG 트윈스','한화 이글스'].sort());
+    const d=await c.collect({providerId:'as-kbo',teamId:'1',year:2026,color:'#123456'});
+    assert.equal(d.matches.length,2);assert.equal(d.matches[0].id,'as-baseball-900');
+    assert.equal(d.matches[0].team1,'2');assert.equal(d.matches[0].score1,3);assert.equal(d.matches[0].score2,5);assert.equal(d.matches[0].status,'completed');
+    const {validateSchedule}=await import('../server/database.js');validateSchedule(d);
+    assert.equal(d.matches[1].status,'postponed');assert.equal(d.syncSource.providerId,'as-kbo');assert.equal(d.sourceName,'API-Sports (api-sports.io)');
+    const found=await c.search('한국프로야구');
+    assert.equal(found[0].id,'as:baseball:5');assert.equal(found[0].sport,'baseball');
+    await assert.rejects(c.search('../../x'),/영문 대회 이름/);
+    await assert.rejects(c.teams('as:evil:5',2026),/지원하지 않는/);
+    await assert.rejects(c.teams('as:baseball:abc',2026),/지원하지 않는/);
+    assert.ok(calls.every(x=>x.key==='test-key'&&/^https:\/\/v[13]\.[a-z]+\.api-sports\.io\//.test(x.url)));
+    process.env.API_SPORTS_KEY='plan-key';
+    const limited=createCollectors(async()=>Response.json({errors:{plan:'Free plans do not have access to this season, try from 2022 to 2024.'},response:[]}));
+    await assert.rejects(limited.teams('as-kbo',2026),/요금제/);
+  }finally{if(previous===undefined)delete process.env.API_SPORTS_KEY;else process.env.API_SPORTS_KEY=previous;}
+});

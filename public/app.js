@@ -479,7 +479,7 @@ function updateTeamAvailability(){
   if(t?.local)$('provider-note').textContent=t.id==='ALL'?'ALL은 현재 저장된 T1 관련 26경기를 표시합니다. LCK 전체 일정은 아직 연결되지 않았습니다.':t.collectable?'현재 저장된 T1 정규 라운드 1~4의 26경기를 추가합니다. 새 일정 자동 수집은 API 연결이 필요합니다.':'팀 선택은 가능하지만, 현재 저장된 일정은 T1 경기뿐입니다. 이 팀의 전체 일정은 API 연결 후 추가할 수 있습니다.';
 }
 // 사용자 결정: 확실한 대회 이름·별칭은 묻지 않고 정식 이름으로 바꿔 바로 팀을 받아온다. 오타는 가장 가까운 대회를 추측해 확인을 받는다.
-const competitionAliases={'espn-epl':['프리미어리그','프리미어 리그','Premier League','EPL','이피엘','잉글랜드 프리미어리그'],'espn-laliga':['La Liga','LaLiga','라 리가','스페인 리그'],'espn-bundesliga':['Bundesliga','분데스','독일 리그'],'espn-seriea':['Serie A','세리에A','세리에','이탈리아 리그'],'mlb':['메이저리그','메이저 리그','엠엘비','미국 프로야구','Major League Baseball'],'lp-lck':['롤챔스','엘씨케이','엘시케이','LoL Champions Korea','LCK컵','LCK 컵','롤 챔피언스 코리아','챔피언스 코리아'],'riot-worlds':['Worlds','World Championship','월즈','롤드컵','월드 챔피언십','롤 월드 챔피언십']};
+const competitionAliases={'as-kbo':['KBO','KBO리그','KBO 리그','한국프로야구','한국 프로야구','크보','케이비오','Korean KBO League'],'espn-epl':['프리미어리그','프리미어 리그','Premier League','EPL','이피엘','잉글랜드 프리미어리그'],'espn-laliga':['La Liga','LaLiga','라 리가','스페인 리그'],'espn-bundesliga':['Bundesliga','분데스','독일 리그'],'espn-seriea':['Serie A','세리에A','세리에','이탈리아 리그'],'mlb':['메이저리그','메이저 리그','엠엘비','미국 프로야구','Major League Baseball'],'lp-lck':['롤챔스','엘씨케이','엘시케이','LoL Champions Korea','LCK컵','LCK 컵','롤 챔피언스 코리아','챔피언스 코리아'],'riot-worlds':['Worlds','World Championship','월즈','롤드컵','월드 챔피언십','롤 월드 챔피언십']};
 const normalizeCompetition=text=>text.trim().toLowerCase().replace(/[\s·-]+/g,'');
 function currentProviders(){return providerChoices.filter(p=>p.sport===$('auto-sport').value&&(p.sport!=='esports'||p.game==='lol'));}
 function allProviders(){return providerChoices.filter(p=>p.sport!=='esports'||p.game==='lol');}
@@ -488,7 +488,8 @@ const providerNames=p=>[p.competition,...(competitionAliases[p.id]||[])];
 function jamo(text){let out='';for(const ch of text){const c=ch.charCodeAt(0)-0xac00;if(c>=0&&c<11172)out+=String.fromCharCode(0x1100+Math.floor(c/588),0x1161+Math.floor(c%588/28))+(c%28?String.fromCharCode(0x11a7+c%28):'');else out+=ch;}return out;}
 function editDistance(a,b){const row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const cur=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=cur;}}return row[b.length];}
 // 아직 연결하지 않은 대회는 비슷한 이름의 다른 대회로 추측하지 않는다(예: 한국프로야구 → 미국 프로야구 MLB 오인).
-const unsupportedCompetitions=['KBO','KBO리그','한국프로야구','한국 프로야구','케이비오','NPB','일본프로야구','일본 프로야구','K리그','케이리그','KBL','한국프로농구','V리그','NBA','NFL','NHL','J리그','LPL','LEC','LCS','중국리그'];
+// 목록에 없는 대회는 비슷한 다른 대회로 추측하지 않고 서버 검색(API-Sports)으로 넘긴다(예: 한국프로야구 → MLB 오인 방지).
+const unsupportedCompetitions=['NPB','일본프로야구','일본 프로야구','K리그','케이리그','KBL','한국프로농구','V리그','NBA','NFL','NHL','J리그','LPL','LEC','LCS','중국리그'];
 // 이름에 나라가 들어 있으면 다른 나라 대회와는 맞추지 않는다.
 const competitionCountries=['한국','미국','일본','중국','영국','잉글랜드','스페인','독일','이탈리아','프랑스','대만'];
 function guessCompetition(text){
@@ -512,7 +513,7 @@ function updateCompetitionChoices(keepValue=false){
   clearTimeout(competitionTimer);if(!keepValue){$('auto-competition').value='';$('competition-found').textContent='';}
   const choices=currentProviders();
   $('competition-suggestions').innerHTML=choices.map(p=>'<button type="button" data-competition="'+esc(p.competition)+'">'+esc(p.competition)+'</button>').join('');
-  $('auto-competition').placeholder={football:'예: EPL, 라리가',baseball:'예: MLB',esports:'예: LCK'}[$('auto-sport').value];
+  $('auto-competition').placeholder={football:'예: EPL, K리그',baseball:'예: KBO, MLB',esports:'예: LCK',basketball:'예: KBL, NBA',volleyball:'예: V리그'}[$('auto-sport').value]||'대회 이름(영문 가능)';
   if(!keepValue)resolveCompetition();
 }
 // 현재 종목에서 정확히 맞는 대회만 연결한다(대회 버튼·대회 찾기 결과에서 호출).
@@ -528,23 +529,38 @@ function resolveCompetition(){
 // 정식 이름을 입력칸에 넣고, 반드시 '이 대회가 맞습니까?'를 물어 '맞아요'를 눌렀을 때만 팀을 받아온다.
 let pendingCompetition=null;
 function resetCompetitionChoice(message){
-  ++teamLoadVersion;clearTimeout(competitionTimer);pendingCompetition=null;$('competition-confirm').hidden=true;
+  ++teamLoadVersion;clearTimeout(competitionTimer);pendingCompetition=null;$('competition-confirm').hidden=true;$('competition-found').classList.remove('is-loading');
   $('auto-provider').value='';$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';
   $('auto-team').innerHTML='<option value="">대회 찾기를 먼저 눌러 주세요.</option>';$('auto-team').disabled=true;$('collect-submit').disabled=true;autoTeams=[];
   $('competition-found').textContent=message;
   for(const button of $('competition-suggestions').querySelectorAll('button'))button.setAttribute('aria-pressed','false');
 }
-function findCompetition(){
+function askCompetition(p,typed){
+  resetCompetitionChoice('');
+  pendingCompetition={provider:p,typed};$('auto-competition').value=p.competition;
+  $('auto-team').innerHTML='<option value="">찾은 대회가 맞는지 확인해 주세요.</option>';
+  $('competition-confirm-text').textContent=`'${typed}'(으)로 찾은 대회는 ${p.label.replace(' · ',' ')}${p.country?' ('+p.country+')':''}입니다. 이 대회가 맞습니까?`;
+  $('competition-confirm').hidden=false;$('competition-yes').focus();
+}
+// 사용자 결정(2026-12-12): 목록·비슷한 이름에서 못 찾으면 서버가 API-Sports 무료 키로 여러 종목 대회를 검색한다.
+let competitionSearchVersion=0;
+async function findCompetition(){
   const typed=$('auto-competition').value.trim(),value=normalizeCompetition(typed);
   if(!value){resetCompetitionChoice('대회 이름을 입력한 뒤 대회 찾기를 눌러 주세요.');$('auto-competition').focus();return;}
   const exact=allProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value));
   const p=exact||guessCompetition(typed);
-  if(!p){resetCompetitionChoice(`'${typed}'와 비슷한 대회를 찾지 못했습니다. 대회 이름을 고쳐 다시 찾아 주세요.`);return;}
-  resetCompetitionChoice('');
-  pendingCompetition={provider:p,typed};$('auto-competition').value=p.competition;
-  $('auto-team').innerHTML='<option value="">찾은 대회가 맞는지 확인해 주세요.</option>';
-  $('competition-confirm-text').textContent=`'${typed}'(으)로 찾은 대회는 ${p.label.replace(' · ',' ')}입니다. 이 대회가 맞습니까?`;
-  $('competition-confirm').hidden=false;$('competition-yes').focus();
+  if(p){askCompetition(p,typed);return;}
+  const version=++competitionSearchVersion;
+  resetCompetitionChoice(`'${typed}' 대회를 찾는 중입니다…`);$('competition-found').classList.add('is-loading');
+  try{
+    const {providers}=await api('/api/providers/search?'+new URLSearchParams({q:typed}));
+    if(version!==competitionSearchVersion||$('auto-competition').value.trim()!==typed)return;
+    $('competition-found').classList.remove('is-loading');
+    if(!providers.length){resetCompetitionChoice(`'${typed}'와 비슷한 대회를 찾지 못했습니다. 영문 이름(예: K League, NBA)으로 다시 찾아 주세요.`);return;}
+    const found=providers[0];
+    if(!providerChoices.some(x=>x.id===found.id))providerChoices.push(found);
+    askCompetition(found,typed);
+  }catch(e){if(version!==competitionSearchVersion)return;$('competition-found').classList.remove('is-loading');resetCompetitionChoice(e.message);}
 }
 
 async function loadAutoTeams(){
@@ -807,9 +823,10 @@ function showMemoTooltip(element){
  memoTooltip.innerHTML='<svg class="memo-pixel-frame" aria-hidden="true" focusable="false"><path class="memo-pixel-shadow"></path><path class="memo-pixel-outline"></path></svg><div class="memo-tooltip-content">'+rows.map(m=>'<p class="memo-tooltip-note">'+esc(m.note)+'</p>').join('')+'</div>';
  memoTooltip.style.setProperty('--memo-accent',fixtureColor(rows[0]));memoTooltip.hidden=false;
  const rect=memoAnchor.getBoundingClientRect(),width=memoTooltip.offsetWidth,height=memoTooltip.offsetHeight,gap=12;
- // 사용자 결정(2026-12-12): 하루에 경기가 여러 개면 위 경기를 가리지 않도록 말풍선을 날짜 칸 오른쪽에 띄운다(공간이 없으면 왼쪽).
+ // 사용자 결정(2026-12-12): 하루에 경기가 여러 개면 위 경기를 가리지 않도록 말풍선을 날짜 칸 오른쪽에 띄운다.
  const cell=(memoAnchor.closest('.day')||memoAnchor).getBoundingClientRect();
- const left=cell.right-14+width<=innerWidth-10?cell.right-14:Math.max(10,cell.left+14-width);
+ // 재조정: 칸 밖으로 빼지 않고 날짜 칸 오른쪽 45%와 겹치게 둔다(왼쪽 55%는 비워 같은 날 다른 경기를 가리키기 쉽게).
+ const left=Math.max(10,Math.min(innerWidth-width-10,cell.left+cell.width*.55));
  const below=rect.top<height+gap+10;
  // Overlap only the cell's blank edge, keeping date and fixture text clear.
  const textNodes=memoAnchor.matches('.day')?[...memoAnchor.querySelectorAll('.day-num,.day-event,.stacked-event')]:[...memoAnchor.children];

@@ -57,6 +57,15 @@ export function createSupabaseApp(options={}){
       if(mutation&&!account)throw fail(401,'로그인 후 경기 추가·갱신·메모 수정을 이용해 주세요.');
       const store=storeFor(account);
       if(url.pathname==='/api/providers'&&req.method==='GET')return send(200,{providers:providerList()});
+      // 무료 키의 하루 요청 한도를 지키려고 외부 대회 검색·API-Sports 팀 조회는 로그인한 사용자만 쓴다.
+      if(url.pathname==='/api/providers/search'&&req.method==='GET'){
+        if(!account)throw fail(401,'로그인 후 대회를 찾아 주세요.');
+        // 계정별 대회 검색 한도(검색 1번 = 외부 요청 최대 7번): 10분에 10번.
+        const now=Date.now(),k='search:'+account.id,b=rates.get(k)||{count:0,until:now+600000};rates.set(k,b);
+        if(++b.count>10)throw fail(429,'대회 검색을 너무 자주 했습니다. 10분 뒤에 다시 시도해 주세요.');
+        return send(200,{providers:await collectors.search(url.searchParams.get('q'))});
+      }
+      if(url.pathname==='/api/providers/teams'&&req.method==='GET'&&!account&&/^as[:-]/.test(url.searchParams.get('provider')||''))throw fail(401,'로그인 후 팀 목록을 불러와 주세요.');
       if(url.pathname==='/api/providers/teams'&&req.method==='GET'){
         const year=Number(url.searchParams.get('year'));if(!Number.isInteger(year)||year<2020||year>2035)throw fail(400,'연도는 2020~2035 사이로 선택해 주세요.');
         return send(200,{teams:await collectors.teams(url.searchParams.get('provider'),year)});
