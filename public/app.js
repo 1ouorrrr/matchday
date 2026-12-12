@@ -472,7 +472,8 @@ function alignMonthAgenda(){
   const first=glyphBox($('today-feature').querySelector('button'))||glyphBox($('month-agenda-title'));
   const month=glyphBox($('month-name'));
   if(!first||!month)return;
-  shiftTop(left,first.top-month.top);
+  // 사용자 검토: 큰 월 글자는 같은 선이면 내려앉아 보여 글자 높이의 6%만큼 더 올린다.
+  shiftTop(left,first.top-month.top-(month.bottom-month.top)*.06);
   const quote=glyphBox($('today-panel').querySelector('p'),true);
   if(quote){const box=agenda.getBoundingClientRect(),height=Math.round(quote.bottom-box.top);if(height>=120&&Math.abs(height-box.height)>.5)agenda.style.height=height+'px';}
   const head=[...document.querySelectorAll('.mini-head>*')].map(el=>glyphBox(el)).filter(Boolean);
