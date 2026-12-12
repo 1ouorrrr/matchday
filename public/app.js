@@ -36,7 +36,27 @@ const teamShort=id=>state.meta?.teams.find(t=>t.id===id)?.short_name||id;
 // 사용자 요청(2026-12-12): 모바일 달력 칸에서는 좁은 칸에서도 읽기 쉽게 LCK 팀 약칭을 한글로 보여 준다(예: T1 vs GEN → 티 vs 젠, 한 글자). PC는 영문 약칭 그대로.
 // 한 글자만(사용자 요청). 겹치지 않게 한국어 팀 이름 첫 글자: 키움 DRX→키, 한진 브리온→브(한화와 구분), DN 수퍼스→수, BNK 피어엑스→피.
 const teamKo={T1:'티',GEN:'젠',HLE:'한',DK:'디',KT:'케',NS:'농',DRX:'키',BFX:'피',BRO:'브',DNS:'수'};
-const calTeam=id=>{const s=teamShort(id),ko=teamKo[String(s).toUpperCase()];return ko?`<span class="team-en">${esc(s)}</span><span class="team-ko" aria-hidden="true">${ko}</span>`:esc(s);};
+// LCK 외 팀(롤드컵·MSI의 해외 팀, ESPN 종목 팀)도 한 글자 한글로: 잘 알려진 LoL 팀은 표, 한글 이름이 있으면 그 첫 글자, 나머지 영문은 첫 음절을 한글로 읽은 소리.
+const teamKoByName={'bilibili gaming':'빌','top esports':'탑',"anyone's legend":'애','weibo gaming':'웨','jd gaming':'징','invictus gaming':'인','ninjas in pyjamas':'닌','lng esports':'엘','g2 esports':'지','fnatic':'프','team liquid':'리','flyquest':'플','cloud9':'클','100 thieves':'헌','furia':'푸','karmine corp':'카','movistar koi':'코','team vitality':'바','team heretics':'헤','gam esports':'감','ctbc flying oyster':'씨','psg talon':'피','team secret whales':'시','vivo keyd stars':'비','pain gaming':'페','lyon':'리','deep cross gaming':'딥','fukuoka softbank hawks gaming':'후','dplus kia':'디'};
+const koCons={b:'ㅂ',c:'ㅋ',d:'ㄷ',f:'ㅍ',g:'ㄱ',h:'ㅎ',j:'ㅈ',k:'ㅋ',l:'ㄹ',m:'ㅁ',n:'ㄴ',p:'ㅍ',q:'ㅋ',r:'ㄹ',s:'ㅅ',t:'ㅌ',v:'ㅂ',w:'ㅇ',x:'ㅈ',y:'ㅇ',z:'ㅈ'};
+const koLead='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',koVowel={a:0,e:5,i:20,o:8,u:13,y:20};
+const letterKo={a:'에',b:'비',c:'씨',d:'디',e:'이',f:'에',g:'지',h:'에',i:'아',j:'제',k:'케',l:'엘',m:'엠',n:'엔',o:'오',p:'피',q:'큐',r:'알',s:'에',t:'티',u:'유',v:'브',w:'더',x:'엑',y:'와',z:'제'};
+function koSyllable(name){
+  const w=String(name).toLowerCase().replace(/^(the|team|fc|cf|ac|as|sc|club)\s+/,'').replace(/[^a-z]/g,'');
+  if(!w)return '';
+  if(w.length<=3&&!/[aeiou]/.test(w.slice(1)))return letterKo[w[0]];
+  let c=w[0],i=1;if(/[aeiouy]/.test(c)){c='ㅇ';i=0;}else{if((c==='c'||c==='s')&&w[1]==='h'){c=c==='c'?'ㅊ':'ㅅ';i=2;}else if(c==='g'&&/[ei]/.test(w[1]))c='ㅈ';else if(c==='c'&&/[ei]/.test(w[1]))c='ㅅ';else c=koCons[c];}
+  while(i<w.length&&!/[aeiouy]/.test(w[i]))i++;
+  const v=koVowel[w[i]]??18,lead=koLead.indexOf(c);
+  return lead<0?letterKo[w[0]]||'':String.fromCharCode(0xac00+lead*588+v*28);
+}
+function koInitial(id){
+  const t=state.meta?.teams.find(t=>t.id===id),s=teamShort(id),name=String(t?.name||s);
+  if(teamKo[String(s).toUpperCase()])return teamKo[String(s).toUpperCase()];
+  const hangul=name.replace(/\([^)]*\)/g,'').match(/[가-힣]/);if(hangul)return hangul[0];
+  return teamKoByName[name.toLowerCase().replace(/\s*\([^)]*\)$/,'')]||koSyllable(name)||s;
+}
+const calTeam=id=>`<span class="team-en">${esc(teamShort(id))}</span><span class="team-ko" aria-hidden="true">${esc(koInitial(id))}</span>`;
 function statusLabel(m){
   if(m.status==='completed')return '종료';if(m.status==='postponed')return '연기';if(m.status==='cancelled')return '취소';
   const remaining=new Date(m.starts_at).getTime()-Date.now();
