@@ -507,3 +507,5 @@
 #add-form>select#auto-sport{width:100%}
 .competition-info{margin:6px 0 0;font-size:12px}
 .supported-sports b{display:block;margin:0 0 3px}
+/* 2026-12-12 사용자 요청: PC에서 큰 월 글자(DEC)가 너무 커 보여 비율을 줄이고 옆 월·연도와의 여백을 넓힌다(아래 날짜·시간 줄은 app.js가 묶음 폭에 맞춰 함께 줄어든다). */
+@media(min-width:901px){.calendar-cover .month-lockup h1{font-size:clamp(104px,12.5vw,190px);letter-spacing:-5px}.calendar-cover .month-lockup{gap:18px}.today-panel .today-heading{margin-top:20px}}
