@@ -342,8 +342,8 @@ function fitStackedQuote(quote,limit){
   const first=glyphBox(lines[0]),last=glyphBox(lines[lines.length-1],true);
   if(first&&last){
     const extra=(clock.bottom-month.top)-(last.bottom-first.top);
-    // 사용자 재검토: 글씨를 키우고(가로 자간 -0.04em) 남는 높이의 30%만 줄 간격으로 쓰고, 나머지는 위아래 같은 여백으로 둔다(세로 가운데).
-    const spread=extra>0&&lines.length>1?extra*.3:0;
+    // 사용자 재검토: 글씨를 키우고(가로 자간 -0.04em) 남는 높이의 45%만 줄 간격으로 쓰고, 나머지는 위아래 같은 여백으로 둔다(세로 가운데).
+    const spread=extra>0&&lines.length>1?extra*.45:0;
     if(spread)quote.style.height=quote.getBoundingClientRect().height+spread+'px';
     const top=glyphBox(lines[0]);
     quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(top.top-month.top)+(extra-spread)/2)+'px';
@@ -731,7 +731,15 @@ function alignMonthAgenda(){
   if(quote&&last){const box=aside.getBoundingClientRect(),height=Math.round(box.height+quote.bottom-last.bottom);if(height>=120&&Math.abs(height-box.height)>.5)aside.style.height=height+'px';}
 }
 function sizeMonthAgenda(){
- const panel=$('month-agenda'),list=$('month-agenda-list');if(!panel.clientHeight)return;
+ const panel=$('month-agenda'),list=$('month-agenda-list');
+ // 사용자 결정(2026-12-12): 세로 배치에서는 목록 높이를 줄 단위(최대 3줄)로 맞춘다. 경기 수가 1개든 3개든
+ // 마지막 줄이 잘리거나 흐려지지 않아, 목록 아래 T1 배지 줄까지의 여백이 항상 같다. 4개부터는 3줄 높이 안에서 스크롤한다.
+ list.style.removeProperty('max-height');
+ if(!matchMedia('(min-width:901px)').matches){
+   const shown=[...list.querySelectorAll('.agenda-row')].slice(0,3);
+   list.style.maxHeight=Math.ceil(shown.reduce((sum,r)=>sum+r.getBoundingClientRect().height,0))+'px';
+ }
+ if(!panel.clientHeight){markAgendaOverflow();return;}
  list.style.height='';list.style.removeProperty('--agenda-row-h');
  alignMonthAgenda();
  const row=list.querySelector('.agenda-row'),available=list.clientHeight;
@@ -739,13 +747,6 @@ function sizeMonthAgenda(){
    // Fit whole rows so the last visible row's rule lands on the block's bottom edge.
    const natural=row.getBoundingClientRect().height,fit=Math.max(1,Math.round(available/natural));
    if(list.querySelectorAll('.agenda-row').length>=fit)list.style.setProperty('--agenda-row-h',available/fit+'px');
- }
- // 사용자 결정(2026-12-12): 세로 배치에서는 목록 높이를 줄 단위(최대 3줄)로 맞춘다. 경기 수가 1개든 3개든
- // 마지막 줄이 잘리거나 흐려지지 않아, 목록 아래 T1 배지 줄까지의 여백이 항상 같다. 4개부터는 3줄 높이 안에서 스크롤한다.
- list.style.removeProperty('max-height');
- if(!matchMedia('(min-width:901px)').matches&&row){
-   const rows=[...list.querySelectorAll('.agenda-row')],shown=rows.slice(0,3);
-   list.style.maxHeight=Math.ceil(shown.reduce((sum,r)=>sum+r.getBoundingClientRect().height,0))+'px';
  }
  const next=list.querySelector('.agenda-row:not(.is-past)');
  list.scrollTop=next?list.scrollTop+next.getBoundingClientRect().top-list.getBoundingClientRect().top:0;
