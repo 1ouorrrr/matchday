@@ -493,3 +493,6 @@
 #calendar .stacked-time{font-size:12px}
 @media(max-width:740px){#calendar .stacked-teams{font-size:10.5px;letter-spacing:-.4px}#calendar .stacked-vs{font-size:7.5px}#calendar .stacked-time{font-size:10px}}
 @media(max-width:460px){#calendar .stacked-teams{font-size:10px;letter-spacing:-.45px}#calendar .stacked-vs{font-size:7px}#calendar .stacked-time{font-size:9.5px}}
+/* 2026-12-12 사용자 결정: 무료 API로 받을 수 있는 종목을 고정해 경기 추가 창에 보여 준다. */
+.supported-sports{margin:6px 0 12px;padding:8px 10px;border-radius:8px;background:rgba(23,54,93,.06);font-size:12px;line-height:1.55;color:var(--muted)}
+.supported-sports b{color:var(--navy);margin-right:6px}

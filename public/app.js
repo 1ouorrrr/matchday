@@ -29,7 +29,7 @@ async function api(path,options={},dataset=state.dataset){
   const url=new URL(path,location.origin);
   if(dataset&&dataset!=='ALL')url.searchParams.set('dataset',dataset);
   const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers}});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||'요청에 실패했습니다.');return data;
+  const data=await response.json();if(!response.ok)throw Object.assign(new Error(data.error||'요청에 실패했습니다.'),{code:data.code});return data;
 }
 const teamName=id=>state.meta?.teams.find(t=>t.id===id)?.name||id;
 const teamShort=id=>state.meta?.teams.find(t=>t.id===id)?.short_name||id;
@@ -602,7 +602,13 @@ async function openAdd(){
   $('import-error').textContent='';$('collect-status').textContent='';$('add-dialog').showModal();
   try{const {providers}=await api('/api/providers');providerChoices=providers;updateCompetitionChoices();}catch(e){$('import-error').textContent=e.message;}
 }
-async function collectAndSelect(input){const result=await api('/api/collect',{method:'POST',body:JSON.stringify(input)});state.dataset=result.id;await init();return result;}
+// 사용자 결정(2026-12-12): 무료 범위(TheSportsDB)는 하루씩 천천히 받아 한 번에 끝나지 않으면, 받은 날짜는 서버에 저장된 채로 자동으로 이어서 받는다.
+async function collectAndSelect(input,onContinue){
+  for(let round=1;;round++){
+    try{const result=await api('/api/collect',{method:'POST',body:JSON.stringify(input)});state.dataset=result.id;await init();return result;}
+    catch(e){if(e.code!=='continue'||round>=5)throw e;onContinue?.(round);await new Promise(r=>setTimeout(r,3000));}
+  }
+}
 async function syncCurrent(){
   if(!requireLogin())return;
   const sources=state.dataset==='ALL'?state.datasets.filter(d=>d.syncSource).map(d=>d.syncSource):state.meta?.syncSource?[state.meta.syncSource]:[];
@@ -659,8 +665,8 @@ $('team-badges').onclick=async e=>{
  const button=e.target.closest('[data-dataset]');if(button){chooseDataset(button.dataset.dataset).catch(err=>error(err.message));}
 };
 $('add-form').onsubmit=async e=>{
-  e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}if(!$('auto-provider').value||$('auto-team').disabled||$('collect-submit').disabled)return;const local=autoTeams.find(t=>t.id===$('auto-team').value)?.local;$('import-error').textContent='';$('collect-status').textContent=local?'저장된 일정을 추가하고 있습니다…':`${autoTeams.find(t=>t.id===$('auto-team').value)?.name||'선택한 팀'} 일정을 받아오는 중입니다…${providerChoices.find(p=>p.id===$('auto-provider').value)?.scope==='twoWeeks'?' 무료 범위라 하루씩 천천히 받아서 30초~1분쯤 걸립니다.':''}`;$('collect-submit').disabled=true;
-  try{const result=await collectAndSelect({providerId:$('auto-provider').value,teamId:$('auto-team').value,year:Number($('auto-year').value),color:$('new-color').value});$('add-dialog').close();toast(result.reused?'이미 등록된 T1 달력으로 이동했습니다.':local?`저장된 ${result.count}경기를 추가했습니다. 새 일정 자동 수집은 아닙니다.`:`${result.count}경기를 자동 수집해 추가했습니다.`);}
+  e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}if(!$('auto-provider').value||$('auto-team').disabled||$('collect-submit').disabled)return;const local=autoTeams.find(t=>t.id===$('auto-team').value)?.local;$('import-error').textContent='';$('collect-status').textContent=local?'저장된 일정을 추가하고 있습니다…':`${autoTeams.find(t=>t.id===$('auto-team').value)?.name||'선택한 팀'} 일정을 받아오는 중입니다…${providerChoices.find(p=>p.id===$('auto-provider').value)?.scope==='twoWeeks'?' 무료 범위라 하루씩 천천히 받아서 1~2분쯤 걸립니다. 창을 닫지 말고 기다려 주세요.':''}`;$('collect-submit').disabled=true;
+  try{const result=await collectAndSelect({providerId:$('auto-provider').value,teamId:$('auto-team').value,year:Number($('auto-year').value),color:$('new-color').value},round=>{$('collect-status').textContent=`무료 범위라 하루씩 천천히 받는 중입니다. 받은 날짜를 저장하고 이어서 받습니다(${round+1}번째)…`;});$('add-dialog').close();toast(result.reused?'이미 등록된 T1 달력으로 이동했습니다.':local?`저장된 ${result.count}경기를 추가했습니다. 새 일정 자동 수집은 아닙니다.`:`${result.count}경기를 자동 수집해 추가했습니다.`);}
   catch(err){$('import-error').textContent=err.message;}finally{$('collect-status').textContent='';updateTeamAvailability();}
 };
 function requireLogin(){

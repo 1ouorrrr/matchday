@@ -69,8 +69,8 @@ test('automatic collection: no fabricated fixtures on empty, failed or time-unco
   const failed=createCollectors(async()=>new Response('{}',{status:429}));
   const fallback=await failed.teams('espn-epl',2026);
   assert.equal(fallback.length,20);assert.ok(fallback.every(t=>t.cached));
-  await assert.rejects(()=>failed.teams('espn-epl',2025),/요청 한도/);
-  await assert.rejects(()=>failed.collect({providerId:'espn-epl',teamId:fallback[0].id,year:2026,color:'#fa583b'}),/요청 한도/);
+  await assert.rejects(()=>failed.teams('espn-epl',2025),/요청 속도 제한/);
+  await assert.rejects(()=>failed.collect({providerId:'espn-epl',teamId:fallback[0].id,year:2026,color:'#fa583b'}),/요청 속도 제한/);
 });
 
 test('ALL imports opponents beyond the selected team without assigning a fake team ID',async()=>{
@@ -192,4 +192,15 @@ test('TheSportsDB free provider: two weeks from today, team filter, stated scope
   checkSchedule(d);
   await assert.rejects(c.collect({providerId:'ts:5124',teamId:'abc',year:2026,color:'#ff5a36'}),/팀·색상/);
   await assert.rejects(c.teams('ts:12a',2026),/지원하지 않는 대회/);
+});
+test('competition search explains why it cannot fetch: unsupported sport, not found, free season range',async()=>{
+  const previous=process.env.API_SPORTS_KEY;process.env.API_SPORTS_KEY='test-key';
+  try{
+    const none=createCollectors(async()=>Response.json({errors:[],response:[]}),{tsdbGapMs:0});
+    await assert.rejects(none.search('KLPGA'),/골프은\(는\) 무료 API로 일정을 받을 수 있는 종목이 아니어서/);
+    await assert.rejects(none.search('발로란트'),/LoL 외 e스포츠/);
+    await assert.rejects(none.search('Zzz League'),/무료 API에서 찾지 못했습니다.*받을 수 있는 종목/);
+    const plan=createCollectors(async()=>Response.json({errors:{plan:'Free plans do not have access to this season'},response:[]}));
+    await assert.rejects(plan.teams('as-kbo',2026),/무료 API 범위를 넘었습니다: 무료 요금제는 2024년 시즌까지만/);
+  }finally{if(previous===undefined)delete process.env.API_SPORTS_KEY;else process.env.API_SPORTS_KEY=previous;}
 });

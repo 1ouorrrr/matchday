@@ -30,6 +30,8 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 - API 키는 `.env` 또는 배포 환경변수에만 둔다. DB/`.env`/학번은 GitHub에 올리지 않는다.
 - 시드(db:seed)는 두지 않는다. 기존 SQLite는 읽기 전용 이전 도구로 처리하고 삭제하지 않는다.
 - 자동 수집은 지원 목록에 있는 대회와, 목록에 없을 때 API-Sports(api-sports.io) 무료 키(`API_SPORTS_KEY`, 서버 환경변수에만)로 검색해 사용자가 `맞아요`로 확인한 대회만 허용한다(2026-12-12 사용자 결정). 호스트는 `apiSportsKinds` 표에서만 고르고 대회 ID는 숫자만 받는다. 사용자 입력 URL을 fetch하지 않는다. 자동 수집을 금지한 사이트(KBO 공식 홈페이지 robots.txt 등)는 크롤링하지 않는다. 외부 대회 검색·API-Sports 팀 조회는 로그인한 사용자만 쓴다(무료 하루 100회 한도 보호, 응답 1시간 캐시). 처음 찾은 대회의 API-Sports 응답은 공용 테이블 `provider_cache`에 저장해 다른 사용자는 DB에서 받는다(팀·리그 7일, 경기 3시간). 쓰기는 서버만, 관리자 키 없이 `PROVIDER_CACHE_TOKEN` 해시를 확인하는 `put_provider_cache` 함수로 한다(2026-12-12 사용자 결정).
+- 과금 없는 것이 속도보다 우선이다(2026-12-12 사용자 결정). API-Sports 무료 요금제는 2024 시즌까지만 주므로, 올해 일정은 TheSportsDB 무료 키(`ts:<리그>`)로 '오늘부터 14일'만 받고 그 범위(하루 3경기 상한으로 빠졌을 수 있는 날 포함)를 확인 질문·안내·coverage에 그대로 적는다. 무료 키는 약 12회 요청 뒤 120초 차단되므로 요청 간격 5.5초를 지키고, 한 번의 서버 실행(42초 예산)에 다 못 받으면 받은 날짜를 저장한 채 화면이 자동으로 이어 받는다. 네이버·KBO 공식 사이트처럼 자동 수집을 금지한 곳은 쓰지 않는다.
+- 받을 수 있는 종목은 축구·야구·농구·배구·아이스하키·핸드볼·럭비·e스포츠(LoL)로 고정해 경기 추가 창에 표시한다. 그 밖의 종목(골프·테니스·LoL 외 e스포츠 등)과 받지 못한 대회는 '무료 API 범위를 넘었습니다', '무료 API 하루 조회 한도를 넘었습니다', '요청 속도 제한', '비시즌' 등 구체적인 이유를 문구로 알린다(2026-12-12 사용자 결정).
 
 ## 검사
 `npm run check` → `npm test` → 브라우저에서 실제 자동 수집/모바일/메모 확인.
@@ -67,6 +69,7 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 | Claude Code 훅·서브에이전트·dev-log 스킬 | 완료 | `.claude/` | AI_LOG 2026-12-12 (Claude Code) |
 | 플러그인 패키지(matchday-toolkit) | 완료, validate·임시 설치 확인 | `plugins/matchday-toolkit/`, `.claude-plugin/marketplace.json` | AI_LOG 2026-12-12 (Claude Code) |
 | 멀티에이전트로 메모 저장 1회 요청화 | 진행 | `public/app.js`, `server/supabase-store.js`, `tests/` | AI_LOG 2026-12-12 (Claude Code) |
+| 목록 밖 대회 자동 수집(API-Sports 2024까지·TheSportsDB 오늘부터 2주)·공용 대회 캐시·실패 이유 문구 | 완료, 배포에서 KBO·K리그·KBL 검색 확인 | `server/providers.js`, `server/shared-cache.js`, migration 003 | AI_LOG 2026-12-12, `docs/API_KEY_JOURNEY.md` |
 | GitHub 저장소·푸시 | 진행(https://github.com/1ouorrrr/matchday) | — | AI_LOG 2026-12-12 (Claude Code) |
 | Vercel 배포 | 완료(https://matchday-nine-self.vercel.app) | `vercel.json`, `api/index.js` | AI_LOG 2026-12-12 (Claude Code) |
 

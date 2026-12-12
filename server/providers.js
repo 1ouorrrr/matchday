@@ -47,6 +47,9 @@ const searchAliases={'K리그':'K League','케이리그':'K League','K리그1':'
 // 2026-12-12 사용자 결정: 무료 요금제로 최신 시즌이 막힌 대회는 TheSportsDB 무료 키로 '오늘부터 2주' 일정만 받는다(과금 없음 우선, 속도는 느려도 됨).
 // 무료 키는 날짜별 최대 3경기만 주므로 받은 범위를 화면에 그대로 표시한다. provider ID 형식: ts:<리그 번호>
 const TSDB_DAYS=14,TSDB_PER_DAY=3;
+// 2026-12-12 사용자 결정: 무료 API로 받을 수 있는 종목만 고정으로 지원하고, 그 밖의 종목은 이유를 밝혀 거절한다.
+export const SUPPORTED_SPORTS_TEXT='받을 수 있는 종목: 축구·야구·농구·배구·아이스하키·핸드볼·럭비, e스포츠는 LoL(LCK·롤드컵)뿐입니다.';
+const unsupportedSports=[[/골프|PGA|LPGA|KLPGA|KPGA|마스터스/i,'골프'],[/테니스|윔블던|ATP|WTA|롤랑가로스/i,'테니스'],[/F1|포뮬러|모터스포츠|나스카|NASCAR|MotoGP/i,'모터스포츠'],[/UFC|격투|복싱|권투|MMA|씨름/i,'격투기'],[/배드민턴|탁구|당구|볼링|육상|수영|마라톤|사이클|양궁|펜싱|유도|태권도|쇼트트랙|스케이트|스키/i,'개인 종목'],[/NFL|미식축구|슈퍼볼/i,'미식축구'],[/크리켓|IPL/i,'크리켓'],[/발로란트|VALORANT|오버워치|배틀그라운드|PUBG|스타크래프트|카트라이더|피파온라인|FC ?온라인|철권|도타|DOTA|CS2|카운터 ?스트라이크/i,'LoL 외 e스포츠']];
 const tsdbScope=`무료 범위: 오늘부터 ${TSDB_DAYS}일 동안의 경기만 받아옵니다. 하루에 경기가 ${TSDB_PER_DAY}개를 넘는 날은 일부 경기가 빠질 수 있습니다.`;
 const tsdbSports={football:'Soccer',baseball:'Baseball',basketball:'Basketball',hockey:'Ice Hockey',volleyball:'Volleyball',handball:'Handball',rugby:'Rugby'};
 const tsdbKo={Soccer:'축구',Baseball:'야구',Basketball:'농구','Ice Hockey':'아이스하키',Volleyball:'배구',Handball:'핸드볼',Rugby:'럭비'};
@@ -59,7 +62,7 @@ function provider(id){
   const p=registry.find(p=>p.id===id);if(!p)throw fail(400,'지원하지 않는 대회입니다. 목록에서 선택해 주세요.');return {...p};
 }
 export function providerList(){return registry.filter(p=>!p.hidden).map(p=>({...p,competition:p.label.split(' · ')[1],ready:p.needsKey?true:p.verified||p.sport!=='esports'||!!process.env.PANDASCORE_TOKEN,note:p.needsKey?(process.env[p.needsKey]?'API-Sports 공개 일정 · 정규 시즌·포스트시즌 포함':'일정 제공처 연결 대기 중'):p.id==='lp-lck'?'Leaguepedia 공개 일정 · LCK컵·정규 라운드·플레이오프 포함':p.verified?'2026 공식 참가팀 19개 · 팀별 경기 시각까지 확인 후 추가':p.sport==='esports'?'LoL · '+p.label.split(' · ')[1]+(process.env.PANDASCORE_TOKEN?' / 대회별 참가 팀을 조회합니다.':' / 자동 수집을 위한 서버 API 연결 설정이 필요합니다.'):p.sport==='baseball'?'MLB Stats API · 시범 경기, 정규 시즌 및 포스트시즌 포함':'ESPN 공개 데이터 · 제공처 변경 시 연결이 중단될 수 있음'}));}
-export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=2100}={}){
+export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=5500,tsdbBudgetMs=42000}={}){
   const cache=new Map(),riot=createRiotCollector(fetchImpl),apiSportsUsage=new Map();
   async function get(url,panda=false,extra=null){
     if(panda&&!process.env.PANDASCORE_TOKEN)throw fail(503,'LoL 자동 수집을 사용하려면 서버의 PANDASCORE_TOKEN 설정이 필요합니다. 현재 수록된 T1 달력은 계속 이용할 수 있습니다.');
@@ -68,13 +71,13 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=2100}={}
     const promise=(async()=>{
       try{
         const r=await fetchImpl(url,{headers:panda?{Authorization:`Bearer ${process.env.PANDASCORE_TOKEN}`}:{Accept:'application/json','User-Agent':'MATCHDAY/1.0 (schedule calendar)',...(extra||{})},signal:AbortSignal.timeout(20000),redirect:'error'});
-        if([401,403].includes(r.status))throw fail(502,'일정 제공처에서 접근을 거절했습니다. API 토큰과 이용 가능한 요금제를 확인해 주세요.');
-        if(r.status===429)throw fail(503,'일정 제공처의 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.');
+        if([401,403].includes(r.status))throw fail(502,'일정 제공처가 접근을 거절했습니다(서버 키 오류 또는 요금제 제한). 운영자가 설정을 확인해야 합니다.');
+        if(r.status===429)throw Object.assign(fail(503,'무료 API 요청 속도 제한에 걸렸습니다(짧은 시간에 요청이 몰림). 2~5분 뒤 다시 시도해 주세요.'),{rateLimited:true});
         if(!r.ok)throw fail(502,'일정 제공처가 정상 응답하지 않았습니다. 기존 데이터는 유지됩니다.');
         if(Number(r.headers.get('content-length'))>12*1024*1024)throw fail(502,'일정 제공처의 응답이 너무 큽니다.');
         const raw=await r.text();if(raw.length>12*1024*1024)throw fail(502,'일정 제공처의 응답이 너무 큽니다.');
         return JSON.parse(raw);
-      }catch(e){cache.delete(key);if(e.status)throw e;throw fail(502,'일정 제공처에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.');}
+      }catch(e){cache.delete(key);if(e.status)throw e;throw fail(502,'일정 제공처 서버에 연결하지 못했습니다(제공처 일시 장애 또는 네트워크 문제). 잠시 후 다시 시도해 주세요.');}
     })();cache.set(key,{promise,until:Date.now()+(extra?60:5)*60000});return promise;
   }
   async function pandaMatches(p,year){
@@ -103,22 +106,22 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=2100}={}
     const url=`https://${apiSportsKinds[p.api].host}.api-sports.io/${path}?`+new URLSearchParams(params),day=kstDate(),used=apiSportsUsage.get(p.api);
     if(!cache.has(url)||cache.get(url).until<Date.now()){
       const count=used?.day===day?used.count:0;
-      if(count>=90)throw fail(503,'오늘 사용할 수 있는 대회 조회 횟수를 모두 썼습니다. 내일 다시 시도해 주세요.');
+      if(count>=90)throw fail(503,'무료 API 하루 조회 한도를 넘었습니다(종목당 하루 100회). 내일 다시 시도해 주세요. 다른 사용자가 이미 찾은 대회는 저장된 정보로 계속 받을 수 있습니다.');
       apiSportsUsage.set(p.api,{day,count:count+1});
     }
     const d=await get(url,false,{'x-apisports-key':key});
     const errors=d?.errors&&(Array.isArray(d.errors)?d.errors:Object.values(d.errors));
     if(errors?.length){
       const text=errors.join(' ');
-      if(/plan|season/i.test(text))throw fail(503,params.season?`현재 API-Sports 무료 요금제로는 ${params.season}년 시즌을 조회할 수 없습니다. 2024년 이전 시즌만 조회할 수 있습니다.`:'현재 API-Sports 요금제로는 이 정보를 조회할 수 없습니다.');
-      if(/limit|request/i.test(text))throw fail(503,'API-Sports 하루 요청 한도에 도달했습니다. 내일 다시 시도해 주세요.');
+      if(/plan|season/i.test(text))throw fail(503,params.season?`무료 API 범위를 넘었습니다: 무료 요금제는 2024년 시즌까지만 제공해 ${params.season}년 일정은 받을 수 없습니다. 올해 일정은 대회를 다시 찾아 '오늘부터 2주(무료 범위)' 대회를 골라 주세요.`:'무료 API 범위를 넘었습니다: 무료 요금제로는 이 정보를 받을 수 없습니다.');
+      if(/limit|request/i.test(text))throw fail(503,'무료 API 하루 조회 한도를 넘었습니다(종목당 하루 100회). 내일 다시 시도해 주세요.');
       throw fail(502,'API-Sports가 요청을 거절했습니다. 서버의 API 키를 확인해 주세요.');
     }
     if(!Array.isArray(d?.response))throw fail(502,'API-Sports 응답 형식이 변경됐습니다.');
     if(shared&&d.response.length)await shared.put(sharedKey,d.response);
     return d.response;
   }
-  // TheSportsDB 무료 키: 경로는 아래 목록에서만 고르고, 요청은 2.1초 간격으로 천천히 보낸다(429 차단 방지).
+  // TheSportsDB 무료 키: 경로는 아래 목록에서만 고르고, 요청은 5.5초 간격으로 천천히 보낸다(429 차단 방지).
   let tsdbLast=0;
   async function tsdb(path,params){
     if(!['lookupleague.php','search_all_leagues.php','search_all_teams.php','eventsday.php'].includes(path))throw fail(400,'지원하지 않는 요청입니다.');
@@ -129,6 +132,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=2100}={}
     if(Array.isArray(stored))return stored;
     const url=`https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(process.env.THESPORTSDB_KEY||'123')}/${path}?${query}`;
     if(!cache.has(url)||cache.get(url).until<Date.now()){const waitMs=tsdbLast+tsdbGapMs-Date.now();if(waitMs>20000)throw fail(503,'무료 일정 조회 요청이 몰려 있습니다. 잠시 후 다시 시도해 주세요.');tsdbLast=Math.max(Date.now(),tsdbLast+tsdbGapMs);if(waitMs>0)await new Promise(r=>setTimeout(r,waitMs));}
+    // 실측(2026-12-12): 무료 키는 약 12회 요청 뒤 120초 동안 막힌다(Retry-After 120). 그래서 5.5초 간격(분당 11회 미만)으로 보낸다.
     const d=await get(url,false,{});
     const rows=d?.events??d?.teams??d?.leagues??d?.countries??d?.countrys??[];
     if(!Array.isArray(rows))throw fail(502,'TheSportsDB 응답 형식이 변경됐습니다.');
@@ -198,6 +202,8 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=2100}={}
   // 목록에 없는 대회 이름을 API-Sports 각 종목에서 검색한다(검색어는 영문·숫자만, 결과는 1시간 캐시).
   async function search(query){
     const raw=String(query||'').trim().slice(0,40);
+    const off=unsupportedSports.find(([words])=>words.test(raw));
+    if(off)throw fail(422,`${off[1]}은(는) 무료 API로 일정을 받을 수 있는 종목이 아니어서 지원하지 않습니다. ${SUPPORTED_SPORTS_TEXT}`);
     const alias=Object.entries(searchAliases).find(([k])=>k.replace(/\s/g,'').toLowerCase()===raw.replace(/\s/g,'').toLowerCase());
     const term=(alias?alias[1]:raw).replace(/\s+/g,' ').toLowerCase();
     if(!/^[A-Za-z0-9 .\-]{3,40}$/.test(term))throw fail(422,`'${raw.slice(0,20)}'은(는) 영문 대회 이름(예: K League, NBA)이나 대표 별칭으로 찾아 주세요.`);
@@ -214,6 +220,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=2100}={}
       }catch(e){lastError=e;}
     }));
     if(!found.length&&lastError)throw lastError;
+    if(!found.length)throw fail(404,`'${raw.slice(0,20)}'와 이름이 맞는 대회를 무료 API에서 찾지 못했습니다. ${SUPPORTED_SPORTS_TEXT} 영문 이름(예: K League, NBA)으로도 찾아 보세요.`);
     found.sort((a,b)=>b.score-a.score);
     // 올해 일정은 무료 요금제로 막히므로, 같은 나라·종목의 TheSportsDB 대회를 찾아 '오늘부터 2주' 무료 범위로 함께 보여 준다.
     const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,''),pairs=new Map();
@@ -271,7 +278,10 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=2100}={}
     if(!selected)throw fail(400,'해당 대회에서 팀을 찾지 못했습니다.');
     const homeFirst=p.sport!=='baseball',start=kstDate(),days=[...Array(TSDB_DAYS)].map((_,i)=>new Date(Date.parse(start+'T00:00:00Z')+i*86400000).toISOString().slice(0,10));
     const map=new Map(),matches=[],seen=new Set();let fullDays=0,skipped=0;
+    const deadline=Date.now()+tsdbBudgetMs;
     for(const d of days){
+      // 서버 실행 시간(60초) 안에 끝나지 않으면 멈춘다. 받은 날짜는 공용 DB에 남아 있어 다시 누르면 이어서 받는다.
+      if(Date.now()>deadline)throw Object.assign(fail(503,'무료 범위라 하루씩 천천히 받는 중입니다. 받은 날짜는 저장해 두었으니 잠시 후 다시 추가하기를 누르면 이어서 받아옵니다.'),{code:'continue'});
       const events=await tsdb('eventsday.php',{d,l:p.league});
       if(events.length>=TSDB_PER_DAY)fullDays++;
       for(const e of events){
@@ -289,7 +299,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=2100}={}
         matches.push({id:'ts-'+id,startsAt:new Date(time).toISOString(),team1:pair[0],team2:pair[1],status,score1:status==='completed'?scores[0]:null,score2:status==='completed'?scores[1]:null,stage:String(e.strSeason?p.name+' '+e.strSeason:p.name).slice(0,80),format:apiSportsKinds[p.sport]?.format||'정규 경기'});
       }
     }
-    if(!matches.length)throw fail(422,`${selected.name}의 오늘부터 ${TSDB_DAYS}일 동안 등록된 경기가 없습니다(무료 범위: 날짜별 최대 ${TSDB_PER_DAY}경기). 시즌이 끝났거나 아직 발표되지 않았을 수 있습니다.`);
+    if(!matches.length)throw fail(422,`오늘부터 ${TSDB_DAYS}일 동안 ${selected.name}의 경기가 없습니다. 시즌이 끝났거나(비시즌) 아직 일정이 발표되지 않았습니다. 무료 범위는 오늘부터 ${TSDB_DAYS}일뿐이라 그 뒤 경기는 받을 수 없습니다.`);
     matches.sort((x,y)=>Date.parse(x.startsAt)-Date.parse(y.startsAt));
     const year=Number(start.slice(0,4)),end=days.at(-1),md=v=>Number(v.slice(5,7))+'/'+Number(v.slice(8,10));
     return {version:1,id:`auto-ts-${p.league}-${teamId}-${year}`,title:p.name,subtitle:selected.name,sport:p.sport,season:String(year),isDemo:false,defaultTeam:teamId,defaultTeamLabel:selected.code,displayColor:color,
