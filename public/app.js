@@ -457,7 +457,7 @@ function shiftTop(el,delta){
 }
 function alignMonthAgenda(){
   const agenda=$('month-agenda'),left=document.querySelector('.cover-left'),aside=document.querySelector('.cover-aside');
-  if(!matchMedia('(min-width:1200px)').matches){for(const el of [agenda,left,aside]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}return;}
+  if(!matchMedia('(min-width:901px)').matches){for(const el of [agenda,left,aside]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}return;}
   const first=glyphBox($('today-feature').querySelector('button'))||glyphBox($('month-agenda-title'));
   const month=glyphBox($('month-name'));
   if(!first||!month)return;
@@ -475,7 +475,7 @@ function sizeMonthAgenda(){
  list.style.height='';list.style.removeProperty('--agenda-row-h');
  alignMonthAgenda();
  const row=list.querySelector('.agenda-row'),available=list.clientHeight;
- if(matchMedia('(min-width:1200px)').matches&&row){
+ if(matchMedia('(min-width:901px)').matches&&row){
    // Fit whole rows so the last visible row's rule lands on the block's bottom edge.
    const natural=row.getBoundingClientRect().height,fit=Math.max(1,Math.round(available/natural));
    if(list.querySelectorAll('.agenda-row').length>=fit)list.style.setProperty('--agenda-row-h',available/fit+'px');

@@ -129,7 +129,7 @@
 
 @media(min-width:741px){.calendar-cover{align-items:stretch}.cover-aside{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}.mini-calendar{flex:1;display:flex;flex-direction:column}.mini-grid{flex:1;align-content:space-between;row-gap:8px}.mini-summary{margin-top:16px}.cover-caption{flex-shrink:0}}
 
-@media(min-width:1200px){
+@media(min-width:901px){
 .calendar-cover{display:grid;grid-template-columns:44% minmax(0,1fr) 220px;gap:32px}
 .cover-left{width:auto;min-width:0}
 }
@@ -146,7 +146,7 @@
 .agenda-row time{font-size:11px;font-variant-numeric:tabular-nums;text-align:right}
 .agenda-empty{font-size:12px;line-height:1.7;padding-top:20px;color:var(--muted)}
 
-@media(min-width:1200px){
+@media(min-width:901px){
 .calendar-cover{grid-template-columns:40% minmax(0,1fr) 200px;gap:26px}
 .month-agenda h2{font-size:20.4px}
 }
@@ -157,7 +157,7 @@
 .agenda-row{grid-template-columns:48px minmax(0,1fr) 46px;font-size:15px;padding:15px 0}
 .agenda-date,.agenda-row time{font-size:13px}
 .agenda-teams span{font-size:12px}
-@media(width < 1200px){
+@media(width < 901px){
   .calendar-cover{display:grid;grid-template-columns:minmax(0,1fr);row-gap:20px}
   .month-agenda{grid-column:1/-1;grid-row:2;height:auto;padding:0}
   .month-agenda h2{font-size:17px;padding-bottom:10px}
@@ -166,26 +166,26 @@
   .agenda-row{height:44px;padding:0}
   .agenda-empty{padding-top:12px}
 }
-@media(740px < width < 1200px){
+@media(740px < width < 901px){
   .calendar-cover{grid-template-columns:minmax(0,1fr) 240px}
   .cover-aside{grid-area:1/2}
 }
 
-@media(min-width:1200px){.calendar-cover{grid-template-columns:var(--lockup-width,40%) minmax(0,1fr) 200px;column-gap:40px}.cover-aside{width:100%}.month-agenda{margin:0}}
+@media(min-width:901px){.calendar-cover{grid-template-columns:var(--lockup-width,40%) minmax(0,1fr) 200px;column-gap:40px}.cover-aside{width:100%}.month-agenda{margin:0}}
 
-@media(min-width:1200px){
+@media(min-width:901px){
   .month-lockup{zoom:.75}
   .cover-left{min-height:340px}
   .month-agenda{width:100%;max-width:510px;justify-self:center}
 }
 
-@media(min-width:1200px){.month-agenda{margin-top:14px;height:calc(var(--cover-height,340px) - 14px)}}
+@media(min-width:901px){.month-agenda{margin-top:14px;height:calc(var(--cover-height,340px) - 14px)}}
 
 .cover-caption-spacer{min-height:43px;border-top-color:transparent}
 @media(max-width:740px){.cover-caption-spacer{min-height:39px}}
 
 @media(min-width:741px){.cover-aside{width:240px;flex-shrink:0}}
-@media(min-width:1200px){.calendar-cover{grid-template-columns:var(--lockup-width,40%) minmax(0,1fr) 240px}.cover-aside{width:100%}}
+@media(min-width:901px){.calendar-cover{grid-template-columns:var(--lockup-width,40%) minmax(0,1fr) 240px}.cover-aside{width:100%}}
 
 .mini-summary{position:relative;top:8px}
 
@@ -300,4 +300,13 @@
 }
 
 /* PC: rows share the aligned block height exactly (set by sizeMonthAgenda). */
-@media(min-width:1200px){.month-agenda-list[style*="--agenda-row-h"] .agenda-row{height:var(--agenda-row-h);padding-block:0}}
+@media(min-width:901px){.month-agenda-list[style*="--agenda-row-h"] .agenda-row{height:var(--agenda-row-h);padding-block:0}}
+
+/* 2026-12-12 사용자 요청: 좁은 PC·태블릿 가로(901px~)에서도 세 칸을 유지한다. 가운데 경기 블록을 지키고 왼쪽 월 글자·미니 달력·간격을 비율로 줄인다. */
+@media(min-width:901px){
+  .month-lockup h1{font-size:clamp(150px,17vw,240px)}
+  .cover-caption-spacer{display:none}
+  .mini-grid{row-gap:clamp(3px,.5vw,8px)}
+  .mini-summary{margin-top:clamp(8px,1.2vw,16px)}
+  .calendar-cover{grid-template-columns:max(var(--lockup-width,40%),clamp(230px,26vw,290px)) minmax(0,1fr) clamp(180px,16vw,240px);column-gap:clamp(28px,2.5vw,40px)}
+}
