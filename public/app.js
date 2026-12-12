@@ -461,31 +461,35 @@ function guessCompetition(text){
   return best&&best.score>=.5?best.provider:null;
 }
 function applyCompetition(p){
-  $('competition-guess').hidden=true;
   if($('auto-sport').value!==p.sport){$('auto-sport').value=p.sport;updateCompetitionChoices(true);}
   $('auto-competition').value=p.competition;resolveCompetition();
 }
 function updateCompetitionChoices(keepValue=false){
-  clearTimeout(competitionTimer);if(!keepValue)$('auto-competition').value='';$('competition-guess').hidden=true;
+  clearTimeout(competitionTimer);if(!keepValue){$('auto-competition').value='';$('competition-found').textContent='';}
   const choices=currentProviders();
   $('competition-suggestions').innerHTML=choices.map(p=>'<button type="button" data-competition="'+esc(p.competition)+'">'+esc(p.competition)+'</button>').join('');
   $('auto-competition').placeholder={football:'예: EPL, 라리가',baseball:'예: MLB',esports:'예: LCK'}[$('auto-sport').value];
   if(!keepValue)resolveCompetition();
 }
-function resolveCompetition(guess=false){
+// 현재 종목에서 정확히 맞는 대회만 연결한다(대회 버튼·대회 찾기 결과에서 호출).
+function resolveCompetition(){
   const value=normalizeCompetition($('auto-competition').value);
-  $('competition-guess').hidden=true;
-  let p=currentProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value));
-  if(!p&&value){
-    // 다른 종목의 확실한 이름(예: 축구 선택 중 LCK 입력)이면 종목까지 바꿔 바로 진행한다.
-    const exact=allProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value));
-    if(exact){applyCompetition(exact);return;}
-    const near=guess&&guessCompetition($('auto-competition').value);
-    if(near){$('competition-guess-text').textContent=`'${$('auto-competition').value.trim()}' — ${near.label.replace(' · ',' ')} 대회가 맞습니까?`;$('competition-guess').hidden=false;$('competition-guess').dataset.provider=near.id;}
-  }else if(p&&$('auto-competition').value!==p.competition)$('auto-competition').value=p.competition;
+  const p=value?currentProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value)):null;
+  if(p&&$('auto-competition').value!==p.competition)$('auto-competition').value=p.competition;
   $('auto-provider').value=p?.id||'';
   for(const button of $('competition-suggestions').querySelectorAll('button'))button.setAttribute('aria-pressed',String(!!p&&button.dataset.competition===p.competition));
   loadAutoTeams();
+}
+// 사용자 결정(2026-12-12): 입력만으로는 찾지 않는다. '대회 찾기'를 눌렀을 때만 정확히 맞거나 가장 비슷한 대회를 찾아
+// 정식 대회 이름을 입력칸에 넣고(다른 종목이면 종목도 바꿈) 팀을 받아온다.
+function findCompetition(){
+  const typed=$('auto-competition').value.trim(),value=normalizeCompetition(typed);
+  if(!value){$('competition-found').textContent='대회 이름을 입력한 뒤 대회 찾기를 눌러 주세요.';$('auto-competition').focus();return;}
+  const exact=allProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value));
+  const p=exact||guessCompetition(typed);
+  if(!p){$('auto-provider').value='';loadAutoTeams();$('competition-found').textContent=`'${typed}'와 비슷한 대회를 찾지 못했습니다. 아래 대회 버튼 중에서 골라 주세요.`;return;}
+  $('competition-found').textContent=normalizeCompetition(p.competition)===value?'':`'${typed}'와 가장 비슷한 ${p.label.replace(' · ',' ')} 대회로 찾았습니다. 다른 대회라면 이름을 고쳐 다시 찾아 주세요.`;
+  applyCompetition(p);
 }
 
 async function loadAutoTeams(){
@@ -493,7 +497,7 @@ async function loadAutoTeams(){
   autoTeams=[];$('collect-submit').textContent='추가하기';
   $('import-error').textContent='';$('auto-team').innerHTML='<option value="">팀 목록 불러오는 중…</option>';$('auto-team').disabled=true;$('collect-submit').disabled=true;
   $('provider-note').classList.remove('is-loading');$('provider-note').textContent=p?.note||'';
-  if(!p){$('auto-team').innerHTML='<option value="">대회명을 입력해 주세요.</option>';$('provider-note').textContent=$('auto-competition').value.trim()&&$('competition-guess').hidden?'아직 연결되지 않은 대회입니다. 위의 대회 버튼 중에서 골라 주세요.':'';return;}
+  if(!p){$('auto-team').innerHTML='<option value="">대회명을 입력해 주세요.</option>';$('provider-note').textContent='';return;}
   // 사용자 결정: 대회가 정해지면 '팀을 받아오는 중' 로딩을 띄우고, 받아오면 완료를 알린 뒤 팀을 고르게 한다.
   $('provider-note').classList.add('is-loading');$('provider-note').textContent=`${year} ${p.competition} 참가 팀을 받아오는 중입니다…`;
   if(!p.ready&&!(p.id==='panda-lck'&&year===2026)){$('auto-team').innerHTML='<option value="">참가 팀 조회를 위한 API 연결이 필요합니다.</option>';return;}
@@ -546,12 +550,10 @@ $('calendar').onkeydown=e=>{if(e.target.closest('.day-events'))return;if(!['Arro
 $('close-detail').onclick=()=>$('detail').close();$('close-sources').onclick=()=>$('sources').close();
 $('add-dataset').onclick=openAdd;$('close-add').onclick=()=>$('add-dialog').close();
 $('auto-sport').onchange=updateCompetitionChoices;
-$('auto-competition').oninput=()=>{++teamLoadVersion;$('auto-provider').value='';$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';$('auto-team').disabled=true;$('collect-submit').disabled=true;$('competition-guess').hidden=true;clearTimeout(competitionTimer);competitionTimer=setTimeout(()=>resolveCompetition(true),700);};
-$('auto-competition').onchange=()=>{clearTimeout(competitionTimer);resolveCompetition(true);};
-$('auto-competition').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(competitionTimer);resolveCompetition(true);}};
-$('competition-guess-yes').onclick=()=>{const p=providerChoices.find(p=>p.id===$('competition-guess').dataset.provider);if(p)applyCompetition(p);};
-$('competition-guess-no').onclick=()=>{$('competition-guess').hidden=true;$('provider-note').textContent='아직 연결되지 않은 대회입니다. 위의 대회 버튼 중에서 골라 주세요.';};
-$('competition-suggestions').onclick=e=>{const button=e.target.closest('[data-competition]');if(!button)return;clearTimeout(competitionTimer);$('auto-competition').value=button.dataset.competition;resolveCompetition();};
+$('auto-competition').oninput=()=>{++teamLoadVersion;clearTimeout(competitionTimer);$('auto-provider').value='';$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';$('auto-team').innerHTML='<option value="">대회 찾기를 먼저 눌러 주세요.</option>';$('auto-team').disabled=true;$('collect-submit').disabled=true;$('competition-found').textContent=$('auto-competition').value.trim()?'입력을 마쳤으면 대회 찾기를 눌러 주세요.':'';for(const button of $('competition-suggestions').querySelectorAll('button'))button.setAttribute('aria-pressed','false');};
+$('auto-competition').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findCompetition();}};
+$('competition-find').onclick=findCompetition;
+$('competition-suggestions').onclick=e=>{const button=e.target.closest('[data-competition]');if(!button)return;clearTimeout(competitionTimer);$('competition-found').textContent='';$('auto-competition').value=button.dataset.competition;resolveCompetition();};
 $('auto-year').onchange=loadAutoTeams;
 $('auto-team').onchange=updateTeamAvailability;
 $('sync-dataset').onclick=syncCurrent;

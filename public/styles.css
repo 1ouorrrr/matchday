@@ -455,9 +455,10 @@
 .agenda-count{display:none}
 @media(max-width:740px){.calendar-cover #month-agenda-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.agenda-count{display:inline;font-size:.78em;font-weight:500;white-space:nowrap}.agenda-count b{font-weight:700}.agenda-count-num{color:var(--orange)}}
 /* 2026-12-12 사용자 결정: 대회 이름 오타는 추측한 대회를 보여 주고 확인을 받는다. 팀을 받아오는 동안 로딩 표시. */
-.competition-guess{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 4px;padding:10px 12px;border:1px solid #17365d35;border-radius:10px;background:#fff8;font-size:13px}
-.competition-guess[hidden]{display:none}
-.competition-guess span{flex:1 1 100%}
-.competition-guess button{padding:6px 14px;font-size:12px}
 #provider-note.is-loading::before{content:'';display:inline-block;width:.9em;height:.9em;margin-right:6px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:note-spin .8s linear infinite}
 @keyframes note-spin{to{transform:rotate(360deg)}}
+/* 2026-12-12 사용자 결정: 대회 이름 입력칸 옆 '대회 찾기' 버튼을 눌렀을 때만 대회를 찾는다. */
+.competition-search{display:flex;gap:8px;align-items:stretch}
+.competition-search input{flex:1 1 auto;min-width:0}
+.competition-search button{flex:0 0 auto;white-space:nowrap;padding-inline:14px}
+.competition-found:empty{display:none}
