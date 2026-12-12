@@ -53,6 +53,21 @@ function renderMini(){
   $('mini-next').setAttribute('aria-label',`${y}년 ${m+1}월 ${monthMatches.length}경기, 큰 달력으로 이동`);
   alignMiniHead();
 }
+// 사용자 결정(2026-12-12): 하루에 경기가 여러 개인 칸은 2개가 아니라 3개까지 미리 보이게 칸 높이를 3등분한다.
+// 한 칸이 두 줄(팀·시간)을 담기에 낮으면 팀과 시간을 한 줄로 줄인다. 4개부터는 칸 안에서 스크롤한다.
+function fitDayEvents(){
+  for(const list of document.querySelectorAll('#calendar .day-events')){
+    const events=[...list.querySelectorAll('.stacked-event')];
+    for(const e of events)e.style.removeProperty('height');
+    list.classList.remove('is-compact');
+    const gap=parseFloat(getComputedStyle(list).rowGap)||0,height=list.clientHeight;
+    if(!height)continue;
+    const each=(height-gap*2)/3;
+    list.classList.toggle('is-compact',each<26);
+    for(const e of events)e.style.height=Math.max(12,each)+'px';
+  }
+}
+let dayEventsFrame=0;window.addEventListener('resize',()=>{cancelAnimationFrame(dayEventsFrame);dayEventsFrame=requestAnimationFrame(fitDayEvents);});
 function renderCalendar(){
   hideMemoTooltip();
   if(!state.meta)return;
@@ -75,7 +90,7 @@ function renderCalendar(){
     if(multi){html+=`<div class="day has-match multi-match ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}"><button class="day-date-button" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span></button>${event}</div>`;}
     else{html+=`<button class="day ${outside?'outside':''} ${matches.length?'has-match':''} ${multi?'multi-match':''} ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span>${event}</button>`;}
   }
-  $('calendar').innerHTML=html;applyMatchColors();$('calendar').setAttribute('aria-busy','false');hidePageLoader();
+  $('calendar').innerHTML=html;applyMatchColors();fitDayEvents();$('calendar').setAttribute('aria-busy','false');hidePageLoader();
   renderMini();renderToday();renderMonthAgenda();
 }
 function setMonth(delta){const d=new Date(Date.UTC(state.year,state.month+delta,1));if(d.getUTCFullYear()<1900||d.getUTCFullYear()>2200)return;state.year=d.getUTCFullYear();state.month=d.getUTCMonth();const key=dayKey(state.year,state.month,1).slice(0,7);state.selected=visibleMatches().find(m=>m.date.startsWith(key))?.date||key+'-01';renderCalendar();}
@@ -322,7 +337,14 @@ function fitStackedQuote(quote,limit){
   let low=6,high=60;
   while(high-low>.1){const size=(low+high)/2;quote.style.fontSize=size+'px';if(widest()<=limit)low=size;else high=size;}
   quote.style.fontSize=low+'px';
-  // 사용자 결정(2026-12-12): 닉네임·첫째·둘째 줄의 자간은 모두 같게(-0.04em) 두고, 가장 긴 줄이 칸 폭을 꽉 채우도록 글씨 크기만 맞춘다.
+  // 사용자 결정(2026-12-12): 자간은 닉네임·첫째·둘째 줄 모두 -0.04em으로 통일하고, 첫째·둘째 문장 줄은 자간 대신 그 줄의 글씨를 키워 칸 폭을 꽉 채운다.
+  for(const line of lines){
+    if(line.classList.contains('quote-nick-line'))continue;
+    for(let pass=0;pass<3;pass++){
+      const width=line.getBoundingClientRect().width;if(!width||Math.abs(limit-width)<.3)break;
+      line.style.fontSize=parseFloat(getComputedStyle(line).fontSize)*limit/width+'px';
+    }
+  }
   // 사용자 요청: 줄 간격을 넓혀 첫 줄 윗선=월 글자 윗선, 마지막 줄 아랫선=날짜·시간 줄 아랫선이 되게 위아래 여백을 채운다.
   const first=glyphBox(lines[0]),last=glyphBox(lines[lines.length-1],true);
   if(first&&last){
@@ -381,11 +403,11 @@ function shrinkDailyQuote(quote,width,limit){
 function sizeTodayHeading(){
   const month=document.querySelector('.month-lockup'),year=$('year'),heading=document.querySelector('.today-heading');
   if(!month||!year)return;
-  // 사용자 결정(2026-12-12): 세로 배치에서 [큰 월 글자+날짜·시간] : [문구] = 5 : 5. 큰 월 글자 묶음이 왼쪽 50% 칸 폭을 채우도록 글자 크기를 맞춘다.
+  // 사용자 결정(2026-12-12): 세로 배치에서 [큰 월 글자+날짜·시간] : [문구] = 4.5 : 5.5. 큰 월 글자 묶음이 왼쪽 45% 칸 폭을 채우도록 글자 크기를 맞춘다.
   const h1=$('month-name');h1.style.removeProperty('font-size');
   if(!matchMedia('(min-width:901px)').matches){
     for(let pass=0;pass<3;pass++){
-      const column=month.parentElement.getBoundingClientRect().width*.5-(parseFloat(getComputedStyle(month.parentElement).columnGap)||0)*.5;
+      const column=month.parentElement.getBoundingClientRect().width*.45-(parseFloat(getComputedStyle(month.parentElement).columnGap)||0)*.45;
       const width=year.getBoundingClientRect().right-h1.getBoundingClientRect().left;
       if(!width||Math.abs(column-width)<1)break;
       h1.style.fontSize=parseFloat(getComputedStyle(h1).fontSize)*column/width+'px';
