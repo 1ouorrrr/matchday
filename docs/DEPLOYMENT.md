@@ -17,7 +17,7 @@
 ## Vercel 배포 설정
 사용자 요청에 따라 Vercel + Supabase로 진행합니다. `vercel.json`과 `api/index.js`를 추가했습니다. 화면은 public 정적 파일, API는 Node.js 24 Vercel Function입니다. DB는 Supabase에 저장하므로 함수 파일 시스템에 저장하지 않습니다.
 GitHub를 연결하고 Root Directory를 앱 폴더로 선택합니다. 이 폴더 자체를 저장소 루트로 올리면 별도 하위 경로 설정은 필요 없습니다. Framework Preset은 Other, Node 버전은 24.x이며 설정 파일의 buildCommand/outputDirectory를 사용합니다.
-Vercel 환경변수: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, APP_ORIGIN(정확한 실제 HTTPS 주소), COOKIE_SECURE=true. SUPABASE_SECRET_KEY 및 SQLite 파일은 업로드하지 않습니다. LCK 토큰은 필요한 경우에만 추가합니다.
+Vercel 환경변수: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, APP_ORIGIN(정확한 실제 HTTPS 주소), COOKIE_SECURE=true. 선택: API_SPORTS_KEY(KBO·목록 밖 대회), PROVIDER_CACHE_TOKEN(공용 대회 캐시 쓰기, `202612120003_provider_cache.sql` 실행 후 토큰의 SHA-256을 `private.cache_writer`에 1회 insert). SUPABASE_SECRET_KEY 및 SQLite 파일은 업로드하지 않습니다. LCK 토큰은 필요한 경우에만 추가합니다.
 Preview 주소와 Production 주소가 다르면 APP_ORIGIN도 환경별로 맞춥니다. 최종 채점 URL은 로그인 없이 열리도록 Vercel Deployment Protection 설정을 확인해야 합니다.
 코드의 메모리 요청 제한은 함수 인스턴스 단위입니다. Supabase Auth 자체의 제한도 적용됩니다. 공개 배포 후 함수 실행 시간 안에 실제 일정 수집이 끝나는지 검증해야 합니다.
 2026-12-12 배포 완료. 배포 환경에서만 `/api/:path*` 재작성이 `?path=`를 덧붙여 400이 나는 문제를 `api/index.js`에서 수정했습니다. 배포 주소로 `node scripts/verify-cloud-api.mjs https://matchday-nine-self.vercel.app` 검증.

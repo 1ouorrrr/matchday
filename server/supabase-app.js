@@ -5,6 +5,7 @@ import {createSupabaseAuth} from './supabase-auth.js';
 import {createSupabaseStore} from './supabase-store.js';
 import {validDate,validateSchedule} from './schedule.js';
 import {providerList,createCollectors} from './providers.js';
+import {createSharedCache} from './shared-cache.js';
 
 const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/styles.css':['styles.css','text/css'],'/favicon.svg':['favicon.svg','image/svg+xml'],'/fonts/ChosunGu.TTF':['fonts/ChosunGu.TTF','font/ttf'],'/cache.js':['cache.js','text/javascript'],'/signup':['account.html','text/html'],'/login':['account.html','text/html'],'/account-page.js':['account-page.js','text/javascript']};
 async function body(req,limit=4096){
@@ -28,7 +29,7 @@ export function createSupabaseApp(options={}){
   const storeFor=options.storeFor||(account=>createSupabaseStore(client,account));
   // Vercel 함수에서는 socket 주소가 프록시일 수 있어 Vercel이 덮어써 주는 x-real-ip/x-forwarded-for를 쓴다.
   const clientIp=req=>process.env.VERCEL?(String(req.headers['x-real-ip']||req.headers['x-forwarded-for']||'').split(',')[0].trim()||'unknown'):req.socket.remoteAddress;
-  const collectors=options.collectors||createCollectors(),collecting=new Set(),rates=new Map();
+  const collectors=options.collectors||createCollectors(fetch,{shared:createSharedCache(client)}),collecting=new Set(),rates=new Map();
   return createServer(async(req,res)=>{
     const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
@@ -74,7 +75,7 @@ export function createSupabaseApp(options={}){
         if(collecting.has(account.id))throw fail(429,'이미 일정을 수집하고 있습니다.');
         const input=await body(req);if(input.teamId==='ALL')throw fail(400,'추가할 팀을 선택해 주세요.');
         collecting.add(account.id);
-        try{return send(201,await store.save(await(options.collectors||createCollectors()).collect(input)));}finally{collecting.delete(account.id);}
+        try{return send(201,await store.save(await collectors.collect(input)));}finally{collecting.delete(account.id);}
       }
       if(url.pathname==='/api/datasets'&&req.method==='POST'){
         let data;try{data=validateSchedule(await body(req,524288));}catch(e){throw fail(e.status||400,e.message);}

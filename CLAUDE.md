@@ -29,7 +29,7 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 - Postgres RLS를 켜고 사용자 JWT로 요청한다. 일반 요청에 관리자 키를 사용하지 않는다. Origin 검증을 제거하지 않는다.
 - API 키는 `.env` 또는 배포 환경변수에만 둔다. DB/`.env`/학번은 GitHub에 올리지 않는다.
 - 시드(db:seed)는 두지 않는다. 기존 SQLite는 읽기 전용 이전 도구로 처리하고 삭제하지 않는다.
-- 자동 수집은 지원 목록에 있는 대회와, 목록에 없을 때 API-Sports(api-sports.io) 무료 키(`API_SPORTS_KEY`, 서버 환경변수에만)로 검색해 사용자가 `맞아요`로 확인한 대회만 허용한다(2026-12-12 사용자 결정). 호스트는 `apiSportsKinds` 표에서만 고르고 대회 ID는 숫자만 받는다. 사용자 입력 URL을 fetch하지 않는다. 자동 수집을 금지한 사이트(KBO 공식 홈페이지 robots.txt 등)는 크롤링하지 않는다. 외부 대회 검색·API-Sports 팀 조회는 로그인한 사용자만 쓴다(무료 하루 100회 한도 보호, 응답 1시간 캐시).
+- 자동 수집은 지원 목록에 있는 대회와, 목록에 없을 때 API-Sports(api-sports.io) 무료 키(`API_SPORTS_KEY`, 서버 환경변수에만)로 검색해 사용자가 `맞아요`로 확인한 대회만 허용한다(2026-12-12 사용자 결정). 호스트는 `apiSportsKinds` 표에서만 고르고 대회 ID는 숫자만 받는다. 사용자 입력 URL을 fetch하지 않는다. 자동 수집을 금지한 사이트(KBO 공식 홈페이지 robots.txt 등)는 크롤링하지 않는다. 외부 대회 검색·API-Sports 팀 조회는 로그인한 사용자만 쓴다(무료 하루 100회 한도 보호, 응답 1시간 캐시). 처음 찾은 대회의 API-Sports 응답은 공용 테이블 `provider_cache`에 저장해 다른 사용자는 DB에서 받는다(팀·리그 7일, 경기 3시간). 쓰기는 서버만, 관리자 키 없이 `PROVIDER_CACHE_TOKEN` 해시를 확인하는 `put_provider_cache` 함수로 한다(2026-12-12 사용자 결정).
 
 ## 검사
 `npm run check` → `npm test` → 브라우저에서 실제 자동 수집/모바일/메모 확인.

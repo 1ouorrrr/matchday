@@ -144,3 +144,19 @@ test('API-Sports: KBO and searched leagues need the server key, use fixed hosts 
     await assert.rejects(limited.teams('as-kbo',2026),/요금제/);
   }finally{if(previous===undefined)delete process.env.API_SPORTS_KEY;else process.env.API_SPORTS_KEY=previous;}
 });
+test('API-Sports results come from the shared DB cache first and are stored after the first lookup',async()=>{
+  const previous=process.env.API_SPORTS_KEY;
+  try{
+    delete process.env.API_SPORTS_KEY;
+    const store=new Map([['baseball/teams?league=5&season=2026',[{id:7,name:'Kia Tigers'}]]]),puts=[];
+    const shared={async get(key){return store.get(key)||null;},async put(key,payload){puts.push(key);store.set(key,payload);}};
+    const cached=createCollectors(()=>{throw new Error('Unexpected network request');},{shared});
+    assert.deepEqual((await cached.teams('as-kbo',2026)).map(t=>t.name),['KIA 타이거즈']);
+    process.env.API_SPORTS_KEY='test-key';let calls=0;
+    const c=createCollectors(async()=>{calls++;return Response.json({errors:[],response:[{id:8,name:'LG Twins'}]});},{shared});
+    await c.teams('as-kbo',2025);
+    assert.equal(calls,1);assert.deepEqual(puts,['baseball/teams?league=5&season=2025']);
+    const other=createCollectors(()=>{throw new Error('Unexpected network request');},{shared});
+    assert.equal((await other.teams('as-kbo',2025))[0].name,'LG 트윈스');
+  }finally{if(previous===undefined)delete process.env.API_SPORTS_KEY;else process.env.API_SPORTS_KEY=previous;}
+});

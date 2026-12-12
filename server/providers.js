@@ -48,7 +48,7 @@ function provider(id){
   const p=registry.find(p=>p.id===id);if(!p)throw fail(400,'지원하지 않는 대회입니다. 목록에서 선택해 주세요.');return {...p};
 }
 export function providerList(){return registry.filter(p=>!p.hidden).map(p=>({...p,competition:p.label.split(' · ')[1],ready:p.needsKey?true:p.verified||p.sport!=='esports'||!!process.env.PANDASCORE_TOKEN,note:p.needsKey?(process.env[p.needsKey]?'API-Sports 공개 일정 · 정규 시즌·포스트시즌 포함':'서버에 API_SPORTS_KEY 설정이 필요합니다.'):p.id==='lp-lck'?'Leaguepedia 공개 일정 · LCK컵·정규 라운드·플레이오프 포함':p.verified?'2026 공식 참가팀 19개 · 팀별 경기 시각까지 확인 후 추가':p.sport==='esports'?'LoL · '+p.label.split(' · ')[1]+(process.env.PANDASCORE_TOKEN?' / 대회별 참가 팀을 조회합니다.':' / 자동 수집을 위한 서버 API 연결 설정이 필요합니다.'):p.sport==='baseball'?'MLB Stats API · 시범 경기, 정규 시즌 및 포스트시즌 포함':'ESPN 공개 데이터 · 제공처 변경 시 연결이 중단될 수 있음'}));}
-export function createCollectors(fetchImpl=fetch){
+export function createCollectors(fetchImpl=fetch,{shared=null}={}){
   const cache=new Map(),riot=createRiotCollector(fetchImpl),apiSportsUsage=new Map();
   async function get(url,panda=false,extra=null){
     if(panda&&!process.env.PANDASCORE_TOKEN)throw fail(503,'LoL 자동 수집을 사용하려면 서버의 PANDASCORE_TOKEN 설정이 필요합니다. 현재 수록된 T1 달력은 계속 이용할 수 있습니다.');
@@ -82,6 +82,10 @@ export function createCollectors(fetchImpl=fetch){
   }
   // API-Sports: 무료 요금제는 하루 100회 요청이라 응답을 1시간 캐시한다. 오류는 HTTP 200 + errors 필드로 온다.
   async function apiSports(p,path,params){
+    // 공용 DB 캐시를 먼저 본다(팀·리그 7일, 경기 3시간). 다른 사용자가 이미 찾은 대회면 외부 API를 부르지 않는다.
+    const sharedKey=(p.api+'/'+path+'?'+new URLSearchParams(Object.entries(params).sort())).toLowerCase().replace(/\+/g,'%20'),maxAge=(path==='games'||path==='fixtures'?3:168)*3600000;
+    const stored=shared&&await shared.get(sharedKey,maxAge);
+    if(Array.isArray(stored))return stored;
     const key=process.env.API_SPORTS_KEY;
     if(!key)throw fail(503,`${p.label.split(' · ')[1]} 자동 수집을 사용하려면 서버의 API_SPORTS_KEY 설정이 필요합니다.`);
     // 무료 요금제(종목별 하루 100회)를 넘지 않도록 서버 인스턴스마다 종목별 하루 90회에서 막는다(캐시 적중은 세지 않음).
@@ -100,6 +104,7 @@ export function createCollectors(fetchImpl=fetch){
       throw fail(502,'API-Sports가 요청을 거절했습니다. 서버의 API 키를 확인해 주세요.');
     }
     if(!Array.isArray(d?.response))throw fail(502,'API-Sports 응답 형식이 변경됐습니다.');
+    if(shared&&d.response.length)await shared.put(sharedKey,d.response);
     return d.response;
   }
   async function lckRows(year){
