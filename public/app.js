@@ -274,9 +274,18 @@ function renderToday(){
   const m=today.find(game=>game.status!=='completed'&&Date.parse(game.starts_at)>=now)??today.at(-1);
   $('today-panel').innerHTML=`<div class="eyebrow today-heading"><time class="today-date" id="today-clock"></time></div><p data-quote-date="${date}" data-quote-game="${m?1:''}">${quoteMarkup(date,!!m)}</p>`;
   const feature=$('today-feature');
-  const markup=m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}" aria-label="오늘 경기 ${esc(teamShort(m.team1))} 대 ${esc(teamShort(m.team2))} ${esc(m.time)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small class="${statusLabel(m)==='D-DAY'?'soon':''}">${statusLabel(m)==='D-DAY'?'SOON!':esc(statusLabel(m))}</small></div>`:'';
+  const markup=m?`<h2 class="today-feature-title">곧 시작할 경기</h2><div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}" aria-label="오늘 경기 ${esc(teamShort(m.team1))} 대 ${esc(teamShort(m.team2))} ${esc(m.time)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small class="${statusLabel(m)==='D-DAY'?'soon':''}">${statusLabel(m)==='D-DAY'?'SOON!':esc(statusLabel(m))}</small></div>`:'';
   if(feature.innerHTML!==markup){feature.innerHTML=markup;fitTodayGame();}
+  matchAgendaTitleFont();
 }
+// 사용자 요청(2026-12-12): '곧 시작할 경기' 제목은 '12월 경기 일정' 제목과 글씨 크기·굵기·자간·글꼴을 똑같이 쓴다.
+function matchAgendaTitleFont(){
+  const title=document.querySelector('#today-feature .today-feature-title'),agenda=$('month-agenda-title');
+  if(!title||!agenda)return;
+  const cs=getComputedStyle(agenda);
+  for(const prop of ['font-family','font-size','font-weight','letter-spacing','line-height','color'])title.style.setProperty(prop,cs.getPropertyValue(prop));
+}
+window.addEventListener('resize',()=>requestAnimationFrame(matchAgendaTitleFont));
 // 사용자 요청(세로 배치): 곧 시작하는 경기 줄은 가운데 정렬하고, 좌우 여백이 크지 않게 내용 폭의 85%까지 자간을 넓힌다.
 function fitTodayGame(){
   const game=document.querySelector('#today-feature .today-game'),button=game&&game.querySelector('button');
@@ -717,7 +726,7 @@ function alignMonthAgenda(){
     for(const el of [aside]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}
     return;
   }
-  const first=glyphBox($('today-feature').querySelector('button'))||glyphBox($('month-agenda-title'));
+  const first=glyphBox($('today-feature').querySelector('.today-feature-title'))||glyphBox($('today-feature').querySelector('button'))||glyphBox($('month-agenda-title'));
   const month=glyphBox($('month-name'));
   if(!first||!month)return;
   // 사용자 검토: 큰 월 글자는 같은 선이면 내려앉아 보여 글자 높이의 6%만큼 더 올린다.

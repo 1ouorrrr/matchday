@@ -476,3 +476,5 @@
 #calendar .day-events.is-compact .stacked-event{flex-direction:row;align-items:center;gap:3px;padding:0 2px}
 /* 2026-12-12 사용자 결정: 세로 배치 목록은 줄 단위 높이(app.js)라 마지막 줄을 흐리게 가리지 않는다. 목록~T1 배지 여백은 경기 수와 관계없이 같다. */
 @media(max-width:900px){.month-agenda-list.has-more{mask-image:none}}
+/* 2026-12-12 사용자 요청: 곧 시작할 경기 위 제목(글씨는 app.js가 '12월 경기 일정' 제목과 똑같이 맞춤). */
+.today-feature-title{margin:0 0 clamp(6px,1.6vw,12px);text-align:left}
