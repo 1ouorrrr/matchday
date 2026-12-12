@@ -357,7 +357,9 @@ function fitStackedQuote(quote,limit){
   // 사용자 결정(세로 배치): 닉네임 / 첫 문장 / 둘째 문장 3줄 고정. 문장 안에서는 줄을 바꾸지 않고,
   // 가장 긴 줄이 오른쪽 칸 폭에 꼭 맞는 글씨 크기를 계산한다(오른쪽 여백 없음, 4번째 줄 없음). 자간은 모든 줄 동일.
   quote.style.removeProperty('height');quote.style.removeProperty('margin-top');
-  const month=glyphBox($('month-name')),clock=glyphBox($('today-clock'));
+  // 2026-12-13 버그 수정(아이폰): 계산 중 문구 높이를 잠깐 지우면 페이지가 짧아져, 아래로 스크롤한 상태에서는 브라우저가 스크롤 위치를 끌어올린다.
+  // 그러면 먼저 잰 월 글자와 나중에 잰 문구 줄의 화면 좌표 기준이 달라져 문구가 스크롤한 만큼 밀렸다. 모든 세로 위치를 페이지 좌표(+scrollY)로 잰다.
+  const month=pageGlyph($('month-name')),clock=pageGlyph($('today-clock'));
   if(!month||!clock)return;
   delete quote.dataset.split;
   quote.innerHTML=stackedQuoteMarkup(quote);
@@ -368,13 +370,13 @@ function fitStackedQuote(quote,limit){
   quote.style.fontSize=low+'px';
   // 사용자 결정(2026-12-12, 최종): 닉네임·첫째·둘째 줄의 글씨 크기와 자간(-0.04em)은 모두 같다. 줄마다 따로 키우거나 벌리지 않고, 가장 긴 줄이 칸 폭에 맞도록 공통 글씨 크기만 정한다.
   // 사용자 요청: 줄 간격을 넓혀 첫 줄 윗선=월 글자 윗선, 마지막 줄 아랫선=날짜·시간 줄 아랫선이 되게 위아래 여백을 채운다.
-  const first=glyphBox(lines[0]),last=glyphBox(lines[lines.length-1],true);
+  const first=pageGlyph(lines[0]),last=pageGlyph(lines[lines.length-1],true);
   if(first&&last){
     const extra=(clock.bottom-month.top)-(last.bottom-first.top);
     // 사용자 재검토: 글씨를 키우고(가로 자간 -0.04em) 남는 높이의 45%만 줄 간격으로 쓰고, 나머지는 위아래 같은 여백으로 둔다(세로 가운데).
     const spread=extra>0&&lines.length>1?extra*.45:0;
     if(spread)quote.style.height=quote.getBoundingClientRect().height+spread+'px';
-    const top=glyphBox(lines[0]);
+    const top=pageGlyph(lines[0]);
     quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(top.top-month.top)+(extra-spread)/2)+'px';
   }
 }
@@ -705,6 +707,7 @@ new ResizeObserver(entries=>{document.querySelector('.calendar-cover').style.set
 function markAgendaOverflow(){const list=$('month-agenda-list');list.classList.toggle('has-more',list.scrollTop+list.clientHeight<list.scrollHeight-2);}
 // Glyph box of an element's first (or last) text line, so the cover blocks line up by the ink, not by line boxes.
 const glyphCanvas=document.createElement('canvas').getContext('2d');
+function pageGlyph(el,last=false){const g=glyphBox(el,last);return g&&{...g,top:g.top+scrollY,bottom:g.bottom+scrollY};}
 function glyphBox(el,last=false){
   if(!el)return null;
   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.textContent.trim()&&!n.parentElement.closest('.quote-emoji')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP});
