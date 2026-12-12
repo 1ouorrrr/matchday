@@ -45,9 +45,11 @@ function statusLabel(m){
 // 사용자 결정(2026-12-13): '이달의 경기수'는 어떤 팀 배지를 골라도 바뀌지 않게, 등록한 모든 팀의 그 달 경기 합계(ALL 보기와 같은 중복 제거 기준)로 고정한다.
 function monthTotal(y,m){const p=`${y}-${String(m+1).padStart(2,'0')}`;const src=state.dataset==='ALL'?state.matches:(state.allMatches||state.matches);return src.filter(x=>x.date.startsWith(p)).length;}
 function loadAllMatches(){state.allMatches=null;if(state.datasets.filter(d=>d.defaultTeam).length<2)return;api('/api/all').then(d=>{state.allMatches=d.matches||null;if(state.dataset!=='ALL')renderCalendar();}).catch(()=>{});}
+// 사용자 결정(2026-12-13): 위쪽 표지(큰 월 글자·연도, 미니 달력, 이달의 경기 일정, 이달의 경기수)는 아래 큰 달력에서 달을 옮겨도 바뀌지 않고 항상 KST 오늘의 달을 보여 준다.
+function todayYM(){const t=todayKST();return {y:Number(t.slice(0,4)),m:Number(t.slice(5,7))-1};}
 function visibleMatches(){return state.matches.filter(m=>(!state.savedOnly||m.saved)&&(!state.query||`${m.team1} ${m.team2} ${teamName(m.team1)} ${teamName(m.team2)}`.toLowerCase().includes(state.query.toLowerCase())));}
 function renderMini(){
-  const next=new Date(Date.UTC(state.year,state.month,1));const y=next.getUTCFullYear(),m=next.getUTCMonth();
+  const {y,m}=todayYM(),next=new Date(Date.UTC(y,m,1));
   const offset=(next.getUTCDay()+6)%7,count=new Date(Date.UTC(y,m+1,0)).getUTCDate();
   let cells=weekdays.map(w=>`<span class="mini-week">${w}</span>`).join('');
   for(let i=0;i<offset;i++)cells+='<span></span>';
@@ -80,8 +82,8 @@ function renderCalendar(){
   const all=visibleMatches().sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.id.localeCompare(b.id)),first=new Date(Date.UTC(state.year,state.month,1));
   const offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(state.year,state.month+1,0)).getUTCDate(),total=Math.ceil((offset+days)/7)*7;
   const monthKey=`${state.year}-${String(state.month+1).padStart(2,'0')}`;
-  $('month-name').textContent=months[state.month];$('month-number').textContent=String(state.month+1).padStart(2,'0');
-  $('year').innerHTML=`${String(state.year).slice(0,2)}<br>${String(state.year).slice(2)}`;
+  {const {y,m}=todayYM();$('month-name').textContent=months[m];$('month-number').textContent=String(m+1).padStart(2,'0');
+  $('year').innerHTML=`${String(y).slice(0,2)}<br>${String(y).slice(2)}`;}
   $('month-korean').textContent=`${state.year}년 ${state.month+1}월`;
   $('calendar').setAttribute('aria-label',`${state.year}년 ${state.month+1}월 경기 달력`);
   let html=weekdays.map(w=>`<div class="weekday">${w}</div>`).join('');
@@ -664,10 +666,10 @@ readSnapshot().catch(()=>null).then(async snapshot=>{state.snapshot=snapshot;try
 
 
 function renderMonthAgenda(){
-  const prefix=dayKey(state.year,state.month,1).slice(0,7);
+  const now=todayYM(),prefix=dayKey(now.y,now.m,1).slice(0,7);
   const rows=visibleMatches().filter(m=>m.date.startsWith(prefix)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id));
   // 사용자 결정: 모바일(≤740px)은 미니 달력 대신 제목 줄 오른쪽 끝에 이달의 경기수를 작게 둔다(0경기면 표시하지 않음, CSS로 모바일에서만 보임).
-  $('month-agenda-title').innerHTML='이달의 경기 일정'+(monthTotal(state.year,state.month)?'<span class="agenda-count">이달의 경기수: <b><span class="agenda-count-num">'+monthTotal(state.year,state.month)+'</span>경기</b></span>':'');
+  $('month-agenda-title').innerHTML='이달의 경기 일정'+(monthTotal(now.y,now.m)?'<span class="agenda-count">이달의 경기수: <b><span class="agenda-count-num">'+monthTotal(now.y,now.m)+'</span>경기</b></span>':'');
   $('month-agenda-list').innerHTML=rows.length?rows.map(m=>'<button type="button" class="agenda-row" data-date="'+esc(m.date)+'"><span class="agenda-date">'+Number(m.date.slice(5,7))+'.'+m.date.slice(8)+'</span><span class="agenda-teams">'+esc(teamShort(m.team1))+' <span>vs</span> '+esc(teamShort(m.team2))+'</span><time>'+esc(m.time)+'</time></button>').join(''):'<p class="agenda-empty">이번 달 등록된 경기가 없습니다.</p>';
   const list=$('month-agenda-list');
   list.querySelectorAll('.agenda-row').forEach((button,i)=>{
