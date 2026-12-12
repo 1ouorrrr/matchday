@@ -91,8 +91,8 @@ async function chooseDataset(id){
   document.title=`MATCHDAY — ${meta.title}${meta.defaultTeam?' · '+(meta.defaultTeamLabel||teamShort(meta.defaultTeam)):''}`;
   const data=await api('/api/matches'+(meta.defaultTeam?'?team='+encodeURIComponent(meta.defaultTeam):''));if(state.dataset!==id)return;
   state.matches=data.matches;
-  // Historical 2026 data starts at its first match; do not invent a live upcoming fixture.
-  const initial=state.matches.find(m=>m.status==='scheduled'&&m.date>=todayKST())?.date||state.matches[0]?.date||todayKST();
+  // Open on the next upcoming fixture; when the season is over, stay on today's month (KST).
+  const initial=state.matches.find(m=>m.status==='scheduled'&&m.date>=todayKST())?.date||todayKST();
   state.selected=initial;state.year=Number(initial.slice(0,4));state.month=Number(initial.slice(5,7))-1;renderCalendar();
 }
 async function toggleSave(id,button){
