@@ -66,7 +66,7 @@ export function createSupabaseApp(options={}){
         if(++b.count>10)throw fail(429,'대회 검색을 너무 자주 했습니다. 10분 뒤에 다시 시도해 주세요.');
         return send(200,{providers:await collectors.search(url.searchParams.get('q'))});
       }
-      if(url.pathname==='/api/providers/teams'&&req.method==='GET'&&!account&&/^as[:-]/.test(url.searchParams.get('provider')||''))throw fail(401,'로그인 후 팀 목록을 불러와 주세요.');
+      if(url.pathname==='/api/providers/teams'&&req.method==='GET'&&!account&&/^(as|ts)[:-]/.test(url.searchParams.get('provider')||''))throw fail(401,'로그인 후 팀 목록을 불러와 주세요.');
       if(url.pathname==='/api/providers/teams'&&req.method==='GET'){
         const year=Number(url.searchParams.get('year'));if(!Number.isInteger(year)||year<2020||year>2035)throw fail(400,'연도는 2020~2035 사이로 선택해 주세요.');
         return send(200,{teams:await collectors.teams(url.searchParams.get('provider'),year)});

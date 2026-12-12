@@ -44,13 +44,22 @@ const kstDate=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 const apiSportsKinds={football:{host:'v3.football',ko:'축구',format:'90분',homeFirst:true},baseball:{host:'v1.baseball',ko:'야구',format:'9이닝'},basketball:{host:'v1.basketball',ko:'농구',format:'4쿼터',homeFirst:true},hockey:{host:'v1.hockey',ko:'아이스하키',format:'3피리어드',homeFirst:true},volleyball:{host:'v1.volleyball',ko:'배구',format:'세트제',homeFirst:true},handball:{host:'v1.handball',ko:'핸드볼',format:'60분',homeFirst:true},rugby:{host:'v1.rugby',ko:'럭비',format:'80분',homeFirst:true}};
 // 한국어로 부르는 대회 이름 → API-Sports 검색어(영문).
 const searchAliases={'K리그':'K League','케이리그':'K League','K리그1':'K League 1','KBL':'KBL','한국프로농구':'KBL','V리그':'V-League','브이리그':'V-League','한국프로배구':'V-League','일본프로야구':'NPB','NPB':'NPB','J리그':'J1 League','제이리그':'J1 League','NBA':'NBA','미국프로농구':'NBA','NHL':'NHL','챔피언스리그':'Champions League','챔스':'Champions League','리그앙':'Ligue 1','에레디비시':'Eredivisie','MLS':'Major League Soccer','CPBL':'CPBL','대만프로야구':'CPBL','중국슈퍼리그':'Super League','유로파리그':'Europa League','KBO':'KBO','한국프로야구':'KBO','크보':'KBO'};
+// 2026-12-12 사용자 결정: 무료 요금제로 최신 시즌이 막힌 대회는 TheSportsDB 무료 키로 '오늘부터 2주' 일정만 받는다(과금 없음 우선, 속도는 느려도 됨).
+// 무료 키는 날짜별 최대 3경기만 주므로 받은 범위를 화면에 그대로 표시한다. provider ID 형식: ts:<리그 번호>
+const TSDB_DAYS=14,TSDB_PER_DAY=3;
+const tsdbScope=`무료 범위: 오늘부터 ${TSDB_DAYS}일 동안의 경기만 받아옵니다. 하루에 경기가 ${TSDB_PER_DAY}개를 넘는 날은 일부 경기가 빠질 수 있습니다.`;
+const tsdbSports={football:'Soccer',baseball:'Baseball',basketball:'Basketball',hockey:'Ice Hockey',volleyball:'Volleyball',handball:'Handball',rugby:'Rugby'};
+const tsdbKo={Soccer:'축구',Baseball:'야구',Basketball:'농구','Ice Hockey':'아이스하키',Volleyball:'배구',Handball:'핸드볼',Rugby:'럭비'};
+const tsdbKind={Soccer:'football',Baseball:'baseball',Basketball:'basketball','Ice Hockey':'hockey',Volleyball:'volleyball',Handball:'handball',Rugby:'rugby'};
 function provider(id){
+  const t=/^ts:(\d{1,8})$/.exec(String(id));
+  if(t)return {id,label:`리그 ${t[1]}`,league:t[1],sport:'football',tsdb:true,dynamic:true};
   const m=/^as:([a-z]+):(\d{1,8})$/.exec(String(id));
   if(m&&apiSportsKinds[m[1]])return {id,label:`${apiSportsKinds[m[1]].ko} · 리그 ${m[2]}`,league:m[2],sport:m[1],api:m[1],needsKey:'API_SPORTS_KEY',dynamic:true};
   const p=registry.find(p=>p.id===id);if(!p)throw fail(400,'지원하지 않는 대회입니다. 목록에서 선택해 주세요.');return {...p};
 }
 export function providerList(){return registry.filter(p=>!p.hidden).map(p=>({...p,competition:p.label.split(' · ')[1],ready:p.needsKey?true:p.verified||p.sport!=='esports'||!!process.env.PANDASCORE_TOKEN,note:p.needsKey?(process.env[p.needsKey]?'API-Sports 공개 일정 · 정규 시즌·포스트시즌 포함':'일정 제공처 연결 대기 중'):p.id==='lp-lck'?'Leaguepedia 공개 일정 · LCK컵·정규 라운드·플레이오프 포함':p.verified?'2026 공식 참가팀 19개 · 팀별 경기 시각까지 확인 후 추가':p.sport==='esports'?'LoL · '+p.label.split(' · ')[1]+(process.env.PANDASCORE_TOKEN?' / 대회별 참가 팀을 조회합니다.':' / 자동 수집을 위한 서버 API 연결 설정이 필요합니다.'):p.sport==='baseball'?'MLB Stats API · 시범 경기, 정규 시즌 및 포스트시즌 포함':'ESPN 공개 데이터 · 제공처 변경 시 연결이 중단될 수 있음'}));}
-export function createCollectors(fetchImpl=fetch,{shared=null}={}){
+export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=2100}={}){
   const cache=new Map(),riot=createRiotCollector(fetchImpl),apiSportsUsage=new Map();
   async function get(url,panda=false,extra=null){
     if(panda&&!process.env.PANDASCORE_TOKEN)throw fail(503,'LoL 자동 수집을 사용하려면 서버의 PANDASCORE_TOKEN 설정이 필요합니다. 현재 수록된 T1 달력은 계속 이용할 수 있습니다.');
@@ -109,6 +118,30 @@ export function createCollectors(fetchImpl=fetch,{shared=null}={}){
     if(shared&&d.response.length)await shared.put(sharedKey,d.response);
     return d.response;
   }
+  // TheSportsDB 무료 키: 경로는 아래 목록에서만 고르고, 요청은 2.1초 간격으로 천천히 보낸다(429 차단 방지).
+  let tsdbLast=0;
+  async function tsdb(path,params){
+    if(!['lookupleague.php','search_all_leagues.php','search_all_teams.php','eventsday.php'].includes(path))throw fail(400,'지원하지 않는 요청입니다.');
+    const query=new URLSearchParams(params),rawKey=('tsdb/'+path+'?'+query).toLowerCase().replace(/\+/g,'%20');
+    // 긴 이름·특수문자는 공용 캐시 키 규칙(영소문자·숫자 200자)에 맞게 해시로 바꾼다.
+    const sharedKey=/^[a-z0-9:/?=&._%-]{1,200}$/.test(rawKey)?rawKey:'tsdb/'+path+'?h='+createHash('sha1').update(rawKey).digest('hex'),maxAge=(path==='eventsday.php'?3:168)*3600000;
+    const stored=shared&&await shared.get(sharedKey,maxAge);
+    if(Array.isArray(stored))return stored;
+    const url=`https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(process.env.THESPORTSDB_KEY||'123')}/${path}?${query}`;
+    if(!cache.has(url)||cache.get(url).until<Date.now()){const waitMs=tsdbLast+tsdbGapMs-Date.now();if(waitMs>20000)throw fail(503,'무료 일정 조회 요청이 몰려 있습니다. 잠시 후 다시 시도해 주세요.');tsdbLast=Math.max(Date.now(),tsdbLast+tsdbGapMs);if(waitMs>0)await new Promise(r=>setTimeout(r,waitMs));}
+    const d=await get(url,false,{});
+    const rows=d?.events??d?.teams??d?.leagues??d?.countries??d?.countrys??[];
+    if(!Array.isArray(rows))throw fail(502,'TheSportsDB 응답 형식이 변경됐습니다.');
+    // 날짜별 경기는 '없음'도 저장하지만, 대회·팀 목록이 비어 있으면(일시 제한 등) 7일 동안 굳지 않게 저장하지 않는다.
+    if(shared&&(rows.length||path==='eventsday.php'))await shared.put(sharedKey,rows);
+    return rows;
+  }
+  async function tsdbLeague(p){
+    const [l]=await tsdb('lookupleague.php',{id:p.league});
+    if(!l?.strLeague||String(l.idLeague)!==p.league)throw fail(422,'TheSportsDB에서 이 대회를 찾지 못했습니다.');
+    const sport=tsdbKind[l.strSport]?l.strSport:'Soccer';
+    return {...p,name:String(l.strLeague).slice(0,60),sportName:sport,sport:tsdbKind[sport],label:`${tsdbKo[sport]} · ${String(l.strLeague).slice(0,60)}`};
+  }
   async function lckRows(year){
     if(!Number.isInteger(year)||year<2020||year>2035)throw fail(400,'연도는 2020~2035 사이로 선택해 주세요.');
     const rows=[];
@@ -131,6 +164,13 @@ export function createCollectors(fetchImpl=fetch,{shared=null}={}){
       return [...map.values()].sort((a,b)=>(order.indexOf(a.id)+1||99)-(order.indexOf(b.id)+1||99));
     }
     const p=provider(id);
+    if(p.tsdb){
+      const l=await tsdbLeague(p);
+      const rows=await tsdb('search_all_teams.php',{l:l.name});
+      const list=rows.filter(t=>/^\d{1,12}$/.test(String(t.idTeam))&&t.strTeam&&String(t.idLeague)===p.league&&!allStarTeam.test(t.strTeam)).map(t=>({id:String(t.idTeam),name:kboName(t.strTeam),code:kboName(t.strTeam)}));
+      if(!list.length)throw fail(422,`${l.name} 참가 팀을 찾지 못했습니다.`);
+      return list.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    }
     if(p.needsKey){
       if(!Number.isInteger(year)||year<2020||year>2035)throw fail(400,'연도는 2020~2035 사이로 선택해 주세요.');
       const rows=await apiSports(p,'teams',{league:p.league,season:String(year)});
@@ -174,10 +214,25 @@ export function createCollectors(fetchImpl=fetch,{shared=null}={}){
       }catch(e){lastError=e;}
     }));
     if(!found.length&&lastError)throw lastError;
+    found.sort((a,b)=>b.score-a.score);
+    // 올해 일정은 무료 요금제로 막히므로, 같은 나라·종목의 TheSportsDB 대회를 찾아 '오늘부터 2주' 무료 범위로 함께 보여 준다.
+    const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,''),pairs=new Map();
+    for(const f of found.slice(0,3)){const c=f.country.replace(/-/g,' ').trim(),sp=tsdbSports[f.sport];if(c&&sp&&!/^world$/i.test(c))pairs.set(c+'|'+sp,{country:c,sport:sp,names:[...(pairs.get(c+'|'+sp)?.names||[]),f.competition]});}
+    for(const {country,sport,names} of pairs.values()){
+      try{
+        for(const l of await tsdb('search_all_leagues.php',{c:country,s:sport})){
+          if(!/^\d{1,8}$/.test(String(l.idLeague))||!l.strLeague)continue;
+          const own=[l.strLeague,...String(l.strLeagueAlternate||'').split(',')].map(norm).filter(x=>x.length>=3);
+          const hit=names.map(norm).find(n=>n.length>=3&&own.some(o=>o.includes(n)||n.includes(o)))||own.some(o=>o.includes(norm(term)));
+          if(!hit||found.some(x=>x.id==='ts:'+l.idLeague))continue;
+          found.push({id:'ts:'+l.idLeague,label:`${tsdbKo[sport]} · ${String(l.strLeague).slice(0,60)}`,competition:String(l.strLeague).slice(0,60),sport:tsdbKind[sport],country,ready:true,note:tsdbScope,scope:'twoWeeks',score:10+(norm(l.strLeague).includes(norm(term))?1:0)});
+        }
+      }catch{}
+    }
     return found.sort((a,b)=>b.score-a.score).slice(0,5).map(({score,...p})=>p);
   }
   async function teams(id,year){
-    provider(id);if(id==='riot-worlds')return riot.teams(year);
+    if(provider(id).tsdb)return liveTeams(id,year);if(id==='riot-worlds')return riot.teams(year);
     try{return await liveTeams(id,year);}catch(error){
       try{
         const saved=JSON.parse(await readFile(new URL('../data/team-catalogs/'+id+'-'+year+'.json',import.meta.url),'utf8'));
@@ -209,6 +264,40 @@ export function createCollectors(fetchImpl=fetch,{shared=null}={}){
       coverage:`${selected.ko} · ${year} LCK 전체(LCK컵·정규 라운드·플레이오프 등) ${matches.length}경기${skipped?' · 시간/대진 미확정 '+skipped+'경기 제외':''}`,verifiedAt:kstDate(),sourceName:'Leaguepedia (lol.fandom.com)',sourceUrl:`https://lol.fandom.com/wiki/LCK/${year}_Season`,
       timeNote:'추가 및 새로고침 시 자동 수집합니다. Leaguepedia의 UTC 시각을 한국 시간으로 표시하며 시간 미확정 경기는 제외합니다.',collectedAt:new Date().toISOString(),syncSource:{providerId:'lp-lck',teamId,year,color},teams:[...map.values()],matches};
   }
+  // 오늘(KST)부터 14일을 하루씩 천천히 조회해 선택한 팀 경기만 모은다. 받은 범위와 빠졌을 수 있는 날을 그대로 적는다.
+  async function collectTsdb(base,{teamId,color}){
+    if(typeof teamId!=='string'||!/^\d{1,12}$/.test(teamId)||typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))throw fail(400,'팀·색상을 확인해 주세요.');
+    const p=await tsdbLeague(base),list=await liveTeams(base.id),selected=list.find(t=>t.id===teamId);
+    if(!selected)throw fail(400,'해당 대회에서 팀을 찾지 못했습니다.');
+    const homeFirst=p.sport!=='baseball',start=kstDate(),days=[...Array(TSDB_DAYS)].map((_,i)=>new Date(Date.parse(start+'T00:00:00Z')+i*86400000).toISOString().slice(0,10));
+    const map=new Map(),matches=[],seen=new Set();let fullDays=0,skipped=0;
+    for(const d of days){
+      const events=await tsdb('eventsday.php',{d,l:p.league});
+      if(events.length>=TSDB_PER_DAY)fullDays++;
+      for(const e of events){
+        const home=String(e.idHomeTeam||''),away=String(e.idAwayTeam||''),id=String(e.idEvent||'');
+        if(![home,away].includes(teamId)||!/^\d{1,12}$/.test(id)||seen.has(id))continue;seen.add(id);
+        const ts=String(e.strTimestamp||'');
+        const time=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(ts)?Date.parse(ts.slice(0,19)+'Z'):NaN;
+        if(!/^\d{1,12}$/.test(home)||!/^\d{1,12}$/.test(away)||home===away||!Number.isFinite(time)){skipped++;continue;}
+        const names={[home]:kboName(e.strHomeTeam||home),[away]:kboName(e.strAwayTeam||away)},pair=homeFirst?[home,away]:[away,home];
+        for(const t of pair)map.set(t,{id:t,name:names[t],shortName:names[t].split(' ')[0].slice(0,20),color:'#17365d'});
+        const st=String(e.strStatus||''),sc={[home]:Number.parseInt(e.intHomeScore,10),[away]:Number.parseInt(e.intAwayScore,10)};
+        const status=/cancel|CANC|ABD/i.test(st)?'cancelled':/postpon|PST|susp/i.test(st)?'postponed':/^(FT|AOT|AET|PEN|Match Finished)$/i.test(st)?'completed':'scheduled';
+        const scores=pair.map(t=>sc[t]);
+        if(status==='completed'&&scores.some(s=>!Number.isInteger(s)||s<0||s>999)){skipped++;continue;}
+        matches.push({id:'ts-'+id,startsAt:new Date(time).toISOString(),team1:pair[0],team2:pair[1],status,score1:status==='completed'?scores[0]:null,score2:status==='completed'?scores[1]:null,stage:String(e.strSeason?p.name+' '+e.strSeason:p.name).slice(0,80),format:apiSportsKinds[p.sport]?.format||'정규 경기'});
+      }
+    }
+    if(!matches.length)throw fail(422,`${selected.name}의 오늘부터 ${TSDB_DAYS}일 동안 등록된 경기가 없습니다(무료 범위: 날짜별 최대 ${TSDB_PER_DAY}경기). 시즌이 끝났거나 아직 발표되지 않았을 수 있습니다.`);
+    matches.sort((x,y)=>Date.parse(x.startsAt)-Date.parse(y.startsAt));
+    const year=Number(start.slice(0,4)),end=days.at(-1),md=v=>Number(v.slice(5,7))+'/'+Number(v.slice(8,10));
+    return {version:1,id:`auto-ts-${p.league}-${teamId}-${year}`,title:p.name,subtitle:selected.name,sport:p.sport,season:String(year),isDemo:false,defaultTeam:teamId,defaultTeamLabel:selected.code,displayColor:color,
+      coverage:`${selected.name} · ${md(start)}~${md(end)} 2주 동안 ${matches.length}경기(무료 범위)${fullDays?` · 경기가 ${TSDB_PER_DAY}개를 넘을 수 있는 ${fullDays}일은 일부 경기가 빠졌을 수 있음`:''}${skipped?' · 시간/대진 미확정 '+skipped+'경기 제외':''}`,
+      verifiedAt:start,sourceName:'TheSportsDB 무료 공개 데이터',sourceUrl:'https://www.thesportsdb.com/',
+      timeNote:`무료 범위라 오늘부터 ${TSDB_DAYS}일 동안의 경기만 받아오며, 하루 ${TSDB_PER_DAY}경기를 넘는 날은 일부가 빠질 수 있습니다. 새로고침하면 그날 기준 2주로 다시 받습니다. 표시 시각은 한국 시간입니다.`,
+      collectedAt:new Date().toISOString(),syncSource:{providerId:base.id,teamId,year,color},teams:[...map.values()],matches};
+  }
   async function collect({providerId,teamId,year,color}){
     if(providerId==='riot-worlds')return riot.collect({teamId,year,color});
     if(providerId==='lp-lck')return collectLck({teamId,year,color});
@@ -219,6 +308,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null}={}){
       if(teamId!=='ALL'&&teamId!==d.defaultTeam)throw fail(503,'현재 저장된 일정은 T1 경기뿐입니다. 다른 팀의 전체 일정은 API 연결 후 추가할 수 있습니다.');
       const result={...d,id:'local-lck-2026-'+teamId,defaultTeamLabel:teamId,displayColor:color,subtitle:'저장된 T1 일정 · 자동 수집 아님'};if(teamId==='ALL'){delete result.defaultTeam;result.coverage='ALL · 현재 저장된 T1 관련 26경기만 표시 · LCK 전체 일정 아님';}return result;
     }
+    if(p.tsdb)return collectTsdb(p,{teamId,color});
     if(!Number.isInteger(year)||year<2020||year>2035||typeof teamId!=='string'||!(teamId==='ALL'||/^\d{1,12}$/.test(teamId))||!/^#[0-9a-f]{6}$/i.test(color))throw fail(400,'연도·팀·색상을 확인해 주세요.');
     const available=await teams(providerId,year),selected=teamId==='ALL'?{id:'ALL',name:'전체 팀',code:'ALL'}:available.find(x=>x.id===teamId);
     if(!selected)throw fail(400,'해당 대회에서 팀을 찾지 못했습니다.');

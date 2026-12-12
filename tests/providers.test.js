@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCollectors} from '../server/providers.js';
 import {providerList} from '../server/providers.js';
+import {validateSchedule as checkSchedule} from '../server/schedule.js';
 test('LCK without token allows stored team selection and T1 import without claiming live collection',async()=>{
   const previous=process.env.PANDASCORE_TOKEN;delete process.env.PANDASCORE_TOKEN;
   try{
@@ -138,7 +139,7 @@ test('API-Sports: KBO and searched leagues need the server key, use fixed hosts 
     await assert.rejects(c.search('../../x'),/영문 대회 이름/);
     await assert.rejects(c.teams('as:evil:5',2026),/지원하지 않는/);
     await assert.rejects(c.teams('as:baseball:abc',2026),/지원하지 않는/);
-    assert.ok(calls.every(x=>x.key==='test-key'&&/^https:\/\/v[13]\.[a-z]+\.api-sports\.io\//.test(x.url)));
+    assert.ok(calls.every(x=>x.key==='test-key'&&/^https:\/\/v[13]\.[a-z]+\.api-sports\.io\//.test(x.url)||!x.key&&/^https:\/\/www\.thesportsdb\.com\/api\/v1\/json\/123\//.test(x.url)));
     process.env.API_SPORTS_KEY='plan-key';
     const limited=createCollectors(async()=>Response.json({errors:{plan:'Free plans do not have access to this season, try from 2022 to 2024.'},response:[]}));
     await assert.rejects(limited.teams('as-kbo',2026),/요금제/);
@@ -166,4 +167,29 @@ test('API-Sports team list drops all-star teams and maps KT Wiz Suwon',async()=>
     const c=createCollectors(async()=>Response.json({errors:[],response:[{id:1,name:'KT Wiz Suwon'},{id:2,name:'Dream'},{id:3,name:'Nanum'},{id:4,name:'LG Twins'}]}));
     assert.deepEqual((await c.teams('as-kbo',2024)).map(t=>t.name),['KT 위즈','LG 트윈스']);
   }finally{if(previous===undefined)delete process.env.API_SPORTS_KEY;else process.env.API_SPORTS_KEY=previous;}
+});
+
+test('TheSportsDB free provider: two weeks from today, team filter, stated scope, fixed host, no API key sent',async()=>{
+  const calls=[],today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+  const day=(d,i)=>new Date(Date.parse(today+'T00:00:00Z')+i*86400000).toISOString().slice(0,10);
+  const fetchImpl=async(url,opts)=>{calls.push({url:String(url),key:opts?.headers?.['x-apisports-key']});const u=new URL(url),path=u.pathname.split('/').pop();
+    if(path==='lookupleague.php')return Response.json({leagues:[{idLeague:'5124',strLeague:'Korean Basketball League',strSport:'Basketball'}]});
+    if(path==='search_all_teams.php')return Response.json({teams:[{idTeam:'144530',strTeam:'Changwon LG Sakers',idLeague:'5124'},{idTeam:'144536',strTeam:'Ulsan Hyundai Mobis Phoebus',idLeague:'5124'},{idTeam:'1',strTeam:'Other',idLeague:'999'}]});
+    if(path==='eventsday.php'){const d=u.searchParams.get('d');
+      if(d===day(0,0))return Response.json({events:[{idEvent:'11',idHomeTeam:'144530',idAwayTeam:'144536',strHomeTeam:'Changwon LG Sakers',strAwayTeam:'Ulsan Hyundai Mobis Phoebus',strTimestamp:d+'T10:00:00',strStatus:'FT',intHomeScore:'80',intAwayScore:'75'},{idEvent:'12',idHomeTeam:'5',idAwayTeam:'6'},{idEvent:'13',idHomeTeam:'7',idAwayTeam:'8'}]});
+      if(d===day(0,3))return Response.json({events:[{idEvent:'14',idHomeTeam:'144536',idAwayTeam:'144530',strTimestamp:d+'T05:00:00',strStatus:'NS'}]});
+      if(d===day(0,20))throw new Error('outside two weeks');
+      return Response.json({events:null});}
+    throw new Error('unexpected '+url);};
+  const c=createCollectors(fetchImpl,{tsdbGapMs:0});
+  assert.deepEqual((await c.teams('ts:5124',2026)).map(t=>t.id).sort(),['144530','144536']);
+  const d=await c.collect({providerId:'ts:5124',teamId:'144530',year:2026,color:'#ff5a36'});
+  assert.equal(d.matches.length,2);assert.equal(d.matches[0].id,'ts-11');assert.equal(d.matches[0].status,'completed');assert.equal(d.matches[0].score1,80);
+  assert.equal(d.matches[0].startsAt,new Date(day(0,0)+'T10:00:00Z').toISOString());
+  assert.match(d.coverage,/2주 동안 2경기\(무료 범위\)/);assert.match(d.coverage,/1일은 일부 경기가 빠졌을 수 있음/);assert.match(d.timeNote,/14일/);
+  assert.equal(calls.filter(x=>x.url.includes('eventsday.php')).length,14);
+  assert.ok(calls.every(x=>!x.key&&/^https:\/\/www\.thesportsdb\.com\/api\/v1\/json\/123\//.test(x.url)));
+  checkSchedule(d);
+  await assert.rejects(c.collect({providerId:'ts:5124',teamId:'abc',year:2026,color:'#ff5a36'}),/팀·색상/);
+  await assert.rejects(c.teams('ts:12a',2026),/지원하지 않는 대회/);
 });

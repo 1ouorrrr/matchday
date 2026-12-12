@@ -540,7 +540,7 @@ function askCompetition(p,typed){
   resetCompetitionChoice('');
   pendingCompetition={provider:p,typed};$('auto-competition').value=p.competition;
   $('auto-team').innerHTML='<option value="">찾은 대회가 맞는지 확인해 주세요.</option>';
-  $('competition-confirm-text').textContent=`'${typed}'(으)로 찾은 대회는 ${p.label.replace(' · ',' ')}${p.country?' ('+p.country+')':''}입니다. 이 대회가 맞습니까?`;
+  $('competition-confirm-text').textContent=`'${typed}'(으)로 찾은 대회는 ${p.label.replace(' · ',' ')}${p.country?' ('+p.country+')':''}입니다.${p.scope==='twoWeeks'?' 무료로 받아오는 범위라 오늘부터 2주 동안의 경기만 가져옵니다.':''} 이 대회가 맞습니까?`;
   $('competition-confirm').hidden=false;$('competition-yes').focus();
 }
 // 사용자 결정(2026-12-12): 목록·비슷한 이름에서 못 찾으면 서버가 API-Sports 무료 키로 여러 종목 대회를 검색한다.
@@ -573,7 +573,7 @@ async function loadAutoTeams(){
   // 사용자 결정: 대회가 정해지면 '팀을 받아오는 중' 로딩을 띄우고, 받아오면 완료를 알린 뒤 팀을 고르게 한다.
   $('provider-note').classList.add('is-loading');$('provider-note').textContent=`${year} ${p.competition} 참가 팀을 받아오는 중입니다…`;
   if(!p.ready&&!(p.id==='panda-lck'&&year===2026)){$('auto-team').innerHTML='<option value="">참가 팀 조회를 위한 API 연결이 필요합니다.</option>';return;}
-  try{const {teams}=await api('/api/providers/teams?'+new URLSearchParams({provider:p.id,year:String(year)}));if(version!==teamLoadVersion)return;if(!teams.length)throw new Error('선택한 연도에 팀 데이터가 없습니다.');$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';autoTeams=teams;$('auto-team').innerHTML=autoTeams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.id==='ALL'||t.name===t.code?'':' ('+esc(t.code)+')'}</option>`).join('');$('auto-team').value=(teams.find(t=>t.collectable!==false)||teams[0]).id;$('auto-team').disabled=false;updateTeamAvailability();if(teams.some(t=>t.cached))$('provider-note').textContent='제공처 연결이 지연되어 저장된 팀 목록을 표시합니다. 일정 추가 시 최신 경기 데이터를 다시 조회합니다.';}
+  try{const {teams}=await api('/api/providers/teams?'+new URLSearchParams({provider:p.id,year:String(year)}));if(version!==teamLoadVersion)return;if(!teams.length)throw new Error('선택한 연도에 팀 데이터가 없습니다.');$('provider-note').classList.remove('is-loading');$('provider-note').textContent=p.scope==='twoWeeks'?p.note:'';autoTeams=teams;$('auto-team').innerHTML=autoTeams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.id==='ALL'||t.name===t.code?'':' ('+esc(t.code)+')'}</option>`).join('');$('auto-team').value=(teams.find(t=>t.collectable!==false)||teams[0]).id;$('auto-team').disabled=false;updateTeamAvailability();if(teams.some(t=>t.cached))$('provider-note').textContent='제공처 연결이 지연되어 저장된 팀 목록을 표시합니다. 일정 추가 시 최신 경기 데이터를 다시 조회합니다.';}
   catch(e){if(version!==teamLoadVersion)return;$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';$('auto-team').innerHTML='<option value="">팀 목록을 가져오지 못했습니다.</option>';$('import-error').textContent=e.message;}
 }
 const palette=[['코랄','#fa583b'],['머스터드','#efb232'],['올리브','#82a844'],['민트','#2b9d85'],['스카이','#59b9ce'],['블루','#4075bc'],['퍼플','#8b68bd'],['로즈','#c96e9b'],['브라운','#b57b52'],['슬레이트','#607d8b']];
@@ -659,7 +659,7 @@ $('team-badges').onclick=async e=>{
  const button=e.target.closest('[data-dataset]');if(button){chooseDataset(button.dataset.dataset).catch(err=>error(err.message));}
 };
 $('add-form').onsubmit=async e=>{
-  e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}if(!$('auto-provider').value||$('auto-team').disabled||$('collect-submit').disabled)return;const local=autoTeams.find(t=>t.id===$('auto-team').value)?.local;$('import-error').textContent='';$('collect-status').textContent=local?'저장된 일정을 추가하고 있습니다…':`${autoTeams.find(t=>t.id===$('auto-team').value)?.name||'선택한 팀'} 일정을 받아오는 중입니다…`;$('collect-submit').disabled=true;
+  e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}if(!$('auto-provider').value||$('auto-team').disabled||$('collect-submit').disabled)return;const local=autoTeams.find(t=>t.id===$('auto-team').value)?.local;$('import-error').textContent='';$('collect-status').textContent=local?'저장된 일정을 추가하고 있습니다…':`${autoTeams.find(t=>t.id===$('auto-team').value)?.name||'선택한 팀'} 일정을 받아오는 중입니다…${providerChoices.find(p=>p.id===$('auto-provider').value)?.scope==='twoWeeks'?' 무료 범위라 하루씩 천천히 받아서 30초~1분쯤 걸립니다.':''}`;$('collect-submit').disabled=true;
   try{const result=await collectAndSelect({providerId:$('auto-provider').value,teamId:$('auto-team').value,year:Number($('auto-year').value),color:$('new-color').value});$('add-dialog').close();toast(result.reused?'이미 등록된 T1 달력으로 이동했습니다.':local?`저장된 ${result.count}경기를 추가했습니다. 새 일정 자동 수집은 아닙니다.`:`${result.count}경기를 자동 수집해 추가했습니다.`);}
   catch(err){$('import-error').textContent=err.message;}finally{$('collect-status').textContent='';updateTeamAvailability();}
 };
