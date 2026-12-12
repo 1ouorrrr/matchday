@@ -462,3 +462,10 @@
 .competition-search input{flex:1 1 auto;min-width:0}
 .competition-search button{flex:0 0 auto;white-space:nowrap;padding-inline:14px}
 .competition-found:empty{display:none}
+.competition-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 4px;padding:10px 12px;border:1px solid #17365d55;border-radius:10px;background:#fff9;font-size:13px}
+.competition-confirm[hidden]{display:none}
+.competition-confirm span{flex:1 1 100%}
+.competition-confirm button{padding:6px 14px;font-size:12px}
+.team-field{position:relative}
+.team-lock{position:absolute;inset:0;width:100%;border:0;background:transparent;cursor:not-allowed;padding:0}
+.team-lock[hidden]{display:none}
