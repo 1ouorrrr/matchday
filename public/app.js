@@ -337,14 +337,7 @@ function fitStackedQuote(quote,limit){
   let low=6,high=60;
   while(high-low>.1){const size=(low+high)/2;quote.style.fontSize=size+'px';if(widest()<=limit)low=size;else high=size;}
   quote.style.fontSize=low+'px';
-  // 사용자 결정(2026-12-12): 자간은 닉네임·첫째·둘째 줄 모두 -0.04em으로 통일하고, 첫째·둘째 문장 줄은 자간 대신 그 줄의 글씨를 키워 칸 폭을 꽉 채운다.
-  for(const line of lines){
-    if(line.classList.contains('quote-nick-line'))continue;
-    for(let pass=0;pass<3;pass++){
-      const width=line.getBoundingClientRect().width;if(!width||Math.abs(limit-width)<.3)break;
-      line.style.fontSize=parseFloat(getComputedStyle(line).fontSize)*limit/width+'px';
-    }
-  }
+  // 사용자 결정(2026-12-12, 최종): 닉네임·첫째·둘째 줄의 글씨 크기와 자간(-0.04em)은 모두 같다. 줄마다 따로 키우거나 벌리지 않고, 가장 긴 줄이 칸 폭에 맞도록 공통 글씨 크기만 정한다.
   // 사용자 요청: 줄 간격을 넓혀 첫 줄 윗선=월 글자 윗선, 마지막 줄 아랫선=날짜·시간 줄 아랫선이 되게 위아래 여백을 채운다.
   const first=glyphBox(lines[0]),last=glyphBox(lines[lines.length-1],true);
   if(first&&last){
