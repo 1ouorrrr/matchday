@@ -4,8 +4,15 @@ window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();
 const $=id=>document.getElementById(id);
 // First-load screen: one of these messages at random until the calendar is ready.
 const loaderMessages=['조금만 기다려 주세요.','열심히 경기들을 가져오고 있어요.','응원할 팀의 일정을 펼치는 중이에요.','달력에 경기를 하나씩 옮겨 적고 있어요.','오늘의 경기를 확인하고 있어요.','곧 경기장이 열려요. 잠시만요!','열심히 응원할 준비되셨나요?'];
-$('page-loader-text').textContent=loaderMessages[Math.floor(Math.random()*loaderMessages.length)];
-function hidePageLoader(){const loader=$('page-loader');if(!loader||loader.classList.contains('is-done'))return;loader.classList.add('is-done');loader.addEventListener('transitionend',()=>loader.remove(),{once:true});setTimeout(()=>loader.remove(),600);}
+let loaderIndex=Math.floor(Math.random()*loaderMessages.length);
+$('page-loader-text').textContent=loaderMessages[loaderIndex];
+// Every 2 seconds, fade to a different random message while the first load is still running.
+const loaderTimer=setInterval(()=>{
+  const text=$('page-loader-text');if(!text)return clearInterval(loaderTimer);
+  text.classList.add('is-swapping');
+  setTimeout(()=>{loaderIndex=(loaderIndex+1+Math.floor(Math.random()*(loaderMessages.length-1)))%loaderMessages.length;text.textContent=loaderMessages[loaderIndex];text.classList.remove('is-swapping');},250);
+},2000);
+function hidePageLoader(){const loader=$('page-loader');if(!loader||loader.classList.contains('is-done'))return;clearInterval(loaderTimer);loader.classList.add('is-done');loader.addEventListener('transitionend',()=>loader.remove(),{once:true});setTimeout(()=>loader.remove(),600);}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const weekdays=['Mo','Tu','We','Th','Fr','Sa','Su'];
@@ -67,7 +74,7 @@ function renderCalendar(){
     if(multi){html+=`<div class="day has-match multi-match ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}"><button class="day-date-button" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span></button>${event}</div>`;}
     else{html+=`<button class="day ${outside?'outside':''} ${matches.length?'has-match':''} ${multi?'multi-match':''} ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span>${event}</button>`;}
   }
-  $('calendar').innerHTML=html;applyMatchColors();$('calendar').setAttribute('aria-busy','false');
+  $('calendar').innerHTML=html;applyMatchColors();$('calendar').setAttribute('aria-busy','false');hidePageLoader();
   renderMini();renderToday();renderMonthAgenda();
 }
 function setMonth(delta){const d=new Date(Date.UTC(state.year,state.month+delta,1));if(d.getUTCFullYear()<1900||d.getUTCFullYear()>2200)return;state.year=d.getUTCFullYear();state.month=d.getUTCMonth();const key=dayKey(state.year,state.month,1).slice(0,7);state.selected=visibleMatches().find(m=>m.date.startsWith(key))?.date||key+'-01';renderCalendar();}
