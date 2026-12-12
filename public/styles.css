@@ -531,9 +531,6 @@
 /* 2026-12-12 사용자 요청: 팀 배지는 누른(선택한) 것만 그 팀의 표시 색으로 채운다(PC·모바일 공통). 선택 안 된 배지와 ALL은 기존 테두리·남색 그대로. */
 .team-badge-item[data-badge] .team-badge-button[aria-pressed=true],.team-badge-item[data-badge]:has(.team-badge-button[aria-pressed=true]){background:var(--badge);border-color:var(--badge);color:var(--badge-ink)}
 .team-badge-item[data-badge]:has(.team-badge-button[aria-pressed=true]) .team-badge-remove{color:var(--badge-ink)}
-/* 2026-12-12 사용자 요청: ALL을 누르면 ALL은 기존 남색, 나머지 팀 배지는 모두 각 팀 표시 색으로 채운다. */
-#team-badges:has([data-dataset=ALL][aria-pressed=true]) .team-badge-item[data-badge] .team-badge-button,#team-badges:has([data-dataset=ALL][aria-pressed=true]) .team-badge-item[data-badge]:has(.team-badge-remove){background:var(--badge);border-color:var(--badge);color:var(--badge-ink)}
-#team-badges:has([data-dataset=ALL][aria-pressed=true]) .team-badge-item[data-badge] .team-badge-remove{color:var(--badge-ink)}
 /* 2026-12-13 사용자 결정: 이달의 경기수 숫자는 선택한 팀 색(--orange가 팀 색으로 바뀜)과 무관하게 항상 기본 주황(#fa583b). */
 .calendar-cover .mini-summary .mini-count-num,.agenda-count-num,#month-agenda-title .agenda-count-num{color:#fa583b}
 /* 2026-12-13 사용자 요청: 팀 배지가 많아도 가로 스크롤 없이 다음 줄로 넘긴다(PC·모바일 공통). */
