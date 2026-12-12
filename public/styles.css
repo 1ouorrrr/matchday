@@ -451,3 +451,6 @@
 @media(max-width:900px){.calendar-cover #month-agenda-title{margin-top:clamp(10px,3vw,24px)}}
 /* 2026-12-12 사용자 결정: 모바일(≤740px)에서는 작은 캘린더와 이달의 경기수를 표시하지 않는다(아래 큰 달력과 경기 목록으로 충분). */
 @media(max-width:740px){.calendar-cover .cover-aside{display:none}.calendar-cover #month-agenda-title{margin-top:0}}
+/* 2026-12-12 사용자 결정: 모바일에서는 이달의 경기수를 월간 목록 제목 줄 오른쪽 끝에 제목보다 작게 둔다. */
+.agenda-count{display:none}
+@media(max-width:740px){.calendar-cover #month-agenda-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.agenda-count{display:inline;font-size:.78em;font-weight:500;white-space:nowrap}.agenda-count b{font-weight:700}.agenda-count-num{color:var(--orange)}}
