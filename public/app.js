@@ -51,6 +51,7 @@ function renderMini(){
   for(let day=1;day<=count;day++){const key=dayKey(y,m,day);cells+=`<span class="${matches.some(x=>x.date===key)?'mini-match':''}">${day}</span>`;}
   $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div>${monthMatches.length?`<div class="mini-summary">이달의 경기수: <b class="mini-count"><span class="mini-count-num">${monthMatches.length}</span>경기</b></div>`:''}`;
   $('mini-next').setAttribute('aria-label',`${y}년 ${m+1}월 ${monthMatches.length}경기, 큰 달력으로 이동`);
+  alignMiniHead();
 }
 function renderCalendar(){
   hideMemoTooltip();
@@ -213,15 +214,16 @@ function flowQuoteMarkup(quote,limit){
   const text=dailyQuote(quote.dataset.quoteDate,!!quote.dataset.quoteGame),game=!!quote.dataset.quoteGame;
   const emoji=game?'📣':text.includes('휴식')?'🫧':text.includes('쉬어')?'🍊':text.includes('에너지')?'⚡':text.includes('즐거움')?'🍀':'✨';
   const words=text.trim().split(/\s+/),tokens=[];
-  if(state.user)tokens.push({nick:state.user.nickname+'님,'});
   words.forEach((word,i)=>tokens.push(i===words.length-1?{tail:word}:{word}));
   const html=t=>t.nick?'<strong class="quote-nickname">'+esc(t.nick)+'</strong>':t.tail?'<span class="quote-tail">'+esc(t.tail)+'\u00a0<span class="quote-emoji" aria-hidden="true">'+emoji+'</span></span>':esc(t.word);
   const probe=document.createElement('span');probe.className='quote-line';probe.style.visibility='hidden';probe.style.position='absolute';quote.append(probe);
-  const fits=line=>{probe.innerHTML=line.map(html).join(' ');return probe.getBoundingClientRect().width<=limit;};
+  // 사용자 요청: 모바일은 닉네임을 한 줄에 두고, 문구는 들여쓴 한 문단으로 이어 쓴다.
+  const fits=(line,first)=>{probe.classList.toggle('quote-indent',first);probe.innerHTML=line.map(html).join(' ');return probe.getBoundingClientRect().width<=limit;};
   const lines=[];let line=[];
-  for(const token of tokens){if(line.length&&!fits([...line,token])){lines.push(line);line=[token];}else line.push(token);}
+  for(const token of tokens){if(line.length&&!fits([...line,token],!lines.length)){lines.push(line);line=[token];}else line.push(token);}
   if(line.length)lines.push(line);probe.remove();
-  return lines.map(l=>'<span class="quote-line">'+l.map(html).join(' ')+'</span>').join('');
+  const nick=state.user?'<span class="quote-line quote-nick-line">'+html({nick:state.user.nickname+'님,'})+'</span>':'';
+  return nick+lines.map((l,i)=>'<span class="quote-line'+(i?'':' quote-indent')+'">'+l.map(html).join(' ')+'</span>').join('');
 }
 // 마지막 단어와 이모지를 한 묶음으로 두어 이모지만 다음 줄로 떨어지지 않게 한다.
 function quoteTail(text,emoji){
@@ -295,10 +297,13 @@ function justifyQuoteLines(quote,lines){
   for(const [index,line] of [...lines].entries()){
     // 나눈 줄의 마지막 줄이 많이 짧으면(70% 미만) 억지로 벌리지 않는다.
     if(quote.dataset.split&&index===lines.length-1&&line.getBoundingClientRect().width<target*.7)continue;
+    if(line.classList.contains('quote-nick-line'))continue;
     const count=[...line.textContent.replace(/\s+$/,'')].length;if(count<2)continue;
     for(let pass=0;pass<3;pass++){
       const current=parseFloat(line.style.letterSpacing)||0,gap=target-line.getBoundingClientRect().width;
       if(Math.abs(gap)<.3)break;
+      // 모바일 줄 나누기에서는 자간이 글자 크기의 18%를 넘게 벌어져야 하는 줄은 억지로 맞추지 않는다.
+      if(quote.dataset.split&&current+gap/count>parseFloat(getComputedStyle(line).fontSize)*.18){line.style.removeProperty('letter-spacing');break;}
       line.style.letterSpacing=Math.max(0,current+gap/count)+'px';
       if(current+gap/count<=0)break;
     }
@@ -340,6 +345,18 @@ function sizeTodayHeading(){
 
 new ResizeObserver(sizeTodayHeading).observe(document.querySelector('.month-lockup'));
 new ResizeObserver(fitDailyQuote).observe($('mini-next'));
+// 사용자 요청: 미니 달력 머리글의 THIS MONTH 왼쪽 선은 Mo 글자, 월 숫자 오른쪽 선은 Su 글자 잉크에 맞춘다.
+function alignMiniHead(){
+  const head=document.querySelector('.mini-head'),weeks=document.querySelectorAll('.mini-grid .mini-week');
+  if(!head||weeks.length<7)return;
+  head.style.paddingLeft=head.style.paddingRight='0px';
+  const label=glyphBox(head.querySelector('span')),month=glyphBox(head.querySelector('strong')),mo=glyphBox(weeks[0]),su=glyphBox(weeks[6]);
+  if(!label||!month||!mo||!su)return;
+  head.style.paddingLeft=Math.max(0,mo.left-label.left)+'px';
+  head.style.paddingRight=Math.max(0,month.right-su.right)+'px';
+}
+new ResizeObserver(alignMiniHead).observe($('mini-next'));
+document.fonts.addEventListener('loadingdone',alignMiniHead);
 document.fonts.addEventListener('loadingdone',sizeTodayHeading);
 new MutationObserver(()=>{updateTodayClock();sizeTodayHeading();}).observe($('today-panel'),{childList:true});
 // 사용자 요청: 초 단위까지 표시한다. 글자 크기 재계산은 분이 바뀔 때만 한다.
@@ -422,7 +439,7 @@ async function init(){error('');const {datasets}=await api('/api/datasets');stat
 $('prev').onclick=()=>setMonth(-1);$('next').onclick=()=>setMonth(1);
 $('mini-next').onclick=()=>$('calendar').scrollIntoView({behavior:'smooth',block:'start'});
 $('today').onclick=()=>{const today=todayKST();state.year=Number(today.slice(0,4));state.month=Number(today.slice(5,7))-1;state.selected=today;renderCalendar();};
-$('calendar').onclick=e=>{if(tapMemoFirst(e))return;const fixture=e.target.closest('[data-fixture]'),button=e.target.closest('[data-date]');const date=fixture?state.matches.find(m=>m.id===fixture.dataset.fixture)?.date:button?.dataset.date;if(!date)return;if(visibleMatches().some(m=>m.date===date)){showDayDialog(date);return;}state.selected=date;state.year=Number(date.slice(0,4));state.month=Number(date.slice(5,7))-1;renderCalendar();};
+$('calendar').onclick=e=>{const fixture=e.target.closest('[data-fixture]'),button=e.target.closest('[data-date]');const date=fixture?state.matches.find(m=>m.id===fixture.dataset.fixture)?.date:button?.dataset.date;if(!date)return;if(visibleMatches().some(m=>m.date===date)){showDayDialog(date);return;}state.selected=date;state.year=Number(date.slice(0,4));state.month=Number(date.slice(5,7))-1;renderCalendar();};
 $('calendar').onkeydown=e=>{if(e.target.closest('.day-events'))return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!e.target.matches('[data-date]'))return;e.preventDefault();const shift={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];const d=new Date(e.target.dataset.date);d.setUTCDate(d.getUTCDate()+shift);state.selected=d.toISOString().slice(0,10);state.year=d.getUTCFullYear();state.month=d.getUTCMonth();renderCalendar();document.querySelector(`[data-date="${state.selected}"]`)?.focus();};
 
 $('close-detail').onclick=()=>$('detail').close();$('close-sources').onclick=()=>$('sources').close();
@@ -638,21 +655,6 @@ function showMemoTooltip(element){
  for(const line of frame.querySelectorAll('path'))line.setAttribute('d',path);
  requestAnimationFrame(()=>{if(memoAnchor===target.anchor)memoTooltip.classList.add('is-visible');});
 }
-// 사용자 요청: 마우스가 없는 모바일에서는 메모가 있는 달력 칸을 첫 번째 탭하면 말풍선, 말풍선이 떠 있을 때 다시 탭하면 날짜 팝업을 연다.
-let tapPointer='mouse',tapHadTooltip=false;
-function tapMemoAnchor(target){
-  const fixture=target.closest?.('#calendar [data-fixture]');if(fixture)return fixture;
-  const day=target.closest?.('#calendar .day');if(!day)return null;
-  return [...day.querySelectorAll('[data-fixture]')].find(el=>visibleMatches().some(m=>m.id===el.dataset.fixture&&m.note?.trim()))||null;
-}
-$('calendar').addEventListener('pointerdown',e=>{tapPointer=e.pointerType;const anchor=tapMemoAnchor(e.target);tapHadTooltip=!!anchor&&memoAnchor===anchor&&!memoTooltip.hidden;});
-function tapMemoFirst(e){
-  if(tapPointer==='mouse'||!state.user||tapHadTooltip)return false;
-  const anchor=tapMemoAnchor(e.target);if(!anchor)return false;
-  showMemoTooltip(anchor);
-  return memoAnchor===anchor&&!memoTooltip.hidden;
-}
-document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&memoAnchor&&!memoAnchor.contains(e.target)&&!memoTooltip.contains(e.target)&&!e.target.closest?.('#calendar .day')?.contains(memoAnchor))hideMemoTooltip(true);});
 for(const region of [$('calendar'),$('month-agenda')]){
  region.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')showMemoTooltip(e.target);});
  region.addEventListener('pointerout',e=>{if(memoAnchor&&!memoAnchor.contains(e.relatedTarget)&&!memoTooltip.contains(e.relatedTarget))hideMemoTooltip(true);});
