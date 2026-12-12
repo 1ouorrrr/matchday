@@ -545,3 +545,5 @@
 .team-badge-controls .team-badges{flex:1 1 0;min-width:0}
 .team-badge-controls #team-manage{margin-left:auto;flex-shrink:0}
 @media(max-width:740px){.team-badge-controls{gap:4px}.team-badge-controls #team-manage{width:28px;height:28px;margin-top:3px}}
+/* 2026-12-13 사용자 요청: 모바일에서 톱니 앞 빈 공간을 최대한 채우도록 배지 좌우 안쪽 여백과 간격을 줄인다. */
+@media(max-width:740px){.team-badge-controls .team-badges{column-gap:4px}.team-badge-button{padding:0 8px}.team-badge-item:has(.team-badge-remove) .team-badge-button{padding-left:4px}}
