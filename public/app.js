@@ -213,17 +213,19 @@ function quoteMarkup(date,gameDay){
 function flowQuoteMarkup(quote,limit){
   const text=dailyQuote(quote.dataset.quoteDate,!!quote.dataset.quoteGame),game=!!quote.dataset.quoteGame;
   const emoji=game?'📣':text.includes('휴식')?'🫧':text.includes('쉬어')?'🍊':text.includes('에너지')?'⚡':text.includes('즐거움')?'🍀':'✨';
-  const words=text.trim().split(/\s+/),tokens=[];
-  words.forEach((word,i)=>tokens.push(i===words.length-1?{tail:word}:{word}));
+  // 사용자 결정: 문장마다 새 줄에서 시작한다(첫 문장 / 둘째 문장). 한 문장이 칸보다 길면 그 안에서 어절 단위로 줄을 바꾼다.
+  const sentences=text.trim().split(/(?<=[.!?])\s+/),tokens=[];
+  sentences.forEach((sentence,si)=>{const words=sentence.split(/\s+/);words.forEach((word,i)=>tokens.push({...(si===sentences.length-1&&i===words.length-1?{tail:word}:{word}),start:i===0}));});
   const html=t=>t.nick?'<strong class="quote-nickname">'+esc(t.nick)+'</strong>':t.tail?'<span class="quote-tail">'+esc(t.tail)+'\u00a0<span class="quote-emoji" aria-hidden="true">'+emoji+'</span></span>':esc(t.word);
   const probe=document.createElement('span');probe.className='quote-line';probe.style.visibility='hidden';probe.style.position='absolute';quote.append(probe);
   // 사용자 결정: 닉네임은 한 줄에 두고, 다음 줄부터 들여쓰기 없이 문구를 이어 쓴다.
   const fits=(line,first)=>{probe.classList.toggle('quote-indent',first);probe.innerHTML=line.map(html).join(' ');return probe.getBoundingClientRect().width<=limit;};
   const lines=[];let line=[];
-  for(const token of tokens){if(line.length&&!fits([...line,token],!lines.length)){lines.push(line);line=[token];}else line.push(token);}
+  for(const token of tokens){if(line.length&&(token.start||!fits([...line,token],!lines.length))){lines.push(line);line=[token];}else line.push(token);}
   if(line.length)lines.push(line);probe.remove();
   const nick=state.user?'<span class="quote-line quote-nick-line">'+html({nick:state.user.nickname+'님,'})+'</span>':'';
-  return nick+lines.map(l=>'<span class="quote-line">'+l.map(html).join(' ')+'</span>').join('');
+  // 문장이 끝나는 줄은 자간으로 늘리지 않는다(quote-end).
+  return nick+lines.map((l,i)=>'<span class="quote-line'+(i===lines.length-1||lines[i+1][0].start?' quote-end':'')+'">'+l.map(html).join(' ')+'</span>').join('');
 }
 // 마지막 단어와 이모지를 한 묶음으로 두어 이모지만 다음 줄로 떨어지지 않게 한다.
 function quoteTail(text,emoji){
@@ -304,12 +306,12 @@ function fitStackedQuote(quote,limit){
   // 줄 수가 크기에 따라 계단식으로 바뀌므로, 크기를 차례로 재 보고 왼쪽 높이를 가장 꽉 채우는(빈틈이 가장 작은) 크기를 고른다.
   const cap=Math.max(14,Math.min(46,targetH/2.2));let best=12,bestSpan=-1;
   for(let size=12;size<=cap;size+=.5){render(size);const h=span();if(h<=targetH&&h>bestSpan){best=size;bestSpan=h;}}
-  // 사용자 검토: 꽉 채운 크기는 너무 커 보여 78%로 줄여 위아래 여백을 남긴다.
-  render(Math.max(12,Math.floor(best*.78*2)/2));
+  // 사용자 검토: 꽉 채운 크기의 95%로 해 위아래 여백을 조금만 남긴다.
+  render(Math.max(12,Math.floor(best*.95*2)/2));
   justifyQuoteLines(quote,quote.querySelectorAll('.quote-line'));
   // 첫 줄 글자 윗선 = 월 글자 윗선, 마지막 줄 글자 아랫선 = 날짜·시간 줄 아랫선이 되도록 줄 간격을 벌린다.
   // 사용자 결정: 위아래 선을 억지로 맞추지 않고, 왼쪽 묶음(월 글자 윗선~날짜·시간 줄 아랫선)의 세로 가운데에 둔다.
-  // 글씨가 78% 크기라 위아래에 여백이 남는다.
+  // 글씨가 95% 크기라 위아래에 여백이 남는다.
   const extra=targetH-span(),first=glyphBox(quote.querySelector('.quote-line'));
   if(first&&Number.isFinite(extra))quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(first.top-month.top)+Math.max(0,extra)/2)+'px';
 }
@@ -322,7 +324,7 @@ function justifyQuoteLines(quote,lines){
   for(const [index,line] of [...lines].entries()){
     // 나눈 줄의 마지막 줄이 많이 짧으면(70% 미만) 억지로 벌리지 않는다.
     if(quote.dataset.split&&index===lines.length-1&&line.getBoundingClientRect().width<target*.7)continue;
-    if(line.classList.contains('quote-nick-line'))continue;
+    if(line.classList.contains('quote-nick-line')||line.classList.contains('quote-end'))continue;
     const count=[...line.textContent.replace(/\s+$/,'')].length;if(count<2)continue;
     for(let pass=0;pass<3;pass++){
       const current=parseFloat(line.style.letterSpacing)||0,gap=target-line.getBoundingClientRect().width;
