@@ -62,7 +62,8 @@ function fitDayEvents(){
     list.classList.remove('is-compact');
     const gap=parseFloat(getComputedStyle(list).rowGap)||0,height=list.clientHeight;
     if(!height)continue;
-    const each=(height-gap*2)/3;
+    // 사용자 결정(2026-12-12): 모바일(≤740px)은 3등분하면 너무 낮아 각 경기 칸을 2.5배로 키우고 칸 안에서 스크롤한다.
+    const each=(height-gap*2)/3*(matchMedia('(max-width:740px)').matches?2.5:1);
     list.classList.toggle('is-compact',each<26);
     for(const e of events)e.style.height=Math.max(12,each)+'px';
   }
