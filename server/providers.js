@@ -227,7 +227,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
   }
   // LCK 팀은 한국어 이름과 고정 ID, 그 밖의 팀은 영문 이름과 이름 해시 ID를 쓴다(국제 대회에서도 LCK 팀은 같은 ID).
   // LCK 달력은 기존 ID를 그대로 유지한다(재수집 때 메모 보존).
-  const lpTeam=(p,name)=>{const n=String(name||'').trim();if(!n||/^TBD$/i.test(n))return null;if(p.id==='lp-lck')return lckTeam(n);return lckByName.get(n.toLowerCase())||{id:'x'+createHash('sha1').update(n.toLowerCase()).digest('hex').slice(0,10),ko:n.slice(0,60)};};
+  const lpTeam=(p,name)=>{const n=String(name||'').trim();if(!n||/^TBD$/i.test(n))return null;if(p.id==='lp-lck')return lckTeam(n);return lckByName.get(n.toLowerCase())||{id:'x'+createHash('sha1').update(n.toLowerCase()).digest('hex').slice(0,10),ko:n.replace(/\s*\([^)]*\)$/,'').slice(0,60)||n.slice(0,60)};};
   async function liveTeams(id,year){
     const p=provider(id);
     if(p.lp){
