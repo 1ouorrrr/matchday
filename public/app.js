@@ -429,7 +429,7 @@ function markAgendaOverflow(){const list=$('month-agenda-list');list.classList.t
 function sizeMonthAgenda(){
  const panel=$('month-agenda'),list=$('month-agenda-list');if(!panel.clientHeight)return;
  list.style.height='';const row=list.querySelector('.agenda-row'),available=panel.clientHeight-$('month-agenda-title').offsetHeight-10;
- if(row&&list.scrollHeight>available){const rowHeight=row.getBoundingClientRect().height;list.style.height=Math.max(rowHeight*.5,(Math.floor(available/rowHeight)-.5)*rowHeight)+'px';}
+ if(matchMedia('(min-width:1200px)').matches&&row&&list.scrollHeight>available){const rowHeight=row.getBoundingClientRect().height;list.style.height=Math.max(rowHeight*.5,(Math.floor(available/rowHeight)-.5)*rowHeight)+'px';}
  const next=list.querySelector('.agenda-row:not(.is-past)');
  list.scrollTop=next?list.scrollTop+next.getBoundingClientRect().top-list.getBoundingClientRect().top:0;
  markAgendaOverflow();

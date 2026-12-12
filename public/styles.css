@@ -129,10 +129,10 @@
 
 @media(min-width:741px){.calendar-cover{align-items:stretch}.cover-aside{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}.mini-calendar{flex:1;display:flex;flex-direction:column}.mini-grid{flex:1;align-content:space-between;row-gap:8px}.mini-summary{margin-top:16px}.cover-caption{flex-shrink:0}}
 
-.month-agenda{display:none}
 @media(min-width:1200px){
 .calendar-cover{display:grid;grid-template-columns:44% minmax(0,1fr) 220px;gap:32px}
 .cover-left{width:auto;min-width:0}
+}
 .month-agenda{display:flex;flex-direction:column;min-width:0;height:var(--cover-height,340px);overflow:hidden;padding:10px 0 0}
 .month-agenda h2{font-size:15px;font-weight:700;letter-spacing:.5px;padding-bottom:14px;border-bottom:1px solid #17365d35}
 .month-agenda-list{overflow-y:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#17365d50 transparent}
@@ -145,11 +145,11 @@
 .agenda-teams span{font-size:10px;font-weight:400}
 .agenda-row time{font-size:11px;font-variant-numeric:tabular-nums;text-align:right}
 .agenda-empty{font-size:12px;line-height:1.7;padding-top:20px;color:var(--muted)}
-}
 
 @media(min-width:1200px){
 .calendar-cover{grid-template-columns:40% minmax(0,1fr) 200px;gap:26px}
 .month-agenda h2{font-size:20.4px}
+}
 .month-agenda-list{scrollbar-width:none}
 .month-agenda-list::-webkit-scrollbar{display:none}
 .month-agenda-list[style*="height"]{flex:0 0 auto}
@@ -157,6 +157,18 @@
 .agenda-row{grid-template-columns:48px minmax(0,1fr) 46px;font-size:15px;padding:15px 0}
 .agenda-date,.agenda-row time{font-size:13px}
 .agenda-teams span{font-size:12px}
+@media(width < 1200px){
+  .calendar-cover{display:grid;grid-template-columns:minmax(0,1fr);row-gap:20px}
+  .month-agenda{grid-column:1/-1;grid-row:2;height:auto;padding:0}
+  .month-agenda h2{font-size:17px;padding-bottom:10px}
+  .month-agenda-list{flex:none;max-height:102px}
+  .month-agenda-list.has-more{mask-image:linear-gradient(to bottom,#000 88px,transparent)}
+  .agenda-row{height:44px;padding:0}
+  .agenda-empty{padding-top:12px}
+}
+@media(740px < width < 1200px){
+  .calendar-cover{grid-template-columns:minmax(0,1fr) 240px}
+  .cover-aside{grid-area:1/2}
 }
 
 @media(min-width:1200px){.calendar-cover{grid-template-columns:var(--lockup-width,40%) minmax(0,1fr) 200px;column-gap:40px}.cover-aside{width:100%}.month-agenda{margin:0}}
