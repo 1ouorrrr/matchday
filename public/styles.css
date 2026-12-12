@@ -501,7 +501,8 @@
 /* 2026-12-12 사용자 요청: 모바일에서 DEC와 옆 월 숫자·연도 사이 여백을 조금 넓힌다. 묶음 전체 폭은 app.js가 왼쪽 칸에 맞추므로 DEC가 그만큼 작아진다. */
 @media(max-width:740px){.cover-left .month-lockup{gap:13px}}
 /* 2026-12-12 사용자 요청: PC 달력 칸의 경기 아이템 글씨가 눌리지 않게, 3개가 각 32px 이상으로 들어가도록 칸을 키우고 위아래·좌우 여백을 둔다. */
-@media(min-width:741px){#calendar .day{min-height:160px}#calendar .day-events{gap:4px}#calendar .day-events .stacked-event{padding:4px 8px}#calendar .day-events.is-compact .stacked-event{padding:0 8px;gap:5px}}
+/* 칸 높이는 격자 줄 높이로 정한다(칸에만 min-height를 주면 줄(133px)보다 커져 아래 줄을 덮고 오늘 테두리가 찌그러짐). */
+@media(min-width:741px){.calendar{grid-auto-rows:160px}#calendar .day{min-height:0}#calendar .day-events{gap:4px}#calendar .day-events .stacked-event{padding:4px 8px}#calendar .day-events.is-compact .stacked-event{padding:0 8px;gap:5px}}
 /* 2026-12-12 사용자 결정: 대회는 입력 대신 선택 상자로 고른다. */
 .competition-search select{flex:1 1 auto;min-width:0}
 #add-form>select#auto-sport{width:100%}
