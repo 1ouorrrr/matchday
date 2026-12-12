@@ -435,3 +435,5 @@
 }
 /* 2026-12-12 사용자 검토: 세로 배치 미니 달력이 가로를 꽉 채우면 읽기 어려워 좌우 여백을 둔다(끝선 맞춤 철회). */
 @media(max-width:900px){.calendar-cover .cover-aside{padding-inline:clamp(14px,6vw,56px)}}
+/* 2026-12-12 사용자 결정: 세로 배치 문구는 줄 간격을 줄여(위아래 여백 축소) 같은 높이에서 글씨를 더 키운다. 자간은 모든 줄 동일. */
+@media(max-width:900px){.calendar-cover .today-panel p{line-height:1.35}.calendar-cover .today-panel p .quote-line{letter-spacing:0}}

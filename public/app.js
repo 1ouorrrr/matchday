@@ -308,7 +308,7 @@ function fitStackedQuote(quote,limit){
   for(let size=12;size<=cap;size+=.5){render(size);const h=span();if(h<=targetH&&h>bestSpan){best=size;bestSpan=h;}}
   // 사용자 검토: 왼쪽 묶음 높이를 꽉 채우는 크기로 한다(위아래 여백 최소).
   render(best);
-  justifyQuoteLines(quote,quote.querySelectorAll('.quote-line'));
+  // 사용자 결정: 세로 배치에서는 닉네임과 문구 모든 줄의 자간을 같게 둔다(줄마다 자간으로 늘리지 않음).
   // 첫 줄 글자 윗선 = 월 글자 윗선, 마지막 줄 글자 아랫선 = 날짜·시간 줄 아랫선이 되도록 줄 간격을 벌린다.
   // 사용자 결정: 위아래 선을 억지로 맞추지 않고, 왼쪽 묶음(월 글자 윗선~날짜·시간 줄 아랫선)의 세로 가운데에 둔다.
   // 
