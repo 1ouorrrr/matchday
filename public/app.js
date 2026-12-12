@@ -198,7 +198,7 @@ function applyColor(color){
 function quoteMarkup(date,gameDay){
   const quote=dailyQuote(date,gameDay),sentences=quote.match(/[^.]+\./g)||[quote];
   const emoji=gameDay?'📣':quote.includes('휴식')?'🫧':quote.includes('쉬어')?'🍊':quote.includes('에너지')?'⚡':quote.includes('즐거움')?'🍀':'✨';
-  return sentences.map((sentence,index)=>'<span class="quote-line">'+(index===0&&state.user?'<strong class="quote-nickname">'+esc(state.user.nickname+'님,')+'</strong> ':'')+esc(sentence.trim())+(index===sentences.length-1?' <span class="quote-emoji" aria-hidden="true">'+emoji+'</span>':'')+'</span>').join('');
+  return sentences.map((sentence,index)=>'<span class="quote-line">'+(index===0&&state.user?'<strong class="quote-nickname">'+esc(state.user.nickname+'님,')+'</strong> ':'')+esc(sentence.trim())+(index===sentences.length-1?'\u00a0<span class="quote-emoji" aria-hidden="true">'+emoji+'</span>':'')+'</span>').join('');
 }
 function dailyQuote(date,gameDay){
   const key=gameDay?'matchday-cheer-quote':'matchday-daily-quote';
