@@ -322,6 +322,15 @@ function fitStackedQuote(quote,limit){
   let low=6,high=60;
   while(high-low>.1){const size=(low+high)/2;quote.style.fontSize=size+'px';if(widest()<=limit)low=size;else high=size;}
   quote.style.fontSize=low+'px';
+  // 사용자 결정(2026-12-12): 무슨 일이 있어도 첫째·둘째 문장 줄은 자간을 넓혀 오른쪽 칸 가로 폭을 꽉 채운다(닉네임 줄 제외).
+  for(const line of lines){
+    if(line.classList.contains('quote-nick-line'))continue;
+    const count=[...line.textContent.replace(/\s+$/,'')].length;if(count<2)continue;
+    for(let pass=0;pass<4;pass++){
+      const gap=limit-line.getBoundingClientRect().width;if(Math.abs(gap)<.3)break;
+      line.style.letterSpacing=(parseFloat(getComputedStyle(line).letterSpacing)||0)+gap/count+'px';
+    }
+  }
   // 사용자 요청: 줄 간격을 넓혀 첫 줄 윗선=월 글자 윗선, 마지막 줄 아랫선=날짜·시간 줄 아랫선이 되게 위아래 여백을 채운다.
   const first=glyphBox(lines[0]),last=glyphBox(lines[lines.length-1],true);
   if(first&&last){
@@ -380,11 +389,11 @@ function shrinkDailyQuote(quote,width,limit){
 function sizeTodayHeading(){
   const month=document.querySelector('.month-lockup'),year=$('year'),heading=document.querySelector('.today-heading');
   if(!month||!year)return;
-  // 사용자 결정(2026-12-12): 세로 배치에서 [큰 월 글자+날짜·시간] : [문구] = 6 : 4. 큰 월 글자 묶음이 왼쪽 60% 칸 폭을 채우도록 글자 크기를 맞춘다.
+  // 사용자 결정(2026-12-12): 세로 배치에서 [큰 월 글자+날짜·시간] : [문구] = 5 : 5. 큰 월 글자 묶음이 왼쪽 50% 칸 폭을 채우도록 글자 크기를 맞춘다.
   const h1=$('month-name');h1.style.removeProperty('font-size');
   if(!matchMedia('(min-width:901px)').matches){
     for(let pass=0;pass<3;pass++){
-      const column=month.parentElement.getBoundingClientRect().width*.6-(parseFloat(getComputedStyle(month.parentElement).columnGap)||0)*.6;
+      const column=month.parentElement.getBoundingClientRect().width*.5-(parseFloat(getComputedStyle(month.parentElement).columnGap)||0)*.5;
       const width=year.getBoundingClientRect().right-h1.getBoundingClientRect().left;
       if(!width||Math.abs(column-width)<1)break;
       h1.style.fontSize=parseFloat(getComputedStyle(h1).fontSize)*column/width+'px';
