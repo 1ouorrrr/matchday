@@ -354,3 +354,14 @@
   .calendar-cover .mini-grid,.calendar-cover .mini-grid .mini-week{font-size:clamp(11px,1.65vw,14px)}
 }
 .today-panel p.quote-wrap .quote-line{width:auto;white-space:normal;word-break:keep-all}
+/* 2026-12-12 사용자 요청: 세로 배치에서도 미니 달력이 왼쪽 DEC~문구 높이만큼 세로로 늘어난다(높이는 app.js가 계산). */
+@media(max-width:900px){
+  .calendar-cover{align-items:start}
+  .calendar-cover .cover-aside{display:flex;flex-direction:column}
+  .calendar-cover .mini-calendar{flex:1;display:flex;flex-direction:column}
+  .calendar-cover .mini-grid{flex:1;align-content:space-between}
+  .cover-caption-spacer{display:none}
+}
+/* 2026-12-12 사용자 결정: 날짜·시간 줄은 조선체로 표시한다. 기본 ChosunGu는 한글 범위만 쓰므로 숫자·영문까지 쓰는 이름을 따로 둔다. */
+@font-face{font-family:'ChosunGuFull';src:url('/fonts/ChosunGu.TTF') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+.today-panel .today-heading .today-date{font-family:'ChosunGuFull','ChosunGu','Malgun Gothic',sans-serif;font-weight:400;font-variant-numeric:normal}

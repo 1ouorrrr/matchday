@@ -469,7 +469,17 @@ function shiftTop(el,delta){
 }
 function alignMonthAgenda(){
   const agenda=$('month-agenda'),left=document.querySelector('.cover-left'),aside=document.querySelector('.cover-aside');
-  if(!matchMedia('(min-width:901px)').matches){for(const el of [agenda,left,aside]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}return;}
+  if(!matchMedia('(min-width:901px)').matches){
+    for(const el of [agenda,left]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}
+    // 세로 배치(≤900px): 미니 달력이 왼쪽 묶음(DEC 윗선~오늘의 문구 끝)과 같은 높이로 늘어난다.
+    const month=glyphBox($('month-name')),quote=glyphBox($('today-panel').querySelector('p'),true);
+    const head=[...document.querySelectorAll('.mini-head>*')].map(el=>glyphBox(el)).filter(Boolean);
+    if(!month||!quote||!head.length)return;
+    shiftTop(aside,month.top-Math.min(...head.map(g=>g.top)));
+    const last=glyphBox(document.querySelector('.mini-summary'),true)||glyphBox(document.querySelector('.mini-grid'),true);
+    if(last){const box=aside.getBoundingClientRect(),height=Math.round(box.height+quote.bottom-last.bottom);if(height>=80&&Math.abs(height-box.height)>.5)aside.style.height=height+'px';}
+    return;
+  }
   const first=glyphBox($('today-feature').querySelector('button'))||glyphBox($('month-agenda-title'));
   const month=glyphBox($('month-name'));
   if(!first||!month)return;
