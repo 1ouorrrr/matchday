@@ -374,3 +374,14 @@
 .calendar-cover .mini-summary .mini-count-num{color:var(--orange);font-size:inherit} /* 기존 `.mini-summary span{font-size:10px}`(작은 보조 글자용)이 숫자에 걸리지 않게 한다. */
 /* 2026-12-12 사용자 검토: 숫자 3이 Segoe UI로 그려져 '경기'(조선체)보다 작아 보였다. 숫자도 조선체로 맞추고 자간을 조금 넓힌다. */
 .calendar-cover .mini-summary .mini-count{font-family:'ChosunGuFull','ChosunGu',sans-serif;letter-spacing:.06em}
+/* 2026-12-12 사용자 요청: 세로 배치(≤900px) 윗줄은 날짜·문구 4 : 미니 달력 6. 월 글자 묶음이 왼쪽 40% 안에 들어가게 줄인다. */
+@media(max-width:900px){
+  .calendar-cover{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
+}
+@media(741px <= width <= 900px){.month-lockup h1{font-size:20vw}}
+@media(max-width:740px){.month-lockup h1{font-size:clamp(56px,calc(23vw - 12px),175px)}}
+/* 2026-12-12 사용자 요청: 모바일에서 조선체 기본 글씨가 얇아 보여 얇은 외곽선으로 굵기를 올린다(월 글자 Impact는 제외). */
+@media(max-width:740px){
+  body{-webkit-text-stroke:.35px currentColor}
+  .month-lockup h1{-webkit-text-stroke:0}
+}
