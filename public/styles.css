@@ -307,6 +307,7 @@
   .month-lockup h1{font-size:clamp(150px,17vw,240px)}
   .cover-caption-spacer{display:none}
   .cover-left{min-height:0}
+  .calendar-cover{padding-bottom:64px}
   .mini-grid{row-gap:clamp(3px,.5vw,8px)}
   .mini-summary{margin-top:clamp(8px,1.2vw,16px)}
   .calendar-cover{grid-template-columns:max(var(--lockup-width,40%),clamp(230px,26vw,290px)) minmax(0,1fr) clamp(180px,16vw,240px);column-gap:clamp(28px,2.5vw,40px)}
