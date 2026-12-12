@@ -487,10 +487,18 @@ const providerNames=p=>[p.competition,...(competitionAliases[p.id]||[])];
 // 한글은 자모로 풀어 비교해 '롤챔쓰'처럼 받침·쌍자음 오타도 가깝게 본다.
 function jamo(text){let out='';for(const ch of text){const c=ch.charCodeAt(0)-0xac00;if(c>=0&&c<11172)out+=String.fromCharCode(0x1100+Math.floor(c/588),0x1161+Math.floor(c%588/28))+(c%28?String.fromCharCode(0x11a7+c%28):'');else out+=ch;}return out;}
 function editDistance(a,b){const row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const cur=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=cur;}}return row[b.length];}
+// 아직 연결하지 않은 대회는 비슷한 이름의 다른 대회로 추측하지 않는다(예: 한국프로야구 → 미국 프로야구 MLB 오인).
+const unsupportedCompetitions=['KBO','KBO리그','한국프로야구','한국 프로야구','케이비오','NPB','일본프로야구','일본 프로야구','K리그','케이리그','KBL','한국프로농구','V리그','NBA','NFL','NHL','J리그','LPL','LEC','LCS','중국리그'];
+// 이름에 나라가 들어 있으면 다른 나라 대회와는 맞추지 않는다.
+const competitionCountries=['한국','미국','일본','중국','영국','잉글랜드','스페인','독일','이탈리아','프랑스','대만'];
 function guessCompetition(text){
   const value=jamo(normalizeCompetition(text));if(value.length<2)return null;
+  if(unsupportedCompetitions.some(name=>normalizeCompetition(name)===normalizeCompetition(text)))return null;
+  const typedCountry=competitionCountries.find(c=>text.includes(c));
   let best=null;
   for(const p of allProviders())for(const name of providerNames(p)){
+    const nameCountry=competitionCountries.find(c=>name.includes(c));
+    if(typedCountry&&nameCountry&&typedCountry!==nameCountry)continue;
     const target=jamo(normalizeCompetition(name)),distance=editDistance(value,target),score=1-distance/Math.max(value.length,target.length);
     if(!best||score>best.score)best={provider:p,score};
   }
