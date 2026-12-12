@@ -193,10 +193,14 @@ function showSources(){if(!state.meta)return;const m=state.meta;
   if(m.personal){const actions=document.createElement('div');actions.className='source-actions';const remove=document.createElement('button');remove.textContent='이 개인 달력 삭제';remove.className='secondary';remove.onclick=async()=>{if(!confirm('이 달력과 해당 메모를 삭제할까요?'))return;try{await api('/api/datasets',{method:'DELETE'});state.dataset='';$('sources').close();await init();toast('개인 달력을 삭제했습니다.');}catch(e){toast(e.message);}};actions.append(remove);$('sources-content').append(actions);}
   $('sources').showModal();
 }
+// 사용자 요청(2026-12-12): 팀 배지는 그 팀 달력을 추가할 때 고른 표시 색으로 칠한다(글자색은 배경 밝기에 맞춰 흰색/남색).
+// CSP(style-src 'self')가 HTML 안 style 속성을 막으므로, 색은 그린 뒤 element.style로 넣는다.
+function paintBadges(){for(const item of $('team-badges').querySelectorAll('.team-badge-item')){const d=state.datasets.find(x=>x.id===item.querySelector('[data-dataset]')?.dataset.dataset),c=String(d?.displayColor||'');if(!/^#[0-9a-f]{6}$/i.test(c))continue;item.dataset.badge='';item.style.setProperty('--badge',c);item.style.setProperty('--badge-ink',inkFor(c));}}
 function renderBadges(){
   const teamKeys=new Set(state.datasets.filter(d=>d.defaultTeam).map(d=>(d.sport||'')+':'+(d.defaultTeamLabel||d.defaultTeam)));
   const badges=state.datasets.filter(d=>d.defaultTeamLabel!=='ALL');
   $('team-badges').innerHTML=(teamKeys.size>=2?`<button class="team-badge-button" data-dataset="ALL" aria-pressed="${state.dataset==='ALL'}" title="등록한 팀 전체">ALL</button>`:'')+badges.map(d=>`<span class="team-badge-item"><button class="team-badge-button" data-dataset="${d.id}" title="${esc(d.title+' · '+d.subtitle)}" aria-pressed="${d.id===state.dataset}">${esc(d.defaultTeamLabel||d.defaultTeam||d.title)}${d.isDemo?' · 예제':''}</button>${manageTeams&&state.user?`<button type="button" class="team-badge-remove" data-remove-dataset="${d.id}" aria-label="${esc(d.defaultTeamLabel||d.defaultTeam||d.title)} 팀 삭제" ${teamDeleting?'disabled':''}>×</button>`:''}</span>`).join('');
+  paintBadges();
   $('team-manage').hidden=!state.user;$('team-manage').setAttribute('aria-pressed',String(manageTeams));
 }
 function inkFor(color){
