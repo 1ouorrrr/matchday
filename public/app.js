@@ -214,16 +214,16 @@ function flowQuoteMarkup(quote,limit){
   const text=dailyQuote(quote.dataset.quoteDate,!!quote.dataset.quoteGame),game=!!quote.dataset.quoteGame;
   const emoji=game?'📣':text.includes('휴식')?'🫧':text.includes('쉬어')?'🍊':text.includes('에너지')?'⚡':text.includes('즐거움')?'🍀':'✨';
   const words=text.trim().split(/\s+/),tokens=[];
+  if(state.user)tokens.push({nick:state.user.nickname+'님,'});
   words.forEach((word,i)=>tokens.push(i===words.length-1?{tail:word}:{word}));
   const html=t=>t.nick?'<strong class="quote-nickname">'+esc(t.nick)+'</strong>':t.tail?'<span class="quote-tail">'+esc(t.tail)+'\u00a0<span class="quote-emoji" aria-hidden="true">'+emoji+'</span></span>':esc(t.word);
   const probe=document.createElement('span');probe.className='quote-line';probe.style.visibility='hidden';probe.style.position='absolute';quote.append(probe);
-  // 사용자 요청: 모바일은 닉네임을 한 줄에 두고, 문구는 들여쓴 한 문단으로 이어 쓴다.
+  // 사용자 결정: 닉네임은 따로 줄을 두지 않고 'ㅇㅇ님, 문구'로 이어 쓴다.
   const fits=(line,first)=>{probe.classList.toggle('quote-indent',first);probe.innerHTML=line.map(html).join(' ');return probe.getBoundingClientRect().width<=limit;};
   const lines=[];let line=[];
   for(const token of tokens){if(line.length&&!fits([...line,token],!lines.length)){lines.push(line);line=[token];}else line.push(token);}
   if(line.length)lines.push(line);probe.remove();
-  const nick=state.user?'<span class="quote-line quote-nick-line">'+html({nick:state.user.nickname+'님,'})+'</span>':'';
-  return nick+lines.map((l,i)=>'<span class="quote-line'+(i?'':' quote-indent')+'">'+l.map(html).join(' ')+'</span>').join('');
+  return lines.map(l=>'<span class="quote-line">'+l.map(html).join(' ')+'</span>').join('');
 }
 // 마지막 단어와 이모지를 한 묶음으로 두어 이모지만 다음 줄로 떨어지지 않게 한다.
 function quoteTail(text,emoji){
@@ -279,22 +279,44 @@ function fitDailyQuote(){
   }
   // 가장 긴 줄이 날짜·시간 줄 폭을 넘지 않게 글자 크기를 정한 뒤, 짧은 줄은 자간으로 같은 폭을 맞춘다.
   const clock=glyphBox($('today-clock')),clockWidth=clock?clock.right-quote.getBoundingClientRect().left:Infinity;
-  const limit=Math.min(available(),clockWidth);
-  // 세로 배치(≤900px)에서는 글자를 줄이지 않고 날짜 줄 폭에 맞춰 어절 단위로 줄을 채운다.
   const stacked=!matchMedia('(min-width:901px)').matches;
+  const limit=stacked?available():Math.min(available(),clockWidth);
+  // 세로 배치(≤900px)에서는 글자를 줄이지 않고 오른쪽 칸 폭에 맞춰 어절 단위로 줄을 채운다.
   if(!stacked&&limit>0&&width()>limit)shrinkDailyQuote(quote,width,limit);
-  if((stacked||quote.classList.contains('quote-wrap'))&&quote.dataset.quoteDate&&limit>0){
+  if(stacked&&quote.dataset.quoteDate&&limit>0){fitStackedQuote(quote,limit);return;}
+  quote.style.removeProperty('height');quote.style.removeProperty('margin-top');
+  if(quote.classList.contains('quote-wrap')&&quote.dataset.quoteDate&&limit>0){
     // 12px 하한에서 한 줄에 안 들어가면 문장을 두 줄로 나눠 각 줄을 날짜 줄 폭에 맞춘다.
     quote.classList.remove('quote-wrap','quote-wide');quote.style.removeProperty('--quote-gap');
     quote.dataset.split='1';quote.innerHTML=flowQuoteMarkup(quote,limit);lines=quote.querySelectorAll('.quote-line');
   }
   justifyQuoteLines(quote,lines);
 }
+// 사용자 요청(세로 배치 ≤900px): 문구는 월 글자 오른쪽에 두고, 글씨를 키워 왼쪽 묶음(월 글자 윗선~날짜·시간 줄 아랫선)과
+// 위아래 높이를 맞춘다. 닉네임은 'ㅇㅇ님, 문구'로 이어 쓰고, 각 줄은 자간으로 칸 폭에 맞춘다.
+function fitStackedQuote(quote,limit){
+  quote.style.removeProperty('height');quote.style.removeProperty('margin-top');
+  const month=glyphBox($('month-name')),clock=glyphBox($('today-clock'));
+  if(!month||!clock)return;
+  const targetH=clock.bottom-month.top;
+  const span=()=>{const ls=quote.querySelectorAll('.quote-line'),a=glyphBox(ls[0]),b=glyphBox(ls[ls.length-1],true);return a&&b?b.bottom-a.top:Infinity;};
+  const render=size=>{quote.style.fontSize=size+'px';quote.dataset.split='1';quote.innerHTML=flowQuoteMarkup(quote,limit);};
+  // 줄 수가 크기에 따라 계단식으로 바뀌므로, 크기를 차례로 재 보고 왼쪽 높이를 가장 꽉 채우는(빈틈이 가장 작은) 크기를 고른다.
+  const cap=Math.max(14,Math.min(46,targetH/2.2));let best=12,bestSpan=-1;
+  for(let size=12;size<=cap;size+=.5){render(size);const h=span();if(h<=targetH&&h>bestSpan){best=size;bestSpan=h;}}
+  render(best);
+  justifyQuoteLines(quote,quote.querySelectorAll('.quote-line'));
+  // 첫 줄 글자 윗선 = 월 글자 윗선, 마지막 줄 글자 아랫선 = 날짜·시간 줄 아랫선이 되도록 줄 간격을 벌린다.
+  const extra=targetH-span();
+  if(extra>0&&Number.isFinite(extra))quote.style.height=quote.getBoundingClientRect().height+extra+'px';
+  const first=glyphBox(quote.querySelector('.quote-line'));
+  if(first)quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(first.top-month.top))+'px';
+}
 // 사용자 요청: 문구 각 줄의 자간을 넓혀 위의 날짜·시간 줄과 가로 길이를 맞춘다(줄바꿈 모드에서는 하지 않는다).
 function justifyQuoteLines(quote,lines){
   const clock=glyphBox($('today-clock'));
   if(!clock||quote.classList.contains('quote-wrap'))return;
-  const target=clock.right-quote.getBoundingClientRect().left;
+  const qbox=quote.getBoundingClientRect(),target=matchMedia('(min-width:901px)').matches?clock.right-qbox.left:qbox.width-1;
   if(target>quote.getBoundingClientRect().width+1)return;
   for(const [index,line] of [...lines].entries()){
     // 나눈 줄의 마지막 줄이 많이 짧으면(70% 미만) 억지로 벌리지 않는다.
@@ -305,7 +327,7 @@ function justifyQuoteLines(quote,lines){
       const current=parseFloat(line.style.letterSpacing)||0,gap=target-line.getBoundingClientRect().width;
       if(Math.abs(gap)<.3)break;
       // 모바일 줄 나누기에서는 자간이 글자 크기의 25%를 넘게 벌어져야 하는 줄은 억지로 맞추지 않는다.
-      if(quote.dataset.split&&current+gap/count>parseFloat(getComputedStyle(line).fontSize)*.25){line.style.removeProperty('letter-spacing');break;}
+      if(quote.dataset.split&&current+gap/count>parseFloat(getComputedStyle(line).fontSize)*(matchMedia('(min-width:901px)').matches?.25:.15)){line.style.removeProperty('letter-spacing');break;}
       line.style.letterSpacing=Math.max(0,current+gap/count)+'px';
       if(current+gap/count<=0)break;
     }
@@ -337,9 +359,7 @@ function sizeTodayHeading(){
   heading.style.removeProperty('margin-left');
   const monthInk=glyphBox($('month-name')),yearInk=[glyphBox(year),glyphBox(year,true)].filter(Boolean);
   const inkLeft=monthInk?monthInk.left:month.getBoundingClientRect().left,inkRight=yearInk.length?Math.max(...yearInk.map(g=>g.right)):year.getBoundingClientRect().right;
-  // 세로 배치(≤900px)에서는 날짜·문구가 월 글자 오른쪽에 놓이므로, 그 칸의 폭에 맞춘다.
-  const stacked=!matchMedia('(min-width:901px)').matches,panelBox=$('today-panel').getBoundingClientRect();
-  const lineLeft=stacked?panelBox.left:inkLeft,target=stacked?panelBox.width-1:inkRight-inkLeft;
+  const lineLeft=inkLeft,target=inkRight-inkLeft;
   const inkWidth=()=>{const g=glyphBox(time);return g?g.right-g.left:time.getBoundingClientRect().width};let low=6,high=64;
   while(high-low>.05){const size=(low+high)/2;heading.style.fontSize=size+'px';if(inkWidth()<=target)low=size;else high=size;}
   heading.style.fontSize=low+'px';
@@ -355,6 +375,19 @@ function alignMiniHead(){
   const head=document.querySelector('.mini-head'),weeks=document.querySelectorAll('.mini-grid .mini-week');
   if(!head||weeks.length<7)return;
   head.style.paddingLeft=head.style.paddingRight='0px';
+  const grid=document.querySelector('.mini-grid');
+  if(grid){
+    grid.style.removeProperty('margin-left');grid.style.removeProperty('margin-right');
+    if(!matchMedia('(min-width:901px)').matches){
+      // 사용자 검토: 세로 배치에서 미니 달력의 Mo·Su 글자선이 위·아래 경기 영역의 좌우 끝선과 맞아야 한다.
+      const box=$('mini-next').getBoundingClientRect();
+      for(let pass=0;pass<3;pass++){
+        const mo=glyphBox(weeks[0]),su=glyphBox(weeks[6]);if(!mo||!su)break;
+        const l=(parseFloat(grid.style.marginLeft)||0)-(mo.left-box.left),r=(parseFloat(grid.style.marginRight)||0)-(box.right-su.right);
+        grid.style.marginLeft=l+'px';grid.style.marginRight=r+'px';
+      }
+    }
+  }
   const label=glyphBox(head.querySelector('span')),month=glyphBox(head.querySelector('strong')),mo=glyphBox(weeks[0]),su=glyphBox(weeks[6]);
   if(!label||!month||!mo||!su)return;
   head.style.paddingLeft=Math.max(0,mo.left-label.left)+'px';

@@ -412,3 +412,14 @@
 @media(741px <= width <= 900px){.month-lockup h1{font-size:15vw}}
 @media(max-width:740px){.month-lockup h1{font-size:clamp(56px,20vw,150px)}}
 @media(max-width:900px){.calendar-cover .today-panel p{font-size:clamp(12px,3.4vw,18px)}}
+/* 2026-12-12 사용자 결정(재수정): 세로 배치는 왼쪽 열에 월 글자와 그 아래 날짜·시간 줄, 오른쪽 열에 오늘의 문구만 둔다.
+   문구는 글씨를 키워 왼쪽 묶음과 위아래를 맞추고(app.js), 미니 달력은 아래 전체 폭에서 Mo·Su 글자선을 좌우 끝선에 맞춘다. */
+@media(max-width:900px){
+  .cover-left{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:start}
+  .cover-left .month-lockup{grid-area:1/1}
+  .calendar-cover .today-panel{display:contents}
+  .calendar-cover .today-panel .today-heading{grid-area:2/1;margin-top:clamp(6px,1.5vw,12px)}
+  .calendar-cover .today-panel p{grid-area:1/2/3/3;align-self:start;margin:0;display:flex;flex-direction:column;justify-content:space-between}
+  .calendar-cover .today-panel p .quote-line{display:block}
+}
+@media(max-width:900px){.calendar-cover .mini-calendar{overflow:hidden}}
