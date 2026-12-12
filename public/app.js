@@ -410,6 +410,9 @@ function sizeTodayHeading(){
   if(!month||!year)return;
   // 사용자 결정(2026-12-12): 세로 배치에서 [큰 월 글자+날짜·시간] : [문구] = 4.2 : 5.8. 큰 월 글자 묶음이 왼쪽 42% 칸 폭을 채우도록 글자 크기를 맞춘다.
   const h1=$('month-name');h1.style.removeProperty('font-size');
+  // 사용자 요청(2026-12-12): 모바일에서 동그라미 안 월 숫자와 아래 연도(2026)의 세로 가운데 선을 맞춘다(여백을 바꿔도 어긋나지 않게 실제 위치로 계산).
+  const circle=$('month-number');year.style.removeProperty('margin-left');
+  if(circle&&matchMedia('(max-width:740px)').matches){const a=circle.getBoundingClientRect(),b=year.getBoundingClientRect();if(a.width&&b.width)year.style.marginLeft=parseFloat(getComputedStyle(year).marginLeft)+(a.left+a.right)/2-(b.left+b.right)/2+'px';}
   if(!matchMedia('(min-width:901px)').matches){
     for(let pass=0;pass<3;pass++){
       const column=month.parentElement.getBoundingClientRect().width*.42-(parseFloat(getComputedStyle(month.parentElement).columnGap)||0)*.42;
