@@ -422,4 +422,5 @@
   .calendar-cover .today-panel p{grid-area:1/2/3/3;align-self:start;margin:0;display:flex;flex-direction:column;justify-content:space-between}
   .calendar-cover .today-panel p .quote-line{display:block}
 }
-@media(max-width:900px){.calendar-cover .mini-calendar{overflow:hidden}}
+/* 미니 달력 격자의 좌우 음수 여백만 잘라 가로 넘침을 막는다. 세로는 자르지 않는다(이달의 경기수 글자 잘림 수정). */
+@media(max-width:900px){.calendar-cover .mini-calendar{overflow-x:clip;overflow-y:visible}}
