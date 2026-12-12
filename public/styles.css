@@ -449,3 +449,5 @@
 @media(max-width:900px){.cover-left{column-gap:clamp(16px,4.5vw,40px)}}
 /* 2026-12-12 사용자 요청: 세로 배치에서 미니 달력(이달의 경기수 포함)과 월간 경기 목록 제목 사이 여백을 넓힌다. */
 @media(max-width:900px){.calendar-cover #month-agenda-title{margin-top:clamp(10px,3vw,24px)}}
+/* 2026-12-12 사용자 결정: 모바일(≤740px)에서는 작은 캘린더와 이달의 경기수를 표시하지 않는다(아래 큰 달력과 경기 목록으로 충분). */
+@media(max-width:740px){.calendar-cover .cover-aside{display:none}.calendar-cover #month-agenda-title{margin-top:0}}
