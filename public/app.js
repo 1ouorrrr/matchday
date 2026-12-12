@@ -297,23 +297,28 @@ function fitDailyQuote(){
 // 사용자 요청(세로 배치 ≤900px): 문구는 월 글자 오른쪽에 두고, 글씨를 키워 왼쪽 묶음(월 글자 윗선~날짜·시간 줄 아랫선)과
 // 위아래 높이를 맞춘다. 닉네임은 'ㅇㅇ님, 문구'로 이어 쓰고, 각 줄은 자간으로 칸 폭에 맞춘다.
 function fitStackedQuote(quote,limit){
+  // 사용자 결정(세로 배치): 닉네임 / 첫 문장 / 둘째 문장 3줄 고정. 문장 안에서는 줄을 바꾸지 않고,
+  // 가장 긴 줄이 오른쪽 칸 폭에 꼭 맞는 글씨 크기를 계산한다(오른쪽 여백 없음, 4번째 줄 없음). 자간은 모든 줄 동일.
   quote.style.removeProperty('height');quote.style.removeProperty('margin-top');
   const month=glyphBox($('month-name')),clock=glyphBox($('today-clock'));
   if(!month||!clock)return;
-  const targetH=clock.bottom-month.top;
-  const span=()=>{const ls=quote.querySelectorAll('.quote-line'),a=glyphBox(ls[0]),b=glyphBox(ls[ls.length-1],true);return a&&b?b.bottom-a.top:Infinity;};
-  const render=size=>{quote.style.fontSize=size+'px';quote.dataset.split='1';quote.innerHTML=flowQuoteMarkup(quote,limit);};
-  // 줄 수가 크기에 따라 계단식으로 바뀌므로, 크기를 차례로 재 보고 왼쪽 높이를 가장 꽉 채우는(빈틈이 가장 작은) 크기를 고른다.
-  const cap=Math.max(14,Math.min(46,targetH/2.2));let best=12,bestSpan=-1;
-  for(let size=12;size<=cap;size+=.5){render(size);const h=span();if(h<=targetH&&h>bestSpan){best=size;bestSpan=h;}}
-  // 사용자 검토: 왼쪽 묶음 높이를 꽉 채우는 크기로 한다(위아래 여백 최소).
-  render(best);
-  // 사용자 결정: 세로 배치에서는 닉네임과 문구 모든 줄의 자간을 같게 둔다(줄마다 자간으로 늘리지 않음).
-  // 첫 줄 글자 윗선 = 월 글자 윗선, 마지막 줄 글자 아랫선 = 날짜·시간 줄 아랫선이 되도록 줄 간격을 벌린다.
-  // 사용자 결정: 위아래 선을 억지로 맞추지 않고, 왼쪽 묶음(월 글자 윗선~날짜·시간 줄 아랫선)의 세로 가운데에 둔다.
-  // 
-  const extra=targetH-span(),first=glyphBox(quote.querySelector('.quote-line'));
-  if(first&&Number.isFinite(extra))quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(first.top-month.top)+Math.max(0,extra)/2)+'px';
+  delete quote.dataset.split;
+  quote.innerHTML=stackedQuoteMarkup(quote);
+  const lines=[...quote.querySelectorAll('.quote-line')];
+  const widest=()=>Math.max(...lines.map(line=>line.getBoundingClientRect().width));
+  let low=6,high=60;
+  while(high-low>.1){const size=(low+high)/2;quote.style.fontSize=size+'px';if(widest()<=limit)low=size;else high=size;}
+  quote.style.fontSize=low+'px';
+  // 왼쪽 묶음(월 글자 윗선~날짜·시간 줄 아랫선)의 세로 가운데에 둔다.
+  const first=glyphBox(lines[0]),last=glyphBox(lines[lines.length-1],true);
+  if(first&&last){const extra=(clock.bottom-month.top)-(last.bottom-first.top);quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(first.top-month.top)+extra/2)+'px';}
+}
+function stackedQuoteMarkup(quote){
+  const text=dailyQuote(quote.dataset.quoteDate,!!quote.dataset.quoteGame),game=!!quote.dataset.quoteGame;
+  const emoji=game?'📣':text.includes('휴식')?'🫧':text.includes('쉬어')?'🍊':text.includes('에너지')?'⚡':text.includes('즐거움')?'🍀':'✨';
+  const sentences=text.trim().split(/(?<=[.!?])\s+/);
+  const nick=state.user?'<span class="quote-line quote-nick-line"><strong class="quote-nickname">'+esc(state.user.nickname+'님,')+'</strong></span>':'';
+  return nick+sentences.map((sentence,i)=>'<span class="quote-line">'+(i===sentences.length-1?quoteTail(sentence,emoji):esc(sentence))+'</span>').join('');
 }
 // 사용자 요청: 문구 각 줄의 자간을 넓혀 위의 날짜·시간 줄과 가로 길이를 맞춘다(줄바꿈 모드에서는 하지 않는다).
 function justifyQuoteLines(quote,lines){
