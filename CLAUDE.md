@@ -52,6 +52,7 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 | 기기 일정 사본(IndexedDB) | 완료 | `public/cache.js` | AI_LOG 2026-12-11 |
 | Supabase DB·RLS | 완료, 클라우드 검증 27/27 | `supabase/migrations/*.sql`, `scripts/verify-cloud-api.mjs` | AI_LOG 2026-12-12 |
 | 빈 기본 달력·T1은 추가 시에만·모바일 표지 비율 | 완료 | `server/supabase-store.js`, `public/app.js`, `public/styles.css` | AI_LOG 2026-12-12 (Claude Code) |
+| 오늘 경기 SOON·월간 목록(모바일 포함)·응원 문구·계정별 기기 저장본 | 완료(Codex 개발, Claude Code 검토·배포) | `public/app.js`, `public/cache.js`, `public/styles.css` | AI_LOG 2026-12-12 |
 | Claude Code 훅·서브에이전트·dev-log 스킬 | 완료 | `.claude/` | AI_LOG 2026-12-12 (Claude Code) |
 | GitHub 저장소·푸시 | 진행(https://github.com/1ouorrrr/matchday) | — | AI_LOG 2026-12-12 (Claude Code) |
 | Vercel 배포 | 완료(https://matchday-nine-self.vercel.app) | `vercel.json`, `api/index.js` | AI_LOG 2026-12-12 (Claude Code) |
