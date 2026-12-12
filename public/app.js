@@ -275,7 +275,7 @@ function fitTodayGame(){
     button.style.letterSpacing=Math.max(0,(parseFloat(button.style.letterSpacing)||0)+gap/count)+'px';
   }
 }
-const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function updateTodayClock(){const el=$('today-clock');if(el){el.dateTime=new Date().toISOString();el.textContent=todayKST().replaceAll('-','.')+' '+clockFormat.format(new Date())+' KST';}}
 function fitDailyQuote(){
   const quote=$('today-panel').querySelector('p:has(.quote-line)');
@@ -430,7 +430,7 @@ new ResizeObserver(alignMiniHead).observe($('mini-next'));
 document.fonts.addEventListener('loadingdone',alignMiniHead);
 document.fonts.addEventListener('loadingdone',sizeTodayHeading);
 new MutationObserver(()=>{updateTodayClock();sizeTodayHeading();}).observe($('today-panel'),{childList:true});
-// 사용자 요청: 초 단위까지 표시한다. 글자 크기 재계산은 분이 바뀔 때만 한다.
+// 사용자 결정(2026-12-12): 초는 표시하지 않는다(분까지). 짧아진 줄은 DEC~2026 폭에 맞춰 글씨가 커진다. 글자 크기 재계산은 분이 바뀔 때만 한다.
 setInterval(()=>{updateTodayClock();if(new Date().getSeconds()===0)sizeTodayHeading();},1000);
 document.fonts.ready.then(sizeTodayHeading);
 window.addEventListener("resize",sizeTodayHeading);
@@ -546,7 +546,7 @@ $('calendar').onkeydown=e=>{if(e.target.closest('.day-events'))return;if(!['Arro
 $('close-detail').onclick=()=>$('detail').close();$('close-sources').onclick=()=>$('sources').close();
 $('add-dataset').onclick=openAdd;$('close-add').onclick=()=>$('add-dialog').close();
 $('auto-sport').onchange=updateCompetitionChoices;
-$('auto-competition').oninput=()=>{++teamLoadVersion;$('auto-provider').value='';$('auto-team').disabled=true;$('collect-submit').disabled=true;$('competition-guess').hidden=true;clearTimeout(competitionTimer);competitionTimer=setTimeout(()=>resolveCompetition(true),700);};
+$('auto-competition').oninput=()=>{++teamLoadVersion;$('auto-provider').value='';$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';$('auto-team').disabled=true;$('collect-submit').disabled=true;$('competition-guess').hidden=true;clearTimeout(competitionTimer);competitionTimer=setTimeout(()=>resolveCompetition(true),700);};
 $('auto-competition').onchange=()=>{clearTimeout(competitionTimer);resolveCompetition(true);};
 $('auto-competition').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(competitionTimer);resolveCompetition(true);}};
 $('competition-guess-yes').onclick=()=>{const p=providerChoices.find(p=>p.id===$('competition-guess').dataset.provider);if(p)applyCompetition(p);};
