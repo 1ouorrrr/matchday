@@ -487,3 +487,9 @@
 /* 2026-12-12 사용자 요청: 곧 시작할 경기 제목 줄에 '현재 시간 기준으로 경기가 변경됩니다'를 작게. */
 .today-feature-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .today-feature-note{font-size:max(10px,.6em);font-weight:500;letter-spacing:0;opacity:.7;white-space:nowrap}
+/* 2026-12-12 사용자 요청: 이달의 캘린더 날짜 칸 안 경기 아이템 글씨를 키운다(PC 12→14px, 모바일 7.5~8→10px). */
+#calendar .stacked-teams{font-size:14px}
+#calendar .stacked-vs{font-size:10px}
+#calendar .stacked-time{font-size:12px}
+@media(max-width:740px){#calendar .stacked-teams{font-size:10.5px;letter-spacing:-.4px}#calendar .stacked-vs{font-size:7.5px}#calendar .stacked-time{font-size:10px}}
+@media(max-width:460px){#calendar .stacked-teams{font-size:10px;letter-spacing:-.45px}#calendar .stacked-vs{font-size:7px}#calendar .stacked-time{font-size:9.5px}}
