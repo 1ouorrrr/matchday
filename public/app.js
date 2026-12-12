@@ -227,7 +227,7 @@ function renderToday(){
   const markup=m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}" aria-label="오늘 경기 ${esc(teamShort(m.team1))} 대 ${esc(teamShort(m.team2))} ${esc(m.time)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small class="${statusLabel(m)==='D-DAY'?'soon':''}">${statusLabel(m)==='D-DAY'?'SOON':esc(statusLabel(m))}</small></div>`:'';
   if(feature.innerHTML!==markup)feature.innerHTML=markup;
 }
-const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function updateTodayClock(){const el=$('today-clock');if(el){el.dateTime=new Date().toISOString();el.textContent=todayKST().replaceAll('-','.')+' '+clockFormat.format(new Date())+' KST';}}
 function fitDailyQuote(){
   const quote=$('today-panel').querySelector('p:has(.quote-line)');
@@ -265,9 +265,14 @@ function sizeTodayHeading(){
   const time=$('today-clock');
   if(!time||!time.textContent)return;
   // 사용자 요청: 날짜·시간 한 줄이 위의 월 글자(DEC~2026) 묶음과 같은 가로 길이가 되도록 글자 크기를 맞춘다.
-  const target=year.getBoundingClientRect().right-month.getBoundingClientRect().left;let low=6,high=64;
-  while(high-low>.05){const size=(low+high)/2;heading.style.fontSize=size+'px';if(time.getBoundingClientRect().width<=target)low=size;else high=size;}
+  // 상자가 아니라 실제 글자 잉크 기준: DEC의 D 왼쪽 선 ~ 2026 오른쪽 선.
+  heading.style.removeProperty('margin-left');
+  const monthInk=glyphBox($('month-name')),yearInk=[glyphBox(year),glyphBox(year,true)].filter(Boolean);
+  const inkLeft=monthInk?monthInk.left:month.getBoundingClientRect().left,inkRight=yearInk.length?Math.max(...yearInk.map(g=>g.right)):year.getBoundingClientRect().right;
+  const target=inkRight-inkLeft,inkWidth=()=>{const g=glyphBox(time);return g?g.right-g.left:time.getBoundingClientRect().width};let low=6,high=64;
+  while(high-low>.05){const size=(low+high)/2;heading.style.fontSize=size+'px';if(inkWidth()<=target)low=size;else high=size;}
   heading.style.fontSize=low+'px';
+  const timeInk=glyphBox(time);if(timeInk)heading.style.marginLeft=(inkLeft-timeInk.left)+'px';
   fitDailyQuote();
   alignMonthAgenda();
 }
@@ -276,7 +281,8 @@ new ResizeObserver(sizeTodayHeading).observe(document.querySelector('.month-lock
 new ResizeObserver(fitDailyQuote).observe($('mini-next'));
 document.fonts.addEventListener('loadingdone',sizeTodayHeading);
 new MutationObserver(()=>{updateTodayClock();sizeTodayHeading();}).observe($('today-panel'),{childList:true});
-setInterval(()=>{updateTodayClock();sizeTodayHeading();},30000);
+// 사용자 요청: 초 단위까지 표시한다. 글자 크기 재계산은 분이 바뀔 때만 한다.
+setInterval(()=>{updateTodayClock();if(new Date().getSeconds()===0)sizeTodayHeading();},1000);
 document.fonts.ready.then(sizeTodayHeading);
 window.addEventListener("resize",sizeTodayHeading);
 let providerChoices=[],teamLoadVersion=0,competitionTimer,autoTeams=[];
@@ -464,7 +470,8 @@ function glyphBox(el,last=false){
   glyphCanvas.font=`${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
   const m=glyphCanvas.measureText(pick.textContent.trim()),scale=rect.height/(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent);
   const baseline=rect.top+m.fontBoundingBoxAscent*scale;
-  return {top:baseline-m.actualBoundingBoxAscent*scale,bottom:baseline+m.actualBoundingBoxDescent*scale};
+  const em=rect.width/m.width; // 가로는 실제 그려진 폭으로 환산한다(가로 변형·줄 높이 반올림 영향 없음).
+  return {top:baseline-m.actualBoundingBoxAscent*scale,bottom:baseline+m.actualBoundingBoxDescent*scale,left:rect.left-m.actualBoundingBoxLeft*em,right:rect.left+m.actualBoundingBoxRight*em};
 }
 // PC: the month letters and the mini calendar drop to the top line of the middle block (the next game),
 // and the middle block ends on the daily quote's last line.
