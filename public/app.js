@@ -381,19 +381,7 @@ function alignMiniHead(){
   const head=document.querySelector('.mini-head'),weeks=document.querySelectorAll('.mini-grid .mini-week');
   if(!head||weeks.length<7)return;
   head.style.paddingLeft=head.style.paddingRight='0px';
-  const grid=document.querySelector('.mini-grid');
-  if(grid){
-    grid.style.removeProperty('margin-left');grid.style.removeProperty('margin-right');
-    if(!matchMedia('(min-width:901px)').matches){
-      // 사용자 검토: 세로 배치에서 미니 달력의 Mo·Su 글자선이 위·아래 경기 영역의 좌우 끝선과 맞아야 한다.
-      const box=$('mini-next').getBoundingClientRect();
-      for(let pass=0;pass<3;pass++){
-        const mo=glyphBox(weeks[0]),su=glyphBox(weeks[6]);if(!mo||!su)break;
-        const l=(parseFloat(grid.style.marginLeft)||0)-(mo.left-box.left),r=(parseFloat(grid.style.marginRight)||0)-(box.right-su.right);
-        grid.style.marginLeft=l+'px';grid.style.marginRight=r+'px';
-      }
-    }
-  }
+
   const label=glyphBox(head.querySelector('span')),month=glyphBox(head.querySelector('strong')),mo=glyphBox(weeks[0]),su=glyphBox(weeks[6]);
   if(!label||!month||!mo||!su)return;
   head.style.paddingLeft=Math.max(0,mo.left-label.left)+'px';

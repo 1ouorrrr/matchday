@@ -433,3 +433,5 @@
   .calendar-cover #month-agenda-title{grid-column:1/-1;grid-row:4}
   .calendar-cover #month-agenda-list{grid-column:1/-1;grid-row:5}
 }
+/* 2026-12-12 사용자 검토: 세로 배치 미니 달력이 가로를 꽉 채우면 읽기 어려워 좌우 여백을 둔다(끝선 맞춤 철회). */
+@media(max-width:900px){.calendar-cover .cover-aside{padding-inline:clamp(14px,6vw,56px)}}
