@@ -228,7 +228,7 @@ function fitDailyQuote(){
   const quote=$('today-panel').querySelector('p:has(.quote-line)');
   if(!quote)return;
   quote.style.removeProperty('font-size');
-  quote.classList.remove('quote-wide');
+  quote.classList.remove('quote-wide','quote-wrap');
   const lines=quote.querySelectorAll('.quote-line');
   const width=()=>Math.max(...Array.from(lines,line=>line.getBoundingClientRect().width));
   const available=()=>quote.getBoundingClientRect().width-1;
@@ -248,6 +248,8 @@ function fitDailyQuote(){
     else high=size;
   }
   quote.style.fontSize=low+'px';
+  // 모바일 반반 배치에서는 12px 아래로 줄이지 않고 문장 안에서 줄을 바꾼다.
+  if(low<12&&matchMedia('(max-width:740px)').matches){quote.style.fontSize='12px';quote.classList.add('quote-wrap');}
 }
 function sizeTodayHeading(){
   const month=document.querySelector('.month-lockup'),year=$('year'),heading=document.querySelector('.today-heading');

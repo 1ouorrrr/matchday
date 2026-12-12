@@ -333,3 +333,24 @@
 .today-panel .today-heading .today-date{letter-spacing:0;font-weight:700;line-height:1.15}
 .today-panel .today-heading{line-height:1.15}
 .today-panel .today-heading{max-width:none}
+/* 2026-12-12 사용자 요청: 세로로 쌓이는 화면(900px 이하)에서는 윗줄을 날짜·오늘의 문구 | 미니 달력 반반으로 나누고,
+   폭에 비례한 간격을 둔다. 곧 시작할 경기와 월간 목록은 그 아래 전체 폭을 쓴다. */
+@media(max-width:900px){
+  .calendar-cover{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(20px,5vw,44px);min-height:0}
+  .cover-left{grid-area:1/1;width:auto;min-width:0}
+  .calendar-cover .cover-aside{position:static;grid-area:1/2;width:auto;margin-top:0;min-width:0}
+  .calendar-cover .today-panel{padding-right:0;width:100%}
+  .calendar-cover .today-panel p.quote-wide{width:auto;padding-top:0}
+  .month-lockup{max-width:none}
+  .month-agenda{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:740px){
+  /* 월 글자 묶음이 왼쪽 절반 안에 들어가도록 줄인다. */
+  .month-lockup h1{font-size:clamp(64px,calc(28vw - 12px),175px)}
+}
+@media(741px <= width <= 900px){
+  .calendar-cover .mini-head{font-size:clamp(11px,1.5vw,14px)}
+  .calendar-cover .mini-head strong{font-size:clamp(24px,3.4vw,30px)}
+  .calendar-cover .mini-grid,.calendar-cover .mini-grid .mini-week{font-size:clamp(11px,1.65vw,14px)}
+}
+.today-panel p.quote-wrap .quote-line{width:auto;white-space:normal;word-break:keep-all}
