@@ -322,15 +322,7 @@ function fitStackedQuote(quote,limit){
   let low=6,high=60;
   while(high-low>.1){const size=(low+high)/2;quote.style.fontSize=size+'px';if(widest()<=limit)low=size;else high=size;}
   quote.style.fontSize=low+'px';
-  // 사용자 결정(2026-12-12): 무슨 일이 있어도 첫째·둘째 문장 줄은 자간을 넓혀 오른쪽 칸 가로 폭을 꽉 채운다(닉네임 줄 제외).
-  for(const line of lines){
-    if(line.classList.contains('quote-nick-line'))continue;
-    const count=[...line.textContent.replace(/\s+$/,'')].length;if(count<2)continue;
-    for(let pass=0;pass<4;pass++){
-      const gap=limit-line.getBoundingClientRect().width;if(Math.abs(gap)<.3)break;
-      line.style.letterSpacing=(parseFloat(getComputedStyle(line).letterSpacing)||0)+gap/count+'px';
-    }
-  }
+  // 사용자 결정(2026-12-12): 닉네임·첫째·둘째 줄의 자간은 모두 같게(-0.04em) 두고, 가장 긴 줄이 칸 폭을 꽉 채우도록 글씨 크기만 맞춘다.
   // 사용자 요청: 줄 간격을 넓혀 첫 줄 윗선=월 글자 윗선, 마지막 줄 아랫선=날짜·시간 줄 아랫선이 되게 위아래 여백을 채운다.
   const first=glyphBox(lines[0]),last=glyphBox(lines[lines.length-1],true);
   if(first&&last){
@@ -774,7 +766,9 @@ function showMemoTooltip(element){
  memoTooltip.innerHTML='<svg class="memo-pixel-frame" aria-hidden="true" focusable="false"><path class="memo-pixel-shadow"></path><path class="memo-pixel-outline"></path></svg><div class="memo-tooltip-content">'+rows.map(m=>'<p class="memo-tooltip-note">'+esc(m.note)+'</p>').join('')+'</div>';
  memoTooltip.style.setProperty('--memo-accent',fixtureColor(rows[0]));memoTooltip.hidden=false;
  const rect=memoAnchor.getBoundingClientRect(),width=memoTooltip.offsetWidth,height=memoTooltip.offsetHeight,gap=12;
- const left=Math.max(10,Math.min(innerWidth-width-10,rect.left+rect.width/2-width*.3));
+ // 사용자 결정(2026-12-12): 하루에 경기가 여러 개면 위 경기를 가리지 않도록 말풍선을 날짜 칸 오른쪽에 띄운다(공간이 없으면 왼쪽).
+ const cell=(memoAnchor.closest('.day')||memoAnchor).getBoundingClientRect();
+ const left=cell.right-14+width<=innerWidth-10?cell.right-14:Math.max(10,cell.left+14-width);
  const below=rect.top<height+gap+10;
  // Overlap only the cell's blank edge, keeping date and fixture text clear.
  const textNodes=memoAnchor.matches('.day')?[...memoAnchor.querySelectorAll('.day-num,.day-event,.stacked-event')]:[...memoAnchor.children];
