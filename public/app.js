@@ -753,7 +753,7 @@ function sizeMonthAgenda(){
    const shown=[...list.querySelectorAll('.agenda-row')].slice(0,3);
    list.style.maxHeight=Math.ceil(shown.reduce((sum,r)=>sum+r.getBoundingClientRect().height,0))+'px';
  }
- if(!panel.clientHeight){markAgendaOverflow();return;}
+ if(!panel.clientHeight){scrollAgendaToNext(list);markAgendaOverflow();return;}
  list.style.height='';list.style.removeProperty('--agenda-row-h');
  alignMonthAgenda();
  const row=list.querySelector('.agenda-row'),available=list.clientHeight;
@@ -762,9 +762,13 @@ function sizeMonthAgenda(){
    const natural=row.getBoundingClientRect().height,fit=Math.max(1,Math.round(available/natural));
    if(list.querySelectorAll('.agenda-row').length>=fit)list.style.setProperty('--agenda-row-h',available/fit+'px');
  }
- const next=list.querySelector('.agenda-row:not(.is-past)');
- list.scrollTop=next?list.scrollTop+next.getBoundingClientRect().top-list.getBoundingClientRect().top:0;
+ scrollAgendaToNext(list);
  markAgendaOverflow();
+}
+// 사용자 결정: 이달의 경기 일정은 아직 시작하지 않은 가장 가까운 경기가 맨 위에 오게 스크롤한다(모든 화면 폭, 지난 경기는 위로 스크롤하면 보임).
+function scrollAgendaToNext(list){
+ const next=list.querySelector('.agenda-row:not(.is-past)');
+ list.scrollTop=next?list.scrollTop+next.getBoundingClientRect().top-list.getBoundingClientRect().top:list.scrollHeight;
 }
 $('month-agenda-list').addEventListener('scroll',markAgendaOverflow,{passive:true});
 const coverObserver=new ResizeObserver(()=>alignMonthAgenda());
@@ -773,6 +777,8 @@ coverObserver.observe($('today-panel'));
 const agendaObserver=new ResizeObserver(sizeMonthAgenda);
 agendaObserver.observe($('month-agenda'));
 agendaObserver.observe($('today-feature'));
+// 모바일에서는 #month-agenda가 display:contents라 ResizeObserver가 울리지 않는다. 화면 폭이 세로/가로 배치 경계를 넘을 때도 다시 맞추고 다음 경기로 스크롤한다.
+for(const q of ['(min-width:901px)','(min-width:741px)'])matchMedia(q).addEventListener('change',()=>requestAnimationFrame(sizeMonthAgenda));
 
 // Keep the balloon outside the calendar so cell clipping cannot cut off notes.
 const memoTooltip=document.createElement('div');
