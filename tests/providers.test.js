@@ -90,3 +90,21 @@ test('MLB ALL omits team filter and supports a full league season',async()=>{
   assert.equal(new URL(scheduleUrl).searchParams.has('teamId'),false);assert.equal(d.matches.length,2500);
   const {validateSchedule}=await import('../server/database.js');validateSchedule(d);
 });
+
+test('LCK collects every team from Leaguepedia, merges renamed teams and keeps stable match IDs',async()=>{
+  const row=(id,t1,t2,time,page,score1='',score2='',winner='')=>({title:{MatchId:id,Team1:t1,Team2:t2,'DateTime UTC':time,'DateTime UTC__precision':'0',OverviewPage:'LCK/2026 Season/'+page,Tab:'Week 1',Team1Score:score1,Team2Score:score2,Winner:winner,BestOf:'3'}});
+  const rows=[row('A_1','DRX','T1','2026-01-15 08:00:00','Cup','2','1','1'),row('A_2','Kiwoom DRX','Gen.G','2026-08-01 10:00:00','Rounds 3-4'),row('A_3','BRION','HANJIN BRION','2026-08-02 10:00:00','Rounds 3-4'),row('S_1','Team Samsung Telecom','Team CJ Entus Rolster','2026-08-04 09:00:00','Rounds 3-4/Classic Showmatch'),row('A_4','Kiwoom DRX','KT Rolster','2026-08-03','Rounds 3-4')];
+  rows[4].title['DateTime UTC__precision']='1';
+  const urls=[];const c=createCollectors(async url=>{urls.push(url);return Response.json({cargoquery:rows});});
+  const teams=await c.teams('lp-lck',2026);
+  assert.deepEqual(teams.map(t=>t.id),['T1','GEN','KT','DRX','BRO']);assert.equal(teams.find(t=>t.id==='DRX').name,'키움 DRX');
+  const d=await c.collect({providerId:'lp-lck',teamId:'DRX',year:2026,color:'#123456'});
+  assert.ok(urls.every(url=>url.startsWith('https://lol.fandom.com/api.php?')));
+  assert.equal(d.matches.length,2);assert.equal(d.matches[0].startsAt,'2026-01-15T08:00:00Z');assert.equal(d.matches[0].status,'completed');assert.equal(d.matches[0].score1,2);
+  assert.equal(d.matches[1].status,'scheduled');assert.match(d.coverage,/미확정 1경기 제외/);assert.equal(d.syncSource.providerId,'lp-lck');
+  const again=await createCollectors(async()=>Response.json({cargoquery:rows.map(r=>r.title.MatchId==='A_2'?{title:{...r.title,'DateTime UTC':'2026-08-01 12:00:00'}}:r)})).collect({providerId:'lp-lck',teamId:'DRX',year:2026,color:'#123456'});
+  assert.equal(again.matches[1].id,d.matches[1].id);
+  await assert.rejects(()=>c.collect({providerId:'lp-lck',teamId:'../x',year:2026,color:'#123456'}),/연도·팀·색상/);
+  const {validateSchedule}=await import('../server/database.js');validateSchedule(d);
+  assert.equal(providerList().some(p=>p.id==='panda-lck'),false);
+});

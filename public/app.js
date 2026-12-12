@@ -442,19 +442,47 @@ function updateTeamAvailability(){
   if(t?.availabilityNote)$('provider-note').textContent=t.availabilityNote;
   if(t?.local)$('provider-note').textContent=t.id==='ALL'?'ALL은 현재 저장된 T1 관련 26경기를 표시합니다. LCK 전체 일정은 아직 연결되지 않았습니다.':t.collectable?'현재 저장된 T1 정규 라운드 1~4의 26경기를 추가합니다. 새 일정 자동 수집은 API 연결이 필요합니다.':'팀 선택은 가능하지만, 현재 저장된 일정은 T1 경기뿐입니다. 이 팀의 전체 일정은 API 연결 후 추가할 수 있습니다.';
 }
-const competitionAliases={'espn-epl':['프리미어리그','프리미어 리그','Premier League'],'espn-laliga':['La Liga','LaLiga'],'espn-bundesliga':['Bundesliga'],'espn-seriea':['Serie A','세리에A'],'mlb':['메이저리그'],'panda-lck':['롤챔스'],'riot-worlds':['Worlds','World Championship','월즈']};
+// 사용자 결정: 확실한 대회 이름·별칭은 묻지 않고 정식 이름으로 바꿔 바로 팀을 받아온다. 오타는 가장 가까운 대회를 추측해 확인을 받는다.
+const competitionAliases={'espn-epl':['프리미어리그','프리미어 리그','Premier League','EPL','이피엘','잉글랜드 프리미어리그'],'espn-laliga':['La Liga','LaLiga','라 리가','스페인 리그'],'espn-bundesliga':['Bundesliga','분데스','독일 리그'],'espn-seriea':['Serie A','세리에A','세리에','이탈리아 리그'],'mlb':['메이저리그','메이저 리그','엠엘비','미국 프로야구','Major League Baseball'],'lp-lck':['롤챔스','엘씨케이','엘시케이','LoL Champions Korea','LCK컵','LCK 컵','롤 챔피언스 코리아','챔피언스 코리아'],'riot-worlds':['Worlds','World Championship','월즈','롤드컵','월드 챔피언십','롤 월드 챔피언십']};
 const normalizeCompetition=text=>text.trim().toLowerCase().replace(/[\s·-]+/g,'');
 function currentProviders(){return providerChoices.filter(p=>p.sport===$('auto-sport').value&&(p.sport!=='esports'||p.game==='lol'));}
-function updateCompetitionChoices(){
-  clearTimeout(competitionTimer);$('auto-competition').value='';
+function allProviders(){return providerChoices.filter(p=>p.sport!=='esports'||p.game==='lol');}
+const providerNames=p=>[p.competition,...(competitionAliases[p.id]||[])];
+// 한글은 자모로 풀어 비교해 '롤챔쓰'처럼 받침·쌍자음 오타도 가깝게 본다.
+function jamo(text){let out='';for(const ch of text){const c=ch.charCodeAt(0)-0xac00;if(c>=0&&c<11172)out+=String.fromCharCode(0x1100+Math.floor(c/588),0x1161+Math.floor(c%588/28))+(c%28?String.fromCharCode(0x11a7+c%28):'');else out+=ch;}return out;}
+function editDistance(a,b){const row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const cur=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=cur;}}return row[b.length];}
+function guessCompetition(text){
+  const value=jamo(normalizeCompetition(text));if(value.length<2)return null;
+  let best=null;
+  for(const p of allProviders())for(const name of providerNames(p)){
+    const target=jamo(normalizeCompetition(name)),distance=editDistance(value,target),score=1-distance/Math.max(value.length,target.length);
+    if(!best||score>best.score)best={provider:p,score};
+  }
+  return best&&best.score>=.5?best.provider:null;
+}
+function applyCompetition(p){
+  $('competition-guess').hidden=true;
+  if($('auto-sport').value!==p.sport){$('auto-sport').value=p.sport;updateCompetitionChoices(true);}
+  $('auto-competition').value=p.competition;resolveCompetition();
+}
+function updateCompetitionChoices(keepValue=false){
+  clearTimeout(competitionTimer);if(!keepValue)$('auto-competition').value='';$('competition-guess').hidden=true;
   const choices=currentProviders();
   $('competition-suggestions').innerHTML=choices.map(p=>'<button type="button" data-competition="'+esc(p.competition)+'">'+esc(p.competition)+'</button>').join('');
   $('auto-competition').placeholder={football:'예: EPL, 라리가',baseball:'예: MLB',esports:'예: LCK'}[$('auto-sport').value];
-  resolveCompetition();
+  if(!keepValue)resolveCompetition();
 }
-function resolveCompetition(){
+function resolveCompetition(guess=false){
   const value=normalizeCompetition($('auto-competition').value);
-  const p=currentProviders().find(p=>[p.competition,...(competitionAliases[p.id]||[])].some(name=>normalizeCompetition(name)===value));
+  $('competition-guess').hidden=true;
+  let p=currentProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value));
+  if(!p&&value){
+    // 다른 종목의 확실한 이름(예: 축구 선택 중 LCK 입력)이면 종목까지 바꿔 바로 진행한다.
+    const exact=allProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value));
+    if(exact){applyCompetition(exact);return;}
+    const near=guess&&guessCompetition($('auto-competition').value);
+    if(near){$('competition-guess-text').textContent=`'${$('auto-competition').value.trim()}' — ${near.label.replace(' · ',' ')} 대회가 맞습니까?`;$('competition-guess').hidden=false;$('competition-guess').dataset.provider=near.id;}
+  }else if(p&&$('auto-competition').value!==p.competition)$('auto-competition').value=p.competition;
   $('auto-provider').value=p?.id||'';
   for(const button of $('competition-suggestions').querySelectorAll('button'))button.setAttribute('aria-pressed',String(!!p&&button.dataset.competition===p.competition));
   loadAutoTeams();
@@ -464,11 +492,13 @@ async function loadAutoTeams(){
   const version=++teamLoadVersion,p=providerChoices.find(p=>p.id===$('auto-provider').value),year=Number($('auto-year').value);
   autoTeams=[];$('collect-submit').textContent='추가하기';
   $('import-error').textContent='';$('auto-team').innerHTML='<option value="">팀 목록 불러오는 중…</option>';$('auto-team').disabled=true;$('collect-submit').disabled=true;
-  $('provider-note').textContent=p?.note||'';
-  if(!p){$('auto-team').innerHTML='<option value="">대회명을 입력해 주세요.</option>';$('provider-note').textContent=$('auto-competition').value.trim()?'이 대회는 자동 수집 제공처가 아직 연결되지 않았습니다. 연결된 추천 대회를 선택하거나 JSON 파일로 추가해 주세요.':'';return;}
+  $('provider-note').classList.remove('is-loading');$('provider-note').textContent=p?.note||'';
+  if(!p){$('auto-team').innerHTML='<option value="">대회명을 입력해 주세요.</option>';$('provider-note').textContent=$('auto-competition').value.trim()&&$('competition-guess').hidden?'아직 연결되지 않은 대회입니다. 위의 대회 버튼 중에서 골라 주세요.':'';return;}
+  // 사용자 결정: 대회가 정해지면 '팀을 받아오는 중' 로딩을 띄우고, 받아오면 완료를 알린 뒤 팀을 고르게 한다.
+  $('provider-note').classList.add('is-loading');$('provider-note').textContent=`${year} ${p.competition} 참가 팀을 받아오는 중입니다…`;
   if(!p.ready&&!(p.id==='panda-lck'&&year===2026)){$('auto-team').innerHTML='<option value="">참가 팀 조회를 위한 API 연결이 필요합니다.</option>';return;}
-  try{const {teams}=await api('/api/providers/teams?'+new URLSearchParams({provider:p.id,year:String(year)}));if(version!==teamLoadVersion)return;if(!teams.length)throw new Error('선택한 연도에 팀 데이터가 없습니다.');autoTeams=teams;$('auto-team').innerHTML=autoTeams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.id==='ALL'||t.name===t.code?'':' ('+esc(t.code)+')'}</option>`).join('');$('auto-team').value=(teams.find(t=>t.collectable!==false)||teams[0]).id;$('auto-team').disabled=false;updateTeamAvailability();if(teams.some(t=>t.cached))$('provider-note').textContent='제공처 연결이 지연되어 저장된 팀 목록을 표시합니다. 일정 추가 시 최신 경기 데이터를 다시 조회합니다.';}
-  catch(e){if(version!==teamLoadVersion)return;$('auto-team').innerHTML='<option value="">팀 목록을 가져오지 못했습니다.</option>';$('import-error').textContent=e.message;}
+  try{const {teams}=await api('/api/providers/teams?'+new URLSearchParams({provider:p.id,year:String(year)}));if(version!==teamLoadVersion)return;if(!teams.length)throw new Error('선택한 연도에 팀 데이터가 없습니다.');$('provider-note').classList.remove('is-loading');$('provider-note').textContent=`${year} ${p.competition} 참가 팀 ${teams.length}개를 받아왔습니다. 팀을 고르고 추가하기를 누르면 그 팀 일정을 받아옵니다.`;autoTeams=teams;$('auto-team').innerHTML=autoTeams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.id==='ALL'||t.name===t.code?'':' ('+esc(t.code)+')'}</option>`).join('');$('auto-team').value=(teams.find(t=>t.collectable!==false)||teams[0]).id;$('auto-team').disabled=false;updateTeamAvailability();if(teams.some(t=>t.cached))$('provider-note').textContent='제공처 연결이 지연되어 저장된 팀 목록을 표시합니다. 일정 추가 시 최신 경기 데이터를 다시 조회합니다.';}
+  catch(e){if(version!==teamLoadVersion)return;$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';$('auto-team').innerHTML='<option value="">팀 목록을 가져오지 못했습니다.</option>';$('import-error').textContent=e.message;}
 }
 const palette=[['코랄','#fa583b'],['머스터드','#efb232'],['올리브','#82a844'],['민트','#2b9d85'],['스카이','#59b9ce'],['블루','#4075bc'],['퍼플','#8b68bd'],['로즈','#c96e9b'],['브라운','#b57b52'],['슬레이트','#607d8b']];
 function usedPaletteColors(){return new Set(state.datasets.map(d=>(d.displayColor||'#fa583b').toLowerCase()));}
@@ -516,8 +546,11 @@ $('calendar').onkeydown=e=>{if(e.target.closest('.day-events'))return;if(!['Arro
 $('close-detail').onclick=()=>$('detail').close();$('close-sources').onclick=()=>$('sources').close();
 $('add-dataset').onclick=openAdd;$('close-add').onclick=()=>$('add-dialog').close();
 $('auto-sport').onchange=updateCompetitionChoices;
-$('auto-competition').oninput=()=>{++teamLoadVersion;$('auto-provider').value='';$('auto-team').disabled=true;$('collect-submit').disabled=true;clearTimeout(competitionTimer);competitionTimer=setTimeout(resolveCompetition,250);};
-$('auto-competition').onchange=()=>{clearTimeout(competitionTimer);resolveCompetition();};
+$('auto-competition').oninput=()=>{++teamLoadVersion;$('auto-provider').value='';$('auto-team').disabled=true;$('collect-submit').disabled=true;$('competition-guess').hidden=true;clearTimeout(competitionTimer);competitionTimer=setTimeout(()=>resolveCompetition(true),700);};
+$('auto-competition').onchange=()=>{clearTimeout(competitionTimer);resolveCompetition(true);};
+$('auto-competition').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(competitionTimer);resolveCompetition(true);}};
+$('competition-guess-yes').onclick=()=>{const p=providerChoices.find(p=>p.id===$('competition-guess').dataset.provider);if(p)applyCompetition(p);};
+$('competition-guess-no').onclick=()=>{$('competition-guess').hidden=true;$('provider-note').textContent='아직 연결되지 않은 대회입니다. 위의 대회 버튼 중에서 골라 주세요.';};
 $('competition-suggestions').onclick=e=>{const button=e.target.closest('[data-competition]');if(!button)return;clearTimeout(competitionTimer);$('auto-competition').value=button.dataset.competition;resolveCompetition();};
 $('auto-year').onchange=loadAutoTeams;
 $('auto-team').onchange=updateTeamAvailability;
@@ -543,19 +576,18 @@ $('team-badges').onclick=async e=>{
  const button=e.target.closest('[data-dataset]');if(button){chooseDataset(button.dataset.dataset).catch(err=>error(err.message));}
 };
 $('add-form').onsubmit=async e=>{
-  e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}if(!$('auto-provider').value||$('auto-team').disabled||$('collect-submit').disabled)return;const local=autoTeams.find(t=>t.id===$('auto-team').value)?.local;$('import-error').textContent='';$('collect-status').textContent=local?'저장된 일정을 추가하고 있습니다…':'일정을 수집하고 검증한 뒤 저장하고 있습니다…';$('collect-submit').disabled=true;
+  e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}if(!$('auto-provider').value||$('auto-team').disabled||$('collect-submit').disabled)return;const local=autoTeams.find(t=>t.id===$('auto-team').value)?.local;$('import-error').textContent='';$('collect-status').textContent=local?'저장된 일정을 추가하고 있습니다…':`${autoTeams.find(t=>t.id===$('auto-team').value)?.name||'선택한 팀'} 일정을 받아오는 중입니다…`;$('collect-submit').disabled=true;
   try{const result=await collectAndSelect({providerId:$('auto-provider').value,teamId:$('auto-team').value,year:Number($('auto-year').value),color:$('new-color').value});$('add-dialog').close();toast(result.reused?'이미 등록된 T1 달력으로 이동했습니다.':local?`저장된 ${result.count}경기를 추가했습니다. 새 일정 자동 수집은 아닙니다.`:`${result.count}경기를 자동 수집해 추가했습니다.`);}
   catch(err){$('import-error').textContent=err.message;}finally{$('collect-status').textContent='';updateTeamAvailability();}
 };
-$('json-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>524288)throw new Error('파일은 512KB 이하로 선택해 주세요.');const text=await file.text();const d=JSON.parse(text);$('json-text').value=text;$('import-preview').textContent=`${d.title||'제목 없음'} · ${d.matches?.length??0}경기 — 추가 시 서버가 형식을 검사합니다.`;}catch(err){$('import-error').textContent=err.message;}};
-$('manual-form').onsubmit=async e=>{e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}$('import-error').textContent='';const button=e.submitter;button.disabled=true;try{const d=JSON.parse($('json-text').value);d.displayColor=$('new-color').value;const result=await api('/api/datasets',{method:'POST',body:JSON.stringify(d)});state.dataset=result.id;await init();$('add-dialog').close();toast(`${result.count}경기를 가져왔습니다.`);}catch(err){$('import-error').textContent=err.message;}finally{button.disabled=false;}};
 function requireLogin(){
   if(state.user&&!state.cacheMode)return true;
   location.assign('/login');return false;
 }
 function renderCacheStatus(){
   $('guest-banner').hidden=!!state.user||!!state.snapshot?.entries.some(entry=>entry.matches?.length);
-  $('device-cache-clear').hidden=!state.snapshot;
+  // 사용자 결정: '이 기기 저장본 삭제'는 로그아웃 상태에서 저장본이 있을 때만 보인다(로그인 중에는 숨김).
+  $('device-cache-clear').hidden=!!state.user||!state.snapshot;
   $('schedule-actions').hidden=!state.user&&!state.snapshot;
 }
 async function updateSnapshot(){

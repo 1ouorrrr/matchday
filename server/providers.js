@@ -1,5 +1,6 @@
 import {createRiotCollector} from './riot.js';
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 const localLck=async()=>JSON.parse(await readFile(new URL('../data/datasets/lck-2026.json',import.meta.url),'utf8'));
 // Every external URL is built from this registry, never from a user-supplied URL.
 const registry=[
@@ -9,13 +10,30 @@ const registry=[
   {id:'espn-bundesliga',label:'축구 · 분데스리가',league:'ger.1',sport:'football'},
   {id:'espn-seriea',label:'축구 · 세리에 A',league:'ita.1',sport:'football'},
   {id:'mlb',label:'야구 · MLB',league:'mlb',sport:'baseball'},
-  {id:'panda-lck',label:'e스포츠 · LCK',league:'LCK',sport:'esports',game:'lol',names:['LCK']},
+  {id:'lp-lck',label:'e스포츠 · LCK',league:'LCK',sport:'esports',game:'lol',verified:true},
+  // 예전에 추가한 달력(저장된 T1 일정·PandaScore)의 일정 갱신용. 새로 추가하는 목록에는 보이지 않는다.
+  {id:'panda-lck',label:'e스포츠 · LCK',league:'LCK',sport:'esports',game:'lol',names:['LCK'],hidden:true},
 ];
+// 2026-12-12 사용자 결정: LCK는 키 없이 받을 수 있는 Leaguepedia(lol.fandom.com) 공개 Cargo API로 전 팀 일정을 받는다.
+// 팀 이름이 시즌 중 바뀌어도(BRION→HANJIN BRION, DRX→Kiwoom DRX) 같은 팀 ID로 묶는다.
+const lckTeams=[
+  ['T1','T1',['T1']],['GEN','젠지',['Gen.G']],['HLE','한화생명e스포츠',['Hanwha Life Esports']],['DK','디플러스 기아',['Dplus Kia','Dplus KIA','DWG KIA']],
+  ['KT','KT 롤스터',['KT Rolster','kt Rolster']],['NS','농심 레드포스',['Nongshim RedForce','NONGSHIM RED FORCE']],['DRX','키움 DRX',['Kiwoom DRX','DRX']],
+  ['BFX','BNK 피어엑스',['BNK FEARX','FearX','BNK FearX']],['BRO','한진 브리온',['HANJIN BRION','BRION','OKSavingsBank BRION']],['DNS','DN 수퍼스',['DN SOOPers','DN Freecs']],
+];
+const lckByName=new Map(lckTeams.flatMap(([id,ko,names])=>names.map(n=>[n.toLowerCase(),{id,ko}])));
+const lckStage={'Cup':'LCK컵','Rounds 1-2':'정규 라운드 1~2','Road to MSI':'Road to MSI','Rounds 3-4':'정규 라운드 3~4','Season Play-In':'플레이-인','Season Playoffs':'플레이오프'};
+function lckTeam(name){
+  const known=lckByName.get(String(name).toLowerCase());
+  if(known)return known;
+  const id=String(name).replace(/[^A-Za-z0-9]/g,'').slice(0,20);
+  return id?{id,ko:String(name).slice(0,60)}:null;
+}
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const aliases={'Arsenal':'아스널','Tottenham Hotspur':'토트넘','Manchester City':'맨체스터 시티','Manchester United':'맨체스터 유나이티드','Liverpool':'리버풀','Chelsea':'첼시','Real Madrid':'레알 마드리드','Barcelona':'바르셀로나','Bayern Munich':'바이에른 뮌헨'};
 const kstDate=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 function provider(id){const p=registry.find(p=>p.id===id);if(!p)throw fail(400,'지원하지 않는 대회입니다. 목록에서 선택해 주세요.');return p;}
-export function providerList(){return registry.map(p=>({...p,competition:p.label.split(' · ')[1],ready:p.verified||p.sport!=='esports'||!!process.env.PANDASCORE_TOKEN,note:p.verified?'2026 공식 참가팀 19개 · 팀별 경기 시각까지 확인 후 추가':p.sport==='esports'?'LoL · '+p.label.split(' · ')[1]+(process.env.PANDASCORE_TOKEN?' / 대회별 참가 팀을 조회합니다.':' / 자동 수집을 위한 서버 API 연결 설정이 필요합니다.'):p.sport==='baseball'?'MLB Stats API · 시범 경기, 정규 시즌 및 포스트시즌 포함':'ESPN 공개 데이터 · 제공처 변경 시 연결이 중단될 수 있음'}));}
+export function providerList(){return registry.filter(p=>!p.hidden).map(p=>({...p,competition:p.label.split(' · ')[1],ready:p.verified||p.sport!=='esports'||!!process.env.PANDASCORE_TOKEN,note:p.id==='lp-lck'?'Leaguepedia 공개 일정 · LCK컵·정규 라운드·플레이오프 포함':p.verified?'2026 공식 참가팀 19개 · 팀별 경기 시각까지 확인 후 추가':p.sport==='esports'?'LoL · '+p.label.split(' · ')[1]+(process.env.PANDASCORE_TOKEN?' / 대회별 참가 팀을 조회합니다.':' / 자동 수집을 위한 서버 API 연결 설정이 필요합니다.'):p.sport==='baseball'?'MLB Stats API · 시범 경기, 정규 시즌 및 포스트시즌 포함':'ESPN 공개 데이터 · 제공처 변경 시 연결이 중단될 수 있음'}));}
 export function createCollectors(fetchImpl=fetch){
   const cache=new Map(),riot=createRiotCollector(fetchImpl);
   async function get(url,panda=false){
@@ -24,10 +42,11 @@ export function createCollectors(fetchImpl=fetch){
     if(cache.size>100)cache.delete(cache.keys().next().value);
     const promise=(async()=>{
       try{
-        const r=await fetchImpl(url,{headers:panda?{Authorization:`Bearer ${process.env.PANDASCORE_TOKEN}`}:{Accept:'application/json'},signal:AbortSignal.timeout(20000),redirect:'error'});
+        const r=await fetchImpl(url,{headers:panda?{Authorization:`Bearer ${process.env.PANDASCORE_TOKEN}`}:{Accept:'application/json','User-Agent':'MATCHDAY/1.0 (schedule calendar)'},signal:AbortSignal.timeout(20000),redirect:'error'});
         if([401,403].includes(r.status))throw fail(502,'일정 제공처에서 접근을 거절했습니다. API 토큰과 이용 가능한 요금제를 확인해 주세요.');
         if(r.status===429)throw fail(503,'일정 제공처의 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.');
         if(!r.ok)throw fail(502,'일정 제공처가 정상 응답하지 않았습니다. 기존 데이터는 유지됩니다.');
+        if(Number(r.headers.get('content-length'))>12*1024*1024)throw fail(502,'일정 제공처의 응답이 너무 큽니다.');
         const raw=await r.text();if(raw.length>12*1024*1024)throw fail(502,'일정 제공처의 응답이 너무 큽니다.');
         return JSON.parse(raw);
       }catch(e){cache.delete(key);if(e.status)throw e;throw fail(502,'일정 제공처에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.');}
@@ -47,7 +66,27 @@ export function createCollectors(fetchImpl=fetch){
     }
     throw fail(502,'응답이 수집 한도를 넘었습니다. 불완전한 일정은 저장하지 않습니다.');
   }
+  async function lckRows(year){
+    if(!Number.isInteger(year)||year<2020||year>2035)throw fail(400,'연도는 2020~2035 사이로 선택해 주세요.');
+    const rows=[];
+    for(let offset=0;offset<1500;offset+=500){
+      const q=new URLSearchParams({action:'cargoquery',format:'json',tables:'MatchSchedule',fields:'MatchId,Team1,Team2,DateTime_UTC,OverviewPage,Tab,Team1Score,Team2Score,Winner,BestOf',where:`OverviewPage LIKE "LCK/${year} Season/%"`,order_by:'DateTime_UTC',limit:'500',offset:String(offset)});
+      const d=await get('https://lol.fandom.com/api.php?'+q);
+      if(d?.error)throw fail(503,'Leaguepedia가 잠시 응답을 제한했습니다. 잠시 후 다시 시도해 주세요.');
+      if(!Array.isArray(d?.cargoquery))throw fail(502,'Leaguepedia 일정 응답 형식이 변경됐습니다.');
+      const batch=d.cargoquery.map(x=>x.title||{});rows.push(...batch);
+      if(batch.length<500)return rows.filter(r=>r.MatchId&&!/showmatch/i.test(r.OverviewPage||''));
+    }
+    throw fail(502,'응답이 수집 한도를 넘었습니다. 불완전한 일정은 저장하지 않습니다.');
+  }
   async function liveTeams(id,year){
+    if(id==='lp-lck'){
+      const map=new Map();
+      for(const r of await lckRows(year))for(const name of [r.Team1,r.Team2]){const t=lckTeam(name);if(t&&!/^TBD$/i.test(name))map.set(t.id,{id:t.id,name:t.ko,code:t.id});}
+      if(!map.size)throw fail(422,`${year}년 LCK 참가 팀을 찾지 못했습니다. 다른 연도를 선택해 주세요.`);
+      const order=lckTeams.map(([id])=>id);
+      return [...map.values()].sort((a,b)=>(order.indexOf(a.id)+1||99)-(order.indexOf(b.id)+1||99));
+    }
     const p=provider(id);
     if(id==='panda-lck'&&!process.env.PANDASCORE_TOKEN&&year===2026){
       const d=await localLck();
@@ -77,8 +116,32 @@ export function createCollectors(fetchImpl=fetch){
       }catch{throw error;}
     }
   }
+  async function collectLck({teamId,year,color}){
+    if(!Number.isInteger(year)||year<2020||year>2035||typeof teamId!=='string'||!/^[A-Za-z0-9]{1,20}$/.test(teamId)||!/^#[0-9a-f]{6}$/i.test(color))throw fail(400,'연도·팀·색상을 확인해 주세요.');
+    const rows=await lckRows(year),map=new Map(),matches=[],seen=new Set();let skipped=0,selected;
+    for(const r of rows){
+      const a=lckTeam(r.Team1),b=lckTeam(r.Team2);
+      if(!a||!b||(a.id!==teamId&&b.id!==teamId))continue;
+      selected=a.id===teamId?a:b;
+      const time=r['DateTime UTC'],precision=Number(r['DateTime UTC__precision']||0);
+      if(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(time||'')||precision>0||a.id===b.id||/^TBD$/i.test(r.Team1+r.Team2)){skipped++;continue;}
+      const id='lp-'+createHash('sha1').update(r.MatchId).digest('hex').slice(0,16);
+      if(seen.has(id))continue;seen.add(id);
+      for(const t of [a,b])map.set(t.id,{id:t.id,name:t.ko,shortName:t.id,color:'#17365d'});
+      const s1=Number(r.Team1Score),s2=Number(r.Team2Score),done=!!r.Winner&&r.Team1Score!==''&&r.Team2Score!==''&&Number.isInteger(s1)&&Number.isInteger(s2);
+      const page=String(r.OverviewPage).split('/').slice(2).join('/');
+      matches.push({id,startsAt:time.replace(' ','T')+'Z',team1:a.id,team2:b.id,status:done?'completed':'scheduled',score1:done?s1:null,score2:done?s2:null,stage:((lckStage[page]||page)+(r.Tab?' · '+r.Tab:'')).slice(0,80),format:'BO'+(Number(r.BestOf)||3)});
+    }
+    if(!selected)throw fail(400,'해당 대회에서 팀을 찾지 못했습니다.');
+    if(!matches.length)throw fail(422,'선택한 연도에 시작 시각이 확정된 경기가 없습니다. 발표되지 않은 일정은 만들지 않습니다.');
+    matches.sort((x,y)=>Date.parse(x.startsAt)-Date.parse(y.startsAt));
+    return {version:1,id:`auto-lp-lck-${teamId}-${year}`,title:`${year} LCK`,subtitle:selected.ko,sport:'esports',season:String(year),isDemo:false,defaultTeam:teamId,defaultTeamLabel:teamId,displayColor:color,
+      coverage:`${selected.ko} · ${year} LCK 전체(LCK컵·정규 라운드·플레이오프 등) ${matches.length}경기${skipped?' · 시간/대진 미확정 '+skipped+'경기 제외':''}`,verifiedAt:kstDate(),sourceName:'Leaguepedia (lol.fandom.com)',sourceUrl:`https://lol.fandom.com/wiki/LCK/${year}_Season`,
+      timeNote:'추가 및 새로고침 시 자동 수집합니다. Leaguepedia의 UTC 시각을 한국 시간으로 표시하며 시간 미확정 경기는 제외합니다.',collectedAt:new Date().toISOString(),syncSource:{providerId:'lp-lck',teamId,year,color},teams:[...map.values()],matches};
+  }
   async function collect({providerId,teamId,year,color}){
     if(providerId==='riot-worlds')return riot.collect({teamId,year,color});
+    if(providerId==='lp-lck')return collectLck({teamId,year,color});
     const p=provider(providerId);
     if(providerId==='panda-lck'&&!process.env.PANDASCORE_TOKEN&&year===2026){
       if(typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))throw fail(400,'표시 색상을 확인해 주세요.');

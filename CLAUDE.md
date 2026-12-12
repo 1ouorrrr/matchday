@@ -8,7 +8,10 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 
 ## 반드시 유지할 동작
 - 기본 화면은 빈 달력이다. 공용(기본) 일정은 DB에 넣지 않으며, 팀 일정은 로그인한 사용자가 `경기 추가`로 넣은 개인 달력만 보인다(2026-12-12 사용자 결정).
-- `data/datasets/lck-2026.json`(T1 정규 라운드 1~4, 26경기)은 `경기 추가 → LCK → T1`의 저장 데이터다. LCK컵, Road to MSI, 플레이오프는 포함되지 않는다.
+- `경기 추가 → LCK`는 Leaguepedia(lol.fandom.com) 공개 Cargo API(키 불필요)로 그 해 LCK 전 팀과 전체 경기(LCK컵·정규 라운드·플레이오프, 쇼매치 제외)를 받는다(provider `lp-lck`, 2026-12-12 사용자 결정). 시즌 중 바뀐 팀 이름은 같은 팀 ID로 묶고, 경기 ID는 Leaguepedia MatchId의 해시로 재수집 때 유지한다.
+- `data/datasets/lck-2026.json`(T1 정규 라운드 1~4, 26경기)과 `panda-lck`는 예전에 추가한 T1 달력의 일정 갱신용으로만 남긴다(새 추가 목록에는 보이지 않음).
+- 경기 추가 창: 대회 이름이 확실한 이름·별칭(예: LCK, 롤챔스, 롤드컵, 프리미어리그)이면 묻지 않고 정식 이름으로 바꿔(다른 종목이면 종목도 바꿔) 바로 팀을 받는다. 오타는 가장 가까운 대회를 추측해 '…대회가 맞습니까?'로 확인받은 뒤 진행한다. 팀을 받는 동안 로딩 문구를 띄우고, 팀 일정은 `추가하기`를 눌렀을 때 받는다. JSON 파일 직접 추가 화면은 두지 않는다.
+- `이 기기 저장본 삭제` 버튼은 로그아웃 상태에서 기기 저장본이 있을 때만 보이고, 로그인 중에는 숨긴다(2026-12-12 사용자 결정).
 - 다른 종목을 추가할 때 화면에 종목별 조건문을 추가하지 않고 공통 JSON 계약과 provider adapter를 사용한다.
 - `id`는 재수집 때 유지한다. 같은 경기의 시간 변경으로 메모가 사라지면 안 된다.
 - 경기 시각은 시간대가 있는 ISO 문자열로 입력하고 UTC 저장, KST 화면 표시한다.
@@ -52,7 +55,7 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 |---|---|---|---|
 | 월간 달력·팀별 보기·오늘 경기 | 완료 | `public/app.js`, `public/styles.css` | AI_LOG 2026-12-11 |
 | 반응형(PC 월간 목록, 모바일 원형 유지) | 완료 | `public/styles.css` | AI_LOG 2026-12-11~12 |
-| 경기 추가·자동 수집(ESPN·MLB·롤드컵) | 완료, LCK 신규 수집은 미검증 | `server/providers.js`, `server/riot.js`, `server/schedule.js` | AI_LOG 2026-12-11~12 |
+| 경기 추가·자동 수집(ESPN·MLB·롤드컵·LCK) | 완료, LCK는 Leaguepedia 실데이터로 검증 | `server/providers.js`, `server/riot.js`, `server/schedule.js` | AI_LOG 2026-12-11~12 |
 | 날짜별 통합 팝업·경기별 메모 CRUD·말풍선 | 완료 | `public/app.js`, `server/supabase-store.js` | AI_LOG 2026-12-11~12 |
 | 팀 삭제(개인 달력 삭제) | 완료 | `server/supabase-store.js`, migration SQL | AI_LOG 2026-12-12 |
 | 회원가입·로그인(Supabase Auth) | 완료, 클라우드·배포 검증 | `server/supabase-auth.js`, `public/account*.{html,js}` | AI_LOG 2026-12-12 |
