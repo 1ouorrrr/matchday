@@ -521,8 +521,8 @@ function renderSportChoices(){
 function updateCompetitionChoices(){
   const list=currentProviders();
   const option=p=>`<option value="${esc(p.id)}"${p.available===false?' disabled':''}>${esc(p.competition)}</option>`;
-  const full=list.filter(p=>p.scope!=='twoWeeks'),two=list.filter(p=>p.scope==='twoWeeks');
-  $('auto-competition').innerHTML=(full.length?`<optgroup label="2026년 전체 일정">${full.map(option).join('')}</optgroup>`:'')+(two.length?`<optgroup label="오늘부터 2주 (무료 범위)">${two.map(option).join('')}</optgroup>`:'');
+  // 사용자 결정(2026-12-13): '2026년 전체 일정'/'오늘부터 2주' 묶음 없이 대회명만 한 목록으로 보인다(받을 범위는 고른 뒤 안내 문구로).
+  $('auto-competition').innerHTML=list.map(option).join('');
   const first=list.find(p=>p.available!==false);if(first)$('auto-competition').value=first.id;
   resetCompetitionChoice(list.length?'':'이 종목에서 지금 받아올 수 있는 대회가 없습니다.');
   showCompetitionInfo();
