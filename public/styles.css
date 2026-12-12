@@ -534,3 +534,5 @@
 /* 2026-12-12 사용자 요청: ALL을 누르면 ALL은 기존 남색, 나머지 팀 배지는 모두 각 팀 표시 색으로 채운다. */
 #team-badges:has([data-dataset=ALL][aria-pressed=true]) .team-badge-item[data-badge] .team-badge-button,#team-badges:has([data-dataset=ALL][aria-pressed=true]) .team-badge-item[data-badge]:has(.team-badge-remove){background:var(--badge);border-color:var(--badge);color:var(--badge-ink)}
 #team-badges:has([data-dataset=ALL][aria-pressed=true]) .team-badge-item[data-badge] .team-badge-remove{color:var(--badge-ink)}
+/* 2026-12-13 사용자 결정: 이달의 경기수 숫자는 선택한 팀 색(--orange가 팀 색으로 바뀜)과 무관하게 항상 기본 주황(#fa583b). */
+.calendar-cover .mini-summary .mini-count-num,.agenda-count-num,#month-agenda-title .agenda-count-num{color:#fa583b}
