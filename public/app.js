@@ -49,7 +49,7 @@ function renderMini(){
   for(let i=0;i<offset;i++)cells+='<span></span>';
   const matches=visibleMatches(),monthMatches=matches.filter(x=>x.date.startsWith(`${y}-${String(m+1).padStart(2,'0')}`));
   for(let day=1;day<=count;day++){const key=dayKey(y,m,day);cells+=`<span class="${matches.some(x=>x.date===key)?'mini-match':''}">${day}</span>`;}
-  $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div>${monthMatches.length?`<div class="mini-summary">이달의 경기수: ${monthMatches.length}경기</div>`:''}`;
+  $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div>${monthMatches.length?`<div class="mini-summary">이달의 경기수: <b class="mini-count"><span class="mini-count-num">${monthMatches.length}</span>경기</b></div>`:''}`;
   $('mini-next').setAttribute('aria-label',`${y}년 ${m+1}월 ${monthMatches.length}경기, 큰 달력으로 이동`);
 }
 function renderCalendar(){
@@ -207,14 +207,22 @@ function quoteTail(text,emoji){
 }
 function dailyQuote(date,gameDay){
   const key=gameDay?'matchday-cheer-quote':'matchday-daily-quote';
+  // 사용자 요청: 문구는 모두 두 문장, 첫 문장 14~16자·둘째 문장 17~19자로 길이를 맞춰 일관성을 유지한다.
   const quotes=gameDay?[
-    '오늘은 우리 팀이 뛰는 날이에요. 함께 힘껏 응원해요.',
-    '기다리던 경기 날이 왔어요. 우리 팀에 힘을 보내요.',
-    '오늘도 우리 팀과 함께해요. 마지막 순간까지 응원해요.',
-    '응원할 준비를 해봐요. 목소리를 모아 힘을 보태요.',
-    '우리 팀의 멋진 하루를 응원해요. 오늘도 마음껏 즐겨요.',
-    '오늘은 응원하는 날이에요. 좋아하는 팀에 힘을 실어 주세요.'
-  ]:['오늘은 응원도 잠시 쉬어가는 날. 좋아하는 일로 하루를 채워보세요.','다음 경기를 기다리는 시간도 소중해요. 오늘의 나에게도 응원을 보내주세요.','경기 없는 날도 좋은 날이 될 수 있어요. 작은 즐거움을 하나 찾아보세요.','승리만큼 소중한 건 즐겁게 기다리는 마음이에요. 오늘도 좋아하는 일로 마음을 채워보세요.','잠깐의 휴식도 멋진 플레이의 일부예요. 오늘은 편안하게 보내세요.','오늘의 좋은 순간이 내일의 응원 에너지가 될 거예요. 오늘은 나만의 페이스로 즐겨보세요.'];
+    '오늘은 우리 팀 응원하는 날. 좋아하는 팀에 힘을 실어 주세요.',
+    '기다리던 경기 날이 왔어요. 목소리를 모아 힘껏 응원해 봐요.',
+    '오늘은 우리 팀이 뛰는 날. 마지막 순간까지 함께 응원해요.',
+    '오늘도 우리 팀과 함께해요. 끝까지 믿고 크게 응원해 주세요.',
+    '경기 날의 설렘을 즐겨봐요. 우리 팀의 멋진 플레이를 기대해요.',
+    '드디어 경기가 열리는 날. 응원할 준비를 하고 함께해 봐요.'
+  ]:[
+    '오늘은 응원도 쉬어가는 날. 좋아하는 일로 하루를 채워보세요.',
+    '기다리는 시간도 소중해요. 오늘의 나에게 응원을 보내주세요.',
+    '경기 없는 날도 좋은 날. 작은 즐거움을 하나씩 찾아보세요.',
+    '기다리는 마음도 응원이에요. 좋아하는 일로 마음을 채워보세요.',
+    '휴식도 멋진 플레이의 일부. 오늘은 편안하게 마음을 놓아요.',
+    '오늘의 좋은 순간을 모아요. 내일의 응원 에너지가 될 거예요.'
+  ];
   try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached?.date===date&&Number.isInteger(cached.index)&&quotes[cached.index])return quotes[cached.index];const index=crypto.getRandomValues(new Uint32Array(1))[0]%quotes.length;localStorage.setItem(key,JSON.stringify({date,index}));return quotes[index];}catch{return quotes[Number(date.replaceAll('-',''))%quotes.length];}
 }
 function renderToday(){
@@ -235,6 +243,7 @@ function fitDailyQuote(){
   quote.style.removeProperty('font-size');
   quote.classList.remove('quote-wide','quote-wrap');
   const lines=quote.querySelectorAll('.quote-line');
+  lines.forEach(line=>line.style.removeProperty('letter-spacing'));
   const width=()=>Math.max(...Array.from(lines,line=>line.getBoundingClientRect().width));
   const available=()=>quote.getBoundingClientRect().width-1;
   if(matchMedia('(max-width:740px)').matches&&width()>available()){
@@ -242,8 +251,29 @@ function fitDailyQuote(){
     const bottom=$('mini-next').getBoundingClientRect().bottom;
     quote.style.setProperty('--quote-gap',Math.max(0,bottom+8-quote.getBoundingClientRect().top)+'px');
   }
-  const limit=available();
-  if(limit<=0||width()<=limit)return;
+  // 가장 긴 줄이 날짜·시간 줄 폭을 넘지 않게 글자 크기를 정한 뒤, 짧은 줄은 자간으로 같은 폭을 맞춘다.
+  const clock=glyphBox($('today-clock')),clockWidth=clock?clock.right-quote.getBoundingClientRect().left:Infinity;
+  const limit=Math.min(available(),clockWidth);
+  if(limit>0&&width()>limit)shrinkDailyQuote(quote,width,limit);
+  justifyQuoteLines(quote,lines);
+}
+// 사용자 요청: 문구 각 줄의 자간을 넓혀 위의 날짜·시간 줄과 가로 길이를 맞춘다(줄바꿈 모드에서는 하지 않는다).
+function justifyQuoteLines(quote,lines){
+  const clock=glyphBox($('today-clock'));
+  if(!clock||quote.classList.contains('quote-wrap'))return;
+  const target=clock.right-quote.getBoundingClientRect().left;
+  if(target>quote.getBoundingClientRect().width+1)return;
+  for(const line of lines){
+    const count=[...line.textContent.replace(/\s+$/,'')].length;if(count<2)continue;
+    for(let pass=0;pass<3;pass++){
+      const current=parseFloat(line.style.letterSpacing)||0,gap=target-line.getBoundingClientRect().width;
+      if(Math.abs(gap)<.3)break;
+      line.style.letterSpacing=Math.max(0,current+gap/count)+'px';
+      if(current+gap/count<=0)break;
+    }
+  }
+}
+function shrinkDailyQuote(quote,width,limit){
   // 두 문장 중 긴 쪽을 기준으로 닉네임과 이모지를 포함한 실제 너비를 맞춘다.
   let low=0,high=parseFloat(getComputedStyle(quote).fontSize);
   while(high-low>.1){

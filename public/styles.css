@@ -368,5 +368,7 @@
 .quote-tail{white-space:nowrap}
 /* 2026-12-12 사용자 요청: 날짜·시간 줄을 조금 더 굵게. 조선체는 굵기가 하나뿐이라 얇은 외곽선으로 굵기를 더한다. */
 .today-panel .today-heading .today-date{-webkit-text-stroke:.035em currentColor}
-/* 2026-12-12 사용자 요청: 이달의 경기수는 크기 그대로, 굵기만 조금 더. 조선체는 굵기가 하나뿐이라 얇은 외곽선을 더한다. */
-.calendar-cover .mini-summary{-webkit-text-stroke:.03em currentColor}
+/* 2026-12-12 사용자 요청: 이달의 경기수 라벨은 원래 굵기, 숫자(N경기)만 굵게. 조선체는 굵기가 하나뿐이라 얇은 외곽선을 더한다. */
+.calendar-cover .mini-summary .mini-count{font-weight:700;-webkit-text-stroke:.04em currentColor}
+/* 2026-12-12 사용자 요청: 이달의 경기수 숫자만 주황색. */
+.calendar-cover .mini-summary .mini-count-num{color:var(--orange)}
