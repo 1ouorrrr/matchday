@@ -517,3 +517,5 @@
 /* 2026-12-12 사용자 요청: 모바일 달력 칸에서만 LCK 팀 약칭을 한글(티·젠·한화…)로 보여 준다. */
 #calendar .team-ko{display:none}
 @media(max-width:740px){#calendar .team-en{display:none}#calendar .team-ko{display:inline}}
+/* 2026-12-12 사용자 요청: 경기 추가 창의 선택 상자가 창 오른쪽으로 삐져나오지 않게 한다. */
+#add-dialog{overflow-x:hidden}#add-form select{max-width:100%;min-width:0;box-sizing:border-box}

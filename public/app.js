@@ -33,8 +33,9 @@ async function api(path,options={},dataset=state.dataset){
 }
 const teamName=id=>state.meta?.teams.find(t=>t.id===id)?.name||id;
 const teamShort=id=>state.meta?.teams.find(t=>t.id===id)?.short_name||id;
-// 사용자 요청(2026-12-12): 모바일 달력 칸에서는 좁은 칸에서도 읽기 쉽게 LCK 팀 약칭을 한글로 보여 준다(예: T1 vs GEN → 티 vs 젠). PC는 영문 약칭 그대로.
-const teamKo={T1:'티',GEN:'젠',HLE:'한화',DK:'디플',KT:'케티',NS:'농심',DRX:'디알',BFX:'피어',BRO:'브리',DNS:'디엔'};
+// 사용자 요청(2026-12-12): 모바일 달력 칸에서는 좁은 칸에서도 읽기 쉽게 LCK 팀 약칭을 한글로 보여 준다(예: T1 vs GEN → 티 vs 젠, 한 글자). PC는 영문 약칭 그대로.
+// 한 글자만(사용자 요청). 겹치지 않게 한국어 팀 이름 첫 글자: 키움 DRX→키, 한진 브리온→브(한화와 구분), DN 수퍼스→수, BNK 피어엑스→피.
+const teamKo={T1:'티',GEN:'젠',HLE:'한',DK:'디',KT:'케',NS:'농',DRX:'키',BFX:'피',BRO:'브',DNS:'수'};
 const calTeam=id=>{const s=teamShort(id),ko=teamKo[String(s).toUpperCase()];return ko?`<span class="team-en">${esc(s)}</span><span class="team-ko" aria-hidden="true">${ko}</span>`:esc(s);};
 function statusLabel(m){
   if(m.status==='completed')return '종료';if(m.status==='postponed')return '연기';if(m.status==='cancelled')return '취소';
