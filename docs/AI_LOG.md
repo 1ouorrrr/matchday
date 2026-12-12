@@ -224,3 +224,4 @@ Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키�
 - 판단: 이 변경은 `public/` 화면 파일과 기록만 건드리고 `server/`·`api/`·`supabase/`는 바뀌지 않았다. 그래서 전체 보안 리뷰 대신 화면 코드의 HTML 삽입 경로를 직접 확인했다. 닉네임·대진·시간은 모두 `esc()`를 거친다. 코드는 고치지 않았다.
 - 수정: AI_LOG에 4개 항목이 Codex 작업이라는 표시 추가, CLAUDE.md 기능표 갱신.
 - 근거: `npm run check` 통과, `npm test` 23 통과·1 skip·0 실패. 새 코드로 다시 띄운 로컬 서버(3100)에서 PC·390px 빈 달력 정상, 콘솔 오류 0, 가로 넘침 0. 배포 후 검증 결과는 아래 줄에 기록.
+- 배포 후 근거: 11:26 KST 푸시(`a882860..81043a8`, 5커밋) 후 배포 주소에 `#today-feature`와 새 `cache.js` 반영 확인. `scripts/verify-cloud-api.mjs https://matchday-nine-self.vercel.app` 27/27 통과. 검증용 임시 계정 2개는 SQL로 삭제했다. 검증 계정이 아닌 사용자 계정 1개(10:47 KST 생성, T1 26경기)는 사용자 데이터라서 남겼다.
