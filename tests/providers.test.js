@@ -186,7 +186,7 @@ test('TheSportsDB free provider: two weeks from today, team filter, stated scope
   const d=await c.collect({providerId:'ts:5124',teamId:'144530',year:2026,color:'#ff5a36'});
   assert.equal(d.matches.length,2);assert.equal(d.matches[0].id,'ts-11');assert.equal(d.matches[0].status,'completed');assert.equal(d.matches[0].score1,80);
   assert.equal(d.matches[0].startsAt,new Date(day(0,0)+'T10:00:00Z').toISOString());
-  assert.match(d.coverage,/2주 동안 2경기\(무료 범위\)/);assert.match(d.coverage,/1일은 일부 경기가 빠졌을 수 있음/);assert.match(d.timeNote,/14일/);
+  assert.match(d.coverage,/2주 동안 2경기\(무료 범위\)/);assert.match(d.coverage,/찬 1일은 다른 경기가 빠졌을 수 있음/);assert.match(d.timeNote,/14일/);
   assert.equal(calls.filter(x=>x.url.includes('eventsday.php')).length,14);
   assert.ok(calls.every(x=>!x.key&&/^https:\/\/www\.thesportsdb\.com\/api\/v1\/json\/123\//.test(x.url)));
   checkSchedule(d);

@@ -130,7 +130,7 @@ export function createSupabaseApp(options={}){
     }catch(e){
       // Do not log provider bodies, passwords, access tokens or personal memo text.
       if(!e.status)console.error('Request failed:',e.name);
-      if(!res.headersSent)send(e.status||500,{error:e.status?e.message:'서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',...(e.code==='continue'?{code:'continue'}:{})});else res.end();
+      if(!res.headersSent)send(e.status||500,{error:e.status?e.message:'서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',...(e.code==='continue'?{code:'continue',retryAfter:Math.min(130,Number(e.retryAfter)||3)}:{})});else res.end();
     }
   });
 }

@@ -62,7 +62,7 @@ function provider(id){
   const p=registry.find(p=>p.id===id);if(!p)throw fail(400,'지원하지 않는 대회입니다. 목록에서 선택해 주세요.');return {...p};
 }
 export function providerList(){return registry.filter(p=>!p.hidden).map(p=>({...p,competition:p.label.split(' · ')[1],ready:p.needsKey?true:p.verified||p.sport!=='esports'||!!process.env.PANDASCORE_TOKEN,note:p.needsKey?(process.env[p.needsKey]?'API-Sports 공개 일정 · 정규 시즌·포스트시즌 포함':'일정 제공처 연결 대기 중'):p.id==='lp-lck'?'Leaguepedia 공개 일정 · LCK컵·정규 라운드·플레이오프 포함':p.verified?'2026 공식 참가팀 19개 · 팀별 경기 시각까지 확인 후 추가':p.sport==='esports'?'LoL · '+p.label.split(' · ')[1]+(process.env.PANDASCORE_TOKEN?' / 대회별 참가 팀을 조회합니다.':' / 자동 수집을 위한 서버 API 연결 설정이 필요합니다.'):p.sport==='baseball'?'MLB Stats API · 시범 경기, 정규 시즌 및 포스트시즌 포함':'ESPN 공개 데이터 · 제공처 변경 시 연결이 중단될 수 있음'}));}
-export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=5500,tsdbBudgetMs=42000}={}){
+export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,tsdbBudgetMs=42000}={}){
   const cache=new Map(),riot=createRiotCollector(fetchImpl),apiSportsUsage=new Map();
   async function get(url,panda=false,extra=null){
     if(panda&&!process.env.PANDASCORE_TOKEN)throw fail(503,'LoL 자동 수집을 사용하려면 서버의 PANDASCORE_TOKEN 설정이 필요합니다. 현재 수록된 T1 달력은 계속 이용할 수 있습니다.');
@@ -121,7 +121,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=5500,tsd
     if(shared&&d.response.length)await shared.put(sharedKey,d.response);
     return d.response;
   }
-  // TheSportsDB 무료 키: 경로는 아래 목록에서만 고르고, 요청은 5.5초 간격으로 천천히 보낸다(429 차단 방지).
+  // TheSportsDB 무료 키: 경로는 아래 목록에서만 고르고, 요청은 10초 간격으로 천천히 보낸다(429 차단 방지).
   let tsdbLast=0;
   async function tsdb(path,params){
     if(!['lookupleague.php','search_all_leagues.php','search_all_teams.php','eventsday.php'].includes(path))throw fail(400,'지원하지 않는 요청입니다.');
@@ -132,7 +132,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=5500,tsd
     if(Array.isArray(stored))return stored;
     const url=`https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(process.env.THESPORTSDB_KEY||'123')}/${path}?${query}`;
     if(!cache.has(url)||cache.get(url).until<Date.now()){const waitMs=tsdbLast+tsdbGapMs-Date.now();if(waitMs>20000)throw fail(503,'무료 일정 조회 요청이 몰려 있습니다. 잠시 후 다시 시도해 주세요.');tsdbLast=Math.max(Date.now(),tsdbLast+tsdbGapMs);if(waitMs>0)await new Promise(r=>setTimeout(r,waitMs));}
-    // 실측(2026-12-12): 무료 키는 약 12회 요청 뒤 120초 동안 막힌다(Retry-After 120). 그래서 5.5초 간격(분당 11회 미만)으로 보낸다.
+    // 실측(2026-12-12): 무료 키는 짧은 시간에 약 12회 요청하면 120초 동안 막힌다(Retry-After 120). 5.5초 간격으로도 두 번째 묶음에서 막혀 10초 간격으로 보낸다.
     const d=await get(url,false,{});
     const rows=d?.events??d?.teams??d?.leagues??d?.countries??d?.countrys??[];
     if(!Array.isArray(rows))throw fail(502,'TheSportsDB 응답 형식이 변경됐습니다.');
@@ -282,7 +282,9 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=5500,tsd
     for(const d of days){
       // 서버 실행 시간(60초) 안에 끝나지 않으면 멈춘다. 받은 날짜는 공용 DB에 남아 있어 다시 누르면 이어서 받는다.
       if(Date.now()>deadline)throw Object.assign(fail(503,'무료 범위라 하루씩 천천히 받는 중입니다. 받은 날짜는 저장해 두었으니 잠시 후 다시 추가하기를 누르면 이어서 받아옵니다.'),{code:'continue'});
-      const events=await tsdb('eventsday.php',{d,l:p.league});
+      let events;
+      try{events=await tsdb('eventsday.php',{d,l:p.league});}
+      catch(e){if(!e.rateLimited)throw e;throw Object.assign(fail(503,'무료 API 요청 속도 제한에 걸려 2분 동안 기다린 뒤 이어서 받습니다. 받은 날짜는 저장해 두었습니다.'),{code:'continue',retryAfter:125});}
       if(events.length>=TSDB_PER_DAY)fullDays++;
       for(const e of events){
         const home=String(e.idHomeTeam||''),away=String(e.idAwayTeam||''),id=String(e.idEvent||'');
@@ -303,7 +305,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=5500,tsd
     matches.sort((x,y)=>Date.parse(x.startsAt)-Date.parse(y.startsAt));
     const year=Number(start.slice(0,4)),end=days.at(-1),md=v=>Number(v.slice(5,7))+'/'+Number(v.slice(8,10));
     return {version:1,id:`auto-ts-${p.league}-${teamId}-${year}`,title:p.name,subtitle:selected.name,sport:p.sport,season:String(year),isDemo:false,defaultTeam:teamId,defaultTeamLabel:selected.code,displayColor:color,
-      coverage:`${selected.name} · ${md(start)}~${md(end)} 2주 동안 ${matches.length}경기(무료 범위)${fullDays?` · 경기가 ${TSDB_PER_DAY}개를 넘을 수 있는 ${fullDays}일은 일부 경기가 빠졌을 수 있음`:''}${skipped?' · 시간/대진 미확정 '+skipped+'경기 제외':''}`,
+      coverage:`${selected.name} · ${md(start)}~${md(end)} 2주 동안 ${matches.length}경기(무료 범위)${fullDays?` · 무료 범위 상한(하루 ${TSDB_PER_DAY}경기)까지 찬 ${fullDays}일은 다른 경기가 빠졌을 수 있음`:''}${skipped?' · 시간/대진 미확정 '+skipped+'경기 제외':''}`,
       verifiedAt:start,sourceName:'TheSportsDB 무료 공개 데이터',sourceUrl:'https://www.thesportsdb.com/',
       timeNote:`무료 범위라 오늘부터 ${TSDB_DAYS}일 동안의 경기만 받아오며, 하루 ${TSDB_PER_DAY}경기를 넘는 날은 일부가 빠질 수 있습니다. 새로고침하면 그날 기준 2주로 다시 받습니다. 표시 시각은 한국 시간입니다.`,
       collectedAt:new Date().toISOString(),syncSource:{providerId:base.id,teamId,year,color},teams:[...map.values()],matches};
