@@ -1,3 +1,4 @@
+import {resetLoginCache} from './cache.js';
 const $=id=>document.getElementById(id);
 const registering=location.pathname==='/signup';
 const title=registering?'회원가입':'로그인';
@@ -18,6 +19,12 @@ $('account-form').onsubmit=async event=>{
   const password=$('account-password').value;
   if(registering&&password!==$('account-password-confirm').value){$('account-error').textContent='비밀번호 확인이 일치하지 않습니다.';$('account-password-confirm').focus();return;}
   button.disabled=true;
-  try{const result=await request('/api/auth/'+(registering?'register':'login'),{email:$('account-email').value,password,...(registering?{nickname:$('account-name').value}:{})});$('account-form').reset();if(result.confirmationRequired){$('account-error').textContent=result.message;button.disabled=false;return;}location.replace('/');}
+  try{
+    const result=await request('/api/auth/'+(registering?'register':'login'),{email:$('account-email').value,password,...(registering?{nickname:$('account-name').value}:{})});
+    $('account-form').reset();
+    if(result.confirmationRequired){$('account-error').textContent=result.message;button.disabled=false;return;}
+    await resetLoginCache().catch(()=>{});
+    location.replace('/');
+  }
   catch(e){$('account-error').textContent=e.message;button.disabled=false;}
 };

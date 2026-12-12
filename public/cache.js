@@ -25,6 +25,24 @@ export function readCached(snapshot,path,dataset){
 }
 function open(){return new Promise((resolve,reject)=>{const request=indexedDB.open('matchday-device',1);request.onupgradeneeded=()=>request.result.createObjectStore('schedules');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 async function transaction(mode,action){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('schedules',mode);const request=action(tx.objectStore('schedules'));let value;request.onsuccess=()=>{value=request.result;};tx.oncomplete=()=>{db.close();resolve(value);};tx.onerror=()=>{db.close();reject(tx.error);};tx.onabort=()=>{db.close();reject(tx.error||new Error('기기 저장을 완료하지 못했습니다.'));};});}
-export async function readSnapshot(){const snapshot=await transaction('readonly',store=>store.get('latest'));return snapshot?.version===1&&Array.isArray(snapshot.entries)?snapshot:null;}
-export const writeSnapshot=snapshot=>transaction('readwrite',store=>store.put(snapshot,'latest'));
-export const clearSnapshot=()=>transaction('readwrite',store=>store.delete('latest'));
+// A new login invalidates pending writes from older tabs without storing an account identifier.
+export const cacheVersionKey='matchday-cache-version';
+function currentVersion(){
+  try{return localStorage.getItem(cacheVersionKey)||'latest';}catch{return null;}
+}
+const pageVersion=currentVersion();
+export async function resetLoginCache(){
+  const version=crypto.randomUUID();
+  localStorage.setItem(cacheVersionKey,version);
+  await transaction('readwrite',store=>store.clear());
+}
+export async function readSnapshot(){
+  if(!pageVersion)return null;
+  const snapshot=await transaction('readonly',store=>store.get(pageVersion));
+  return pageVersion===currentVersion()&&snapshot?.version===1&&Array.isArray(snapshot.entries)?snapshot:null;
+}
+export const writeSnapshot=snapshot=>transaction('readwrite',store=>{
+  if(!pageVersion||pageVersion!==currentVersion())return store.get('skip');
+  return store.put(snapshot,pageVersion);
+});
+export const clearSnapshot=()=>transaction('readwrite',store=>store.delete(pageVersion));

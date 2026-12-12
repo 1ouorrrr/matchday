@@ -1,4 +1,6 @@
-import {makeSnapshot,readSnapshot,writeSnapshot,clearSnapshot,readCached} from './cache.js';
+import {makeSnapshot,readSnapshot,writeSnapshot,clearSnapshot,readCached,cacheVersionKey} from './cache.js';
+window.addEventListener('storage',event=>{if(event.key===cacheVersionKey)location.reload();});
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
@@ -197,6 +199,31 @@ function renderToday(){
 }
 const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function updateTodayClock(){const el=$('today-clock');if(el){el.dateTime=new Date().toISOString();el.textContent=todayKST().replaceAll('-','.')+' '+clockFormat.format(new Date())+' KST';}}
+function fitDailyQuote(){
+  const quote=$('today-panel').querySelector('p:has(.quote-line)');
+  if(!quote)return;
+  quote.style.removeProperty('font-size');
+  quote.classList.remove('quote-wide');
+  const lines=quote.querySelectorAll('.quote-line');
+  const width=()=>Math.max(...Array.from(lines,line=>line.getBoundingClientRect().width));
+  const available=()=>quote.getBoundingClientRect().width-1;
+  if(matchMedia('(max-width:740px)').matches&&width()>available()){
+    quote.classList.add('quote-wide');
+    const bottom=$('mini-next').getBoundingClientRect().bottom;
+    quote.style.setProperty('--quote-gap',Math.max(0,bottom+8-quote.getBoundingClientRect().top)+'px');
+  }
+  const limit=available();
+  if(limit<=0||width()<=limit)return;
+  // 두 문장 중 긴 쪽을 기준으로 닉네임과 이모지를 포함한 실제 너비를 맞춘다.
+  let low=0,high=parseFloat(getComputedStyle(quote).fontSize);
+  while(high-low>.1){
+    const size=(low+high)/2;
+    quote.style.fontSize=size+'px';
+    if(width()<=limit)low=size;
+    else high=size;
+  }
+  quote.style.fontSize=low+'px';
+}
 function sizeTodayHeading(){
   const month=document.querySelector('.month-lockup'),year=$('year'),heading=document.querySelector('.today-heading');
   if(!month||!year)return;
@@ -210,9 +237,12 @@ function sizeTodayHeading(){
   const fits=()=>label.getBoundingClientRect().width+time.getBoundingClientRect().width+divider.getBoundingClientRect().width<=heading.clientWidth;
   apply();while(!fits()&&spacing>0){spacing=Math.max(0,spacing-.1);apply();}
   while(!fits()&&font>1){font-=.1;apply();}
+  fitDailyQuote();
 }
 
 new ResizeObserver(sizeTodayHeading).observe(document.querySelector('.month-lockup'));
+new ResizeObserver(fitDailyQuote).observe($('mini-next'));
+document.fonts.addEventListener('loadingdone',sizeTodayHeading);
 new MutationObserver(()=>{updateTodayClock();sizeTodayHeading();}).observe($('today-panel'),{childList:true});
 setInterval(()=>{updateTodayClock();sizeTodayHeading();},30000);
 document.fonts.ready.then(sizeTodayHeading);
@@ -337,6 +367,7 @@ function requireLogin(){
   location.assign('/login');return false;
 }
 function renderCacheStatus(){
+  $('guest-banner').hidden=!!state.user||!!state.snapshot?.entries.some(entry=>entry.matches?.length);
   $('device-cache-clear').hidden=!state.snapshot;
   $('schedule-actions').hidden=!state.user&&!state.snapshot;
 }
@@ -351,7 +382,9 @@ async function updateSnapshot(){
 $('device-cache-clear').onclick=async()=>{try{await clearSnapshot();state.snapshot=null;state.cacheMode=false;renderCacheStatus();if(!state.user){state.dataset='';await init();}toast('이 기기의 저장본만 삭제했습니다. 계정 데이터는 유지됩니다.');}catch(e){toast('기기 저장본을 삭제하지 못했습니다.');}};
 function renderAccount(){
   hideMemoTooltip();
-  const signedIn=!!state.user;if(!signedIn)manageTeams=false;$('team-manage').hidden=!signedIn;$('guest-banner').hidden=signedIn;$('schedule-actions').hidden=!signedIn&&!state.snapshot;$('add-dataset').hidden=!signedIn;$('sync-dataset').hidden=!signedIn;$('account-open').hidden=signedIn;$('account-nickname').hidden=true;$('account-logout').hidden=!signedIn;
+  const signedIn=!!state.user;if(!signedIn)manageTeams=false;
+  renderCacheStatus();
+  $('team-manage').hidden=!signedIn;$('add-dataset').hidden=!signedIn;$('sync-dataset').hidden=!signedIn;$('account-open').hidden=signedIn;$('account-nickname').hidden=true;$('account-logout').hidden=!signedIn;
   $('account-nickname').textContent=signedIn?state.user.nickname+'님':'';
   $('account-nickname').title=signedIn?state.user.nickname:'';
   if(state.meta)renderToday();

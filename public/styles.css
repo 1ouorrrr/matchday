@@ -47,7 +47,7 @@
 
 .mini-summary{font-size:18px;font-weight:700;margin-top:12px;text-align:right}.mini-summary span{font-size:10px;font-weight:500}.cover-caption .long-arrow{padding:0;line-height:1;min-width:36px;min-height:32px}@media(max-width:740px){.mini-summary{font-size:15px;margin-top:8px}.mini-summary span{font-size:8px}}
 
-.quote-line{display:block;word-break:keep-all}.quote-line+.quote-line{margin-top:3px}.quote-emoji{display:inline-block;font-size:1.05em;margin-left:3px;vertical-align:baseline}
+.quote-line{display:block;width:max-content;white-space:nowrap;text-indent:0}.quote-line+.quote-line{margin-top:3px}.quote-emoji{display:inline-block;font-size:1.05em;margin-left:3px;vertical-align:baseline}
 
 .mini-grid .mini-match{color:#fa583b}.site-footer{display:flex;justify-content:center;padding:28px 0;margin-top:22px;border-top:1px solid #17365d40;color:#17365d;font-size:13px;font-weight:600;letter-spacing:1.4px;line-height:1.6}.site-footer p{margin:0}
 
@@ -265,8 +265,8 @@
 @media(max-width:740px){
 .calendar-cover .today-panel{box-sizing:border-box;padding-right:calc(clamp(136px,31vw,220px) + 14px)}
 }
-/* 2026-12-12 사용자 요청: 모바일에서는 오늘의 문구 두 문장을 모두 두고 글씨를 줄인다. 어절 단위로 균형 있게 줄바꿈한다. */
+/* 왼쪽 폭이 좁으면 미니 달력 아래에서 두 문장을 한 줄씩 표시한다. */
 @media(max-width:740px){
 .calendar-cover .today-panel p{font-size:clamp(12px,3.3vw,16px);line-height:1.6}
-.today-panel p,.today-panel .quote-line{word-break:keep-all;text-wrap:balance}
+.calendar-cover .today-panel p.quote-wide{width:calc(100% + clamp(136px,31vw,220px) + 14px);padding-top:var(--quote-gap,0px)}
 }
