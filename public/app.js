@@ -322,9 +322,14 @@ function fitStackedQuote(quote,limit){
   let low=6,high=60;
   while(high-low>.1){const size=(low+high)/2;quote.style.fontSize=size+'px';if(widest()<=limit)low=size;else high=size;}
   quote.style.fontSize=low+'px';
-  // 왼쪽 묶음(월 글자 윗선~날짜·시간 줄 아랫선)의 세로 가운데에 둔다.
+  // 사용자 요청: 줄 간격을 넓혀 첫 줄 윗선=월 글자 윗선, 마지막 줄 아랫선=날짜·시간 줄 아랫선이 되게 위아래 여백을 채운다.
   const first=glyphBox(lines[0]),last=glyphBox(lines[lines.length-1],true);
-  if(first&&last){const extra=(clock.bottom-month.top)-(last.bottom-first.top);quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(first.top-month.top)+extra/2)+'px';}
+  if(first&&last){
+    const extra=(clock.bottom-month.top)-(last.bottom-first.top);
+    if(extra>0&&lines.length>1)quote.style.height=quote.getBoundingClientRect().height+extra+'px';
+    const top=glyphBox(lines[0]);
+    quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(top.top-month.top)+(extra>0&&lines.length>1?0:extra/2))+'px';
+  }
 }
 function stackedQuoteMarkup(quote){
   const text=dailyQuote(quote.dataset.quoteDate,!!quote.dataset.quoteGame),game=!!quote.dataset.quoteGame;
