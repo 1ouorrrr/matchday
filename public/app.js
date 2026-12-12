@@ -380,6 +380,16 @@ function shrinkDailyQuote(quote,width,limit){
 function sizeTodayHeading(){
   const month=document.querySelector('.month-lockup'),year=$('year'),heading=document.querySelector('.today-heading');
   if(!month||!year)return;
+  // 사용자 결정(2026-12-12): 세로 배치에서 [큰 월 글자+날짜·시간] : [문구] = 6 : 4. 큰 월 글자 묶음이 왼쪽 60% 칸 폭을 채우도록 글자 크기를 맞춘다.
+  const h1=$('month-name');h1.style.removeProperty('font-size');
+  if(!matchMedia('(min-width:901px)').matches){
+    for(let pass=0;pass<3;pass++){
+      const column=month.parentElement.getBoundingClientRect().width*.6-(parseFloat(getComputedStyle(month.parentElement).columnGap)||0)*.6;
+      const width=year.getBoundingClientRect().right-h1.getBoundingClientRect().left;
+      if(!width||Math.abs(column-width)<1)break;
+      h1.style.fontSize=parseFloat(getComputedStyle(h1).fontSize)*column/width+'px';
+    }
+  }
   $('today-panel').style.setProperty('--month-width',Math.floor(year.getBoundingClientRect().right-month.getBoundingClientRect().left)+'px');
   document.querySelector('.calendar-cover').style.setProperty('--lockup-width',Math.ceil(year.getBoundingClientRect().right-month.getBoundingClientRect().left)+'px');
   if(!heading)return;

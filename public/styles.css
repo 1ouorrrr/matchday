@@ -469,3 +469,5 @@
 .team-field{position:relative}
 .team-lock{position:absolute;inset:0;width:100%;border:0;background:transparent;cursor:not-allowed;padding:0}
 .team-lock[hidden]{display:none}
+/* 2026-12-12 사용자 결정: 세로 배치 [큰 월 글자+날짜·시간] : [문구] = 6 : 4 (월 글자 크기는 app.js가 왼쪽 칸 폭에 맞춤). */
+@media(max-width:900px){.cover-left{grid-template-columns:minmax(0,6fr) minmax(0,4fr)}.cover-left .month-lockup{justify-self:start}}
