@@ -386,5 +386,11 @@
   .month-lockup h1{-webkit-text-stroke:0}
 }
 .today-panel p .quote-line.quote-indent{padding-left:1em}
-/* 2026-12-12 사용자 요청: 모바일에서 월 이동(← 2026년 12월 → 오늘)은 가운데 정렬. */
-@media(max-width:740px){.toolbar .month-nav{margin-inline:auto;justify-content:center}}
+/* 2026-12-12 사용자 요청: 모바일에서 ← 2026년 12월 → 묶음은 화면 가운데, 오늘 버튼은 오른쪽 끝. */
+@media(max-width:740px){
+  .toolbar .month-nav{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);align-items:center;width:100%;flex:1 0 100%}
+  .toolbar .month-nav #prev{grid-column:2}
+  .toolbar .month-nav #month-korean{grid-column:3}
+  .toolbar .month-nav #next{grid-column:4}
+  .toolbar .month-nav #today{grid-column:5;justify-self:end}
+}
