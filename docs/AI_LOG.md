@@ -1113,3 +1113,4 @@ Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키�
 - **요청(사람)**: 버셀에 올리자.
 - **보안 점검(AI, security-reviewer 서브에이전트, 읽기 전용)**: 심각 문제 없음. Cargo where 절 주입 불가(이름에 `"`·`\` 걸러짐), 캐시 키 DB 규칙 충족, 팀 5개 제한 우회 없음(DB 상한 10과 잠금도 있음), 비밀값·관리자 키·사용자 입력 URL 없음. 주의 2건 반영: 공용 캐시에서 읽은 약칭도 형식 재검사, 일부 팀만 받은 약칭 결과는 공용 캐시(7일)에 넣지 않음.
 - **문제**: 반영 중 `if…for…if…else`의 else가 안쪽 if에 붙어 약칭 조회가 건너뛰어지는 실수를 `npm test`가 잡음(1 실패) → 중괄호로 고침, 38 통과.
+- **배포(AI)**: `git push origin main`(523436d..a91cbd3), GitHub 커밋 상태 Vercel success('Deployment has completed'). **근거(배포 사이트)**: /api/providers 40개(비시즌 K리그1 없음), styles.css에 배지 흐림(fade-right), app.js에 `MAX_TEAMS=5`·`pageGlyph`(아이폰 문구 수정) 반영 확인. 아이폰 실제 스크롤 확인은 사람이 해야 함.
