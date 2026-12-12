@@ -386,3 +386,5 @@
   .month-lockup h1{-webkit-text-stroke:0}
 }
 .today-panel p .quote-line.quote-indent{padding-left:1em}
+/* 2026-12-12 사용자 요청: 모바일에서 월 이동(← 2026년 12월 → 오늘)은 가운데 정렬. */
+@media(max-width:740px){.toolbar .month-nav{margin-inline:auto;justify-content:center}}
