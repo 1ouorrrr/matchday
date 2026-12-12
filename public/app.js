@@ -387,6 +387,8 @@ function justifyQuoteLines(quote,lines){
       if(Math.abs(gap)<.3)break;
       // 모바일 줄 나누기에서는 자간이 글자 크기의 25%를 넘게 벌어져야 하는 줄은 억지로 맞추지 않는다.
       if(quote.dataset.split&&!stackedLine&&current+gap/count>parseFloat(getComputedStyle(line).fontSize)*.25){line.style.removeProperty('letter-spacing');break;}
+      // 사용자 요청(2026-12-12): PC에서는 짧은 줄을 자간으로 크게 벌리지 않는다(1.5px 넘게 벌려야 하면 원래 자간 그대로 둔다).
+      if(!stackedLine&&current+gap/count>1.5){line.style.removeProperty('letter-spacing');break;}
       line.style.letterSpacing=Math.max(0,current+gap/count)+'px';
       if(current+gap/count<=0)break;
     }
@@ -485,7 +487,7 @@ function updateTeamAvailability(){
 }
 // 2026-12-12 사용자 결정: 대회 이름 입력·검색·'이 대회가 맞습니까?' 확인 대신, 2026년 기준으로 실제 받아올 수 있는 대회만
 // 종목별 선택 상자로 보여 주고 '대회 찾기'를 누르면 묻지 않고 바로 응원하는 팀을 불러온다. 비시즌인 무료 범위 대회는 고를 수 없게 이유와 함께 보인다.
-const sportNames={esports:'e스포츠 (LoL)',football:'축구',baseball:'야구',basketball:'농구',hockey:'아이스하키',americanfootball:'미식축구'};
+const sportNames={esports:'e스포츠',football:'축구',baseball:'야구',basketball:'농구',hockey:'아이스하키',americanfootball:'미식축구'};
 function currentProviders(){return providerChoices.filter(p=>p.sport===$('auto-sport').value);}
 function selectedProvider(){return providerChoices.find(p=>p.id===$('auto-competition').value);}
 function resetCompetitionChoice(message){
@@ -497,13 +499,13 @@ function resetCompetitionChoice(message){
 function showCompetitionInfo(){const p=selectedProvider();$('competition-info').textContent=!p?'':p.available===false?p.availability:(p.note||'');}
 function renderSportChoices(){
   const kept=$('auto-sport').value,sports=Object.keys(sportNames).filter(s=>providerChoices.some(p=>p.sport===s));
-  $('auto-sport').innerHTML=sports.map(s=>`<option value="${esc(s)}">${esc(sportNames[s])} · ${providerChoices.filter(p=>p.sport===s).length}개 대회</option>`).join('');
+  $('auto-sport').innerHTML=sports.map(s=>`<option value="${esc(s)}">${esc(sportNames[s])}</option>`).join('');
   $('auto-sport').value=sports.includes(kept)?kept:sports[0]||'';
   updateCompetitionChoices();
 }
 function updateCompetitionChoices(){
   const list=currentProviders();
-  const option=p=>`<option value="${esc(p.id)}"${p.available===false?' disabled':''}>${esc(p.competition)}${p.available===false?' (비시즌)':''}</option>`;
+  const option=p=>`<option value="${esc(p.id)}"${p.available===false?' disabled':''}>${esc(p.competition)}</option>`;
   const full=list.filter(p=>p.scope!=='twoWeeks'),two=list.filter(p=>p.scope==='twoWeeks');
   $('auto-competition').innerHTML=(full.length?`<optgroup label="2026년 전체 일정">${full.map(option).join('')}</optgroup>`:'')+(two.length?`<optgroup label="오늘부터 2주 (무료 범위)">${two.map(option).join('')}</optgroup>`:'');
   const first=list.find(p=>p.available!==false);if(first)$('auto-competition').value=first.id;
