@@ -160,3 +160,10 @@ test('API-Sports results come from the shared DB cache first and are stored afte
     assert.equal((await other.teams('as-kbo',2025))[0].name,'LG 트윈스');
   }finally{if(previous===undefined)delete process.env.API_SPORTS_KEY;else process.env.API_SPORTS_KEY=previous;}
 });
+test('API-Sports team list drops all-star teams and maps KT Wiz Suwon',async()=>{
+  const previous=process.env.API_SPORTS_KEY;process.env.API_SPORTS_KEY='test-key';
+  try{
+    const c=createCollectors(async()=>Response.json({errors:[],response:[{id:1,name:'KT Wiz Suwon'},{id:2,name:'Dream'},{id:3,name:'Nanum'},{id:4,name:'LG Twins'}]}));
+    assert.deepEqual((await c.teams('as-kbo',2024)).map(t=>t.name),['KT 위즈','LG 트윈스']);
+  }finally{if(previous===undefined)delete process.env.API_SPORTS_KEY;else process.env.API_SPORTS_KEY=previous;}
+});

@@ -32,7 +32,9 @@ function lckTeam(name){
   return id?{id,ko:String(name).slice(0,60)}:null;
 }
 // API-Sports 영문 팀 이름 → 한국어 이름(KBO 10개 구단). 모르는 이름은 영문 그대로 쓴다.
-const kboTeams={'Doosan Bears':'두산 베어스','Hanwha Eagles':'한화 이글스','Kia Tigers':'KIA 타이거즈','KIA Tigers':'KIA 타이거즈','Kiwoom Heroes':'키움 히어로즈','KT Wiz':'KT 위즈','kt wiz':'KT 위즈','LG Twins':'LG 트윈스','Lotte Giants':'롯데 자이언츠','NC Dinos':'NC 다이노스','Samsung Lions':'삼성 라이온즈','SSG Landers':'SSG 랜더스'};
+const kboTeams={'Doosan Bears':'두산 베어스','Hanwha Eagles':'한화 이글스','Kia Tigers':'KIA 타이거즈','KIA Tigers':'KIA 타이거즈','Kiwoom Heroes':'키움 히어로즈','KT Wiz':'KT 위즈','KT Wiz Suwon':'KT 위즈','kt wiz':'KT 위즈','LG Twins':'LG 트윈스','Lotte Giants':'롯데 자이언츠','NC Dinos':'NC 다이노스','Samsung Lions':'삼성 라이온즈','SSG Landers':'SSG 랜더스'};
+// 올스타전 팀(KBO 드림·나눔 등)은 시즌 팀 목록에서 뺀다.
+const allStarTeam=/^(dream|nanum|all[- ]?stars?|east all[- ]?stars|west all[- ]?stars)$/i;
 const kboName=name=>kboTeams[name]||kboTeams[Object.keys(kboTeams).find(k=>k.toLowerCase()===String(name).toLowerCase())]||String(name).slice(0,60);
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const aliases={'Arsenal':'아스널','Tottenham Hotspur':'토트넘','Manchester City':'맨체스터 시티','Manchester United':'맨체스터 유나이티드','Liverpool':'리버풀','Chelsea':'첼시','Real Madrid':'레알 마드리드','Barcelona':'바르셀로나','Bayern Munich':'바이에른 뮌헨'};
@@ -99,7 +101,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null}={}){
     const errors=d?.errors&&(Array.isArray(d.errors)?d.errors:Object.values(d.errors));
     if(errors?.length){
       const text=errors.join(' ');
-      if(/plan|season/i.test(text))throw fail(503,params.season?`현재 API-Sports 무료 요금제로는 ${params.season}년 시즌을 조회할 수 없습니다. 다른 연도를 골라 주세요.`:'현재 API-Sports 요금제로는 이 정보를 조회할 수 없습니다.');
+      if(/plan|season/i.test(text))throw fail(503,params.season?`현재 API-Sports 무료 요금제로는 ${params.season}년 시즌을 조회할 수 없습니다. 2024년 이전 시즌만 조회할 수 있습니다.`:'현재 API-Sports 요금제로는 이 정보를 조회할 수 없습니다.');
       if(/limit|request/i.test(text))throw fail(503,'API-Sports 하루 요청 한도에 도달했습니다. 내일 다시 시도해 주세요.');
       throw fail(502,'API-Sports가 요청을 거절했습니다. 서버의 API 키를 확인해 주세요.');
     }
@@ -133,7 +135,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null}={}){
       if(!Number.isInteger(year)||year<2020||year>2035)throw fail(400,'연도는 2020~2035 사이로 선택해 주세요.');
       const rows=await apiSports(p,'teams',{league:p.league,season:String(year)});
       if(!rows.length)throw fail(422,`${year}년 ${p.label.split(' · ')[1]} 참가 팀을 찾지 못했습니다. 다른 연도를 선택해 주세요.`);
-      return rows.map(r=>r.team||r).filter(t=>Number.isInteger(t.id)&&t.name).map(t=>({id:String(t.id),name:kboName(t.name),code:kboName(t.name)})).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+      return rows.map(r=>r.team||r).filter(t=>Number.isInteger(t.id)&&t.name&&!allStarTeam.test(t.name)).map(t=>({id:String(t.id),name:kboName(t.name),code:kboName(t.name)})).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
     }
     if(id==='panda-lck'&&!process.env.PANDASCORE_TOKEN&&year===2026){
       const d=await localLck();
