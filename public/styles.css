@@ -479,3 +479,7 @@
 /* 2026-12-12 사용자 요청: 곧 시작할 경기 위 제목(글씨는 app.js가 '12월 경기 일정' 제목과 똑같이 맞춤). */
 .today-feature-title{margin:0 0 clamp(6px,1.6vw,12px);text-align:left}
 .calendar-title{margin:0 0 clamp(8px,2vw,14px);text-align:left}
+/* 2026-12-12 사용자 요청: 곧 시작할 경기·이달의 경기 일정·이달의 캘린더 제목 아래 여백을 조금 더(기존보다 약 6px). */
+.today-feature-title{margin-bottom:calc(clamp(6px,1.6vw,12px) + 6px)}
+.calendar-cover #month-agenda-title{margin-bottom:6px}
+.calendar-title{margin-bottom:calc(clamp(8px,2vw,14px) + 6px)}
