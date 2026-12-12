@@ -384,8 +384,20 @@ function alignMiniHead(){
 
   const label=glyphBox(head.querySelector('span')),month=glyphBox(head.querySelector('strong')),mo=glyphBox(weeks[0]),su=glyphBox(weeks[6]);
   if(!label||!month||!mo||!su)return;
-  head.style.paddingLeft=Math.max(0,mo.left-label.left)+'px';
-  head.style.paddingRight=Math.max(0,month.right-su.right)+'px';
+  if(matchMedia('(min-width:901px)').matches){
+    head.style.paddingLeft=Math.max(0,mo.left-label.left)+'px';
+    head.style.paddingRight=Math.max(0,month.right-su.right)+'px';
+  }else{
+    // 사용자 결정(세로 배치): 월 숫자를 왼쪽 끝(Mo 글자선)에 두고 THIS MONTH를 그 옆에 둔다.
+    head.style.paddingLeft=Math.max(0,mo.left-month.left)+'px';
+  }
+  // 사용자 결정: 어떤 화면에서도 '이달의 경기수' 오른쪽 끝은 미니 달력 Su 글자 오른쪽 선과 맞춘다.
+  const summary=document.querySelector('.mini-summary');
+  if(summary){
+    summary.style.paddingRight='0px';
+    const ink=glyphBox(summary,true);
+    if(ink)summary.style.paddingRight=Math.max(0,ink.right-su.right)+'px';
+  }
 }
 new ResizeObserver(alignMiniHead).observe($('mini-next'));
 document.fonts.addEventListener('loadingdone',alignMiniHead);
