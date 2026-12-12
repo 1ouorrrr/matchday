@@ -414,7 +414,8 @@ function alignMiniHead(){
     head.style.paddingLeft=Math.max(0,mo.left-label.left)+'px';
     head.style.paddingRight=Math.max(0,month.right-su.right)+'px';
   }else{
-    // 사용자 결정(세로 배치): 월 숫자는 내용 왼쪽 끝(여백 없음), THIS MONTH 오른쪽 끝은 Su 글자 오른쪽 선.
+    // 사용자 결정(세로 배치): 월 숫자 왼쪽 끝=Mo 글자 왼쪽 선, THIS MONTH 오른쪽 끝=Su 글자 오른쪽 선.
+    head.style.paddingLeft=Math.max(0,mo.left-month.left)+'px';
     head.style.paddingRight=Math.max(0,label.right-su.right)+'px';
   }
   // 사용자 결정: 어떤 화면에서도 '이달의 경기수' 오른쪽 끝은 미니 달력 Su 글자 오른쪽 선과 맞춘다.
