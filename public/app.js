@@ -704,8 +704,15 @@ function alignMonthAgenda(){
     for(const el of [agenda,left]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}
     // 세로 배치(≤900px): 미니 달력은 날짜·문구 아래 전체 폭으로 내려가므로 높이·위치를 맞추지 않는다.
     for(const el of [aside]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}
+    agenda.style.removeProperty('translate');
     return;
   }
+  // 사용자 요청(2026-12-12): PC에서 [왼쪽 월 글자·날짜·문구]~가운데 경기 블록, 가운데 블록~미니 달력 사이 여백을 똑같이 맞춘다.
+  // 왼쪽 칸은 내용보다 넓어 격자 가운데 정렬만으로는 왼쪽 여백이 커지므로, 실제 글자 오른쪽 끝을 기준으로 가운데 블록을 옮긴다.
+  agenda.style.removeProperty('translate');
+  {const ink=[glyphBox($('year')),glyphBox($('year'),true),glyphBox($('today-clock')),...[...$('today-panel').querySelectorAll('.quote-line')].map(l=>glyphBox(l))].filter(Boolean).map(g=>g.right);
+   const mini=document.querySelector('.mini-head')?.getBoundingClientRect(),box=agenda.getBoundingClientRect();
+   if(ink.length&&mini?.width&&box.width){const right=Math.max(...ink),shift=right+(mini.left-right-box.width)/2-box.left;if(Math.abs(shift)>.5)agenda.style.translate=shift+'px 0';}}
   const first=glyphBox($('today-feature').querySelector('.today-feature-title'))||glyphBox($('today-feature').querySelector('button'))||glyphBox($('month-agenda-title'));
   const month=glyphBox($('month-name'));
   if(!first||!month)return;
