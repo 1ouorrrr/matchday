@@ -536,3 +536,7 @@
 #team-badges:has([data-dataset=ALL][aria-pressed=true]) .team-badge-item[data-badge] .team-badge-remove{color:var(--badge-ink)}
 /* 2026-12-13 사용자 결정: 이달의 경기수 숫자는 선택한 팀 색(--orange가 팀 색으로 바뀜)과 무관하게 항상 기본 주황(#fa583b). */
 .calendar-cover .mini-summary .mini-count-num,.agenda-count-num,#month-agenda-title .agenda-count-num{color:#fa583b}
+/* 2026-12-13 사용자 요청: 팀 배지가 많아도 가로 스크롤 없이 다음 줄로 넘긴다(PC·모바일 공통). */
+.team-badges{flex-wrap:wrap;overflow:visible;max-width:none;row-gap:8px}
+.team-badge-controls{flex:1 1 auto;flex-wrap:nowrap;align-items:center}
+.team-badge-controls{align-items:flex-start}.team-badge-controls #team-manage{margin-top:0;align-self:flex-start}

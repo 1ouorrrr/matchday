@@ -16,7 +16,7 @@ function hidePageLoader(){const loader=$('page-loader');if(!loader||loader.class
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const weekdays=['Mo','Tu','We','Th','Fr','Sa','Su'];
-const state={user:null,cacheMode:false,snapshot:null,dataset:'',datasets:[],meta:null,matches:[],year:2026,month:3,selected:'',savedOnly:false,scores:false,query:'',version:0,allMatches:null};
+const state={user:null,cacheMode:false,snapshot:null,dataset:'',datasets:[],meta:null,matches:[],year:2026,month:3,selected:'',savedOnly:false,scores:false,query:'',version:0,allMatches:null,allMeta:null};
 let toastTimer,searchTimer,manageTeams=false,teamDeleting=false,snapshotGeneration=0;
 const todayKST=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 const dayKey=(year,month,day)=>new Date(Date.UTC(year,month,day)).toISOString().slice(0,10);
@@ -43,8 +43,11 @@ function statusLabel(m){
   return days===0?'D-DAY':`D-${days}`;
 }
 // 사용자 결정(2026-12-13): '이달의 경기수'는 어떤 팀 배지를 골라도 바뀌지 않게, 등록한 모든 팀의 그 달 경기 합계(ALL 보기와 같은 중복 제거 기준)로 고정한다.
-function monthTotal(y,m){const p=`${y}-${String(m+1).padStart(2,'0')}`;const src=state.dataset==='ALL'?state.matches:(state.allMatches||state.matches);return src.filter(x=>x.date.startsWith(p)).length;}
-function loadAllMatches(){state.allMatches=null;if(state.datasets.filter(d=>d.defaultTeam).length<2)return;api('/api/all').then(d=>{state.allMatches=d.matches||null;if(state.dataset!=='ALL')renderCalendar();}).catch(()=>{});}
+// 사용자 결정(2026-12-13): '이달의 경기 일정' 목록도 팀 배지와 무관하게 등록한 모든 팀의 경기로 고정한다.
+function allMatchesSource(){return state.dataset==='ALL'?state.matches:(state.allMatches||state.matches);}
+function allTeamShort(id){return (state.allMeta?.teams||[]).find(t=>t.id===id)?.short_name||teamShort(id);}
+function monthTotal(y,m){const p=`${y}-${String(m+1).padStart(2,'0')}`;const src=allMatchesSource();return src.filter(x=>x.date.startsWith(p)).length;}
+function loadAllMatches(){state.allMatches=null;state.allMeta=null;if(state.datasets.filter(d=>d.defaultTeam).length<2)return;api('/api/all').then(d=>{state.allMatches=d.matches||null;state.allMeta=d.meta||null;if(state.dataset!=='ALL')renderCalendar();}).catch(()=>{});}
 // 사용자 결정(2026-12-13): 위쪽 표지(큰 월 글자·연도, 미니 달력, 이달의 경기 일정, 이달의 경기수)는 아래 큰 달력에서 달을 옮겨도 바뀌지 않고 항상 KST 오늘의 달을 보여 준다.
 function todayYM(){const t=todayKST();return {y:Number(t.slice(0,4)),m:Number(t.slice(5,7))-1};}
 function visibleMatches(){return state.matches.filter(m=>(!state.savedOnly||m.saved)&&(!state.query||`${m.team1} ${m.team2} ${teamName(m.team1)} ${teamName(m.team2)}`.toLowerCase().includes(state.query.toLowerCase())));}
@@ -111,7 +114,7 @@ async function refreshMatches(){
 async function chooseAll(refresh=false){
   const version=++state.version;state.dataset='ALL';
   const data=await api('/api/all');if(version!==state.version||state.dataset!=='ALL')return;
-  state.meta=data.meta;state.matches=data.matches;state.allMatches=data.matches;
+  state.meta=data.meta;state.matches=data.matches;state.allMatches=data.matches;state.allMeta=data.meta;
   if(!refresh){state.savedOnly=false;state.query='';}
   renderBadges();document.title='MATCHDAY — 등록한 팀 전체';
   if(!state.selected){state.selected=todayKST();state.year=Number(state.selected.slice(0,4));state.month=Number(state.selected.slice(5,7))-1;}
@@ -667,14 +670,14 @@ readSnapshot().catch(()=>null).then(async snapshot=>{state.snapshot=snapshot;try
 
 function renderMonthAgenda(){
   const now=todayYM(),prefix=dayKey(now.y,now.m,1).slice(0,7);
-  const rows=visibleMatches().filter(m=>m.date.startsWith(prefix)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id));
+  const rows=allMatchesSource().filter(m=>m.date.startsWith(prefix)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id));
   // 사용자 결정: 모바일(≤740px)은 미니 달력 대신 제목 줄 오른쪽 끝에 이달의 경기수를 작게 둔다(0경기면 표시하지 않음, CSS로 모바일에서만 보임).
   $('month-agenda-title').innerHTML='이달의 경기 일정'+(monthTotal(now.y,now.m)?'<span class="agenda-count">이달의 경기수: <b><span class="agenda-count-num">'+monthTotal(now.y,now.m)+'</span>경기</b></span>':'');
-  $('month-agenda-list').innerHTML=rows.length?rows.map(m=>'<button type="button" class="agenda-row" data-date="'+esc(m.date)+'"><span class="agenda-date">'+Number(m.date.slice(5,7))+'.'+m.date.slice(8)+'</span><span class="agenda-teams">'+esc(teamShort(m.team1))+' <span>vs</span> '+esc(teamShort(m.team2))+'</span><time>'+esc(m.time)+'</time></button>').join(''):'<p class="agenda-empty">이번 달 등록된 경기가 없습니다.</p>';
+  $('month-agenda-list').innerHTML=rows.length?rows.map(m=>'<button type="button" class="agenda-row" data-date="'+esc(m.date)+'"><span class="agenda-date">'+Number(m.date.slice(5,7))+'.'+m.date.slice(8)+'</span><span class="agenda-teams">'+esc(allTeamShort(m.team1))+' <span>vs</span> '+esc(allTeamShort(m.team2))+'</span><time>'+esc(m.time)+'</time></button>').join(''):'<p class="agenda-empty">이번 달 등록된 경기가 없습니다.</p>';
   const list=$('month-agenda-list');
   list.querySelectorAll('.agenda-row').forEach((button,i)=>{
     const match=rows[i];
-    button.style.setProperty('--agenda-color',fixtureColor(match));
+    button.style.setProperty('--agenda-color',/^#[0-9a-f]{6}$/i.test(match.displayColor||'')?match.displayColor:fixtureColor(match));
     button.dataset.start=['completed','cancelled','postponed'].includes(match.status)?'0':String(Date.parse(match.starts_at));
   });
   updateAgendaTime();
@@ -686,7 +689,8 @@ function updateAgendaTime(){
     row.classList.toggle('is-past',Number(row.dataset.start)<now);
   });
 }
-$('month-agenda-list').onclick=e=>{const row=e.target.closest('[data-date]');if(row)showDayDialog(row.dataset.date);};
+// 목록은 전체 팀 경기라, 지금 고른 팀 달력에 그 날 경기가 없으면 ALL 보기로 바꿔서 그 날 팝업을 연다.
+$('month-agenda-list').onclick=async e=>{const row=e.target.closest('[data-date]');if(!row)return;const date=row.dataset.date;if(!visibleMatches().some(m=>m.date===date)&&state.dataset!=='ALL'&&state.allMatches){await chooseAll();}showDayDialog(date);};
 new ResizeObserver(entries=>{document.querySelector('.calendar-cover').style.setProperty('--cover-height',Math.ceil(entries[0].contentRect.height)+'px');}).observe(document.querySelector('.cover-left'));
 
 function markAgendaOverflow(){const list=$('month-agenda-list');list.classList.toggle('has-more',list.scrollTop+list.clientHeight<list.scrollHeight-2);}
