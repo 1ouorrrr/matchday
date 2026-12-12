@@ -551,3 +551,5 @@
 .team-badges.fade-left{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px);mask-image:linear-gradient(to right,transparent,#000 36px)}
 .team-badges.fade-left.fade-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 .team-badge-controls .team-badges>*{flex-shrink:0}
+/* 2026-12-13 사용자 결정: PC(≥901px)에서 팀 배지 줄(톱니 포함)은 콘텐츠 가로 폭의 최대 65%까지. 이 폭에 최대 팀 수가 스크롤 없이 들어가야 한다. */
+@media(min-width:901px){.toolbar .collection{max-width:65%;flex:0 1 auto;min-width:0}}

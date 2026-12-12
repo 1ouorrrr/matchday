@@ -2,6 +2,8 @@ import {createHash} from 'node:crypto';
 import {validateSchedule} from './schedule.js';
 import {fail} from './supabase-client.js';
 
+// 사용자 결정(2026-12-13): 한 사람이 추가할 수 있는 팀(개인 달력)은 최대 8개(표시 색 8가지와 같음).
+export const MAX_TEAMS=8;
 export const personalId=(userId,originalId)=>'u-'+createHash('sha256').update(userId+':'+originalId).digest('hex').slice(0,40);
 export function createSupabaseStore(client,account){
   const token=account?.token;
@@ -16,6 +18,8 @@ export function createSupabaseStore(client,account){
     if(!account)throw fail(401,'로그인이 필요합니다.');
     const data=structuredClone(validateSchedule(input)),originalId=data.id;
     data.id=personalId(account.id,originalId);data.originalId=originalId;
+    const mine=(await datasets()).filter(d=>d.personal);
+    if(!mine.some(d=>d.id===data.id)&&mine.length>=MAX_TEAMS)throw fail(409,`팀은 최대 ${MAX_TEAMS}개까지 추가할 수 있습니다. 기존 팀을 삭제한 뒤 추가해 주세요.`);
     return client.request('/rest/v1/rpc/import_schedule',{method:'POST',token,body:{p_data:data}});
   }
   async function remove(id){

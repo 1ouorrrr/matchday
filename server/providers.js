@@ -73,6 +73,14 @@ const kboTeams={'Doosan Bears':'두산 베어스','Hanwha Eagles':'한화 이글
 // 올스타전 팀(KBO 드림·나눔 등)은 시즌 팀 목록에서 뺀다.
 const allStarTeam=/^(dream|nanum|all[- ]?stars?|east all[- ]?stars|west all[- ]?stars)$/i;
 const kboName=name=>kboTeams[name]||kboTeams[Object.keys(kboTeams).find(k=>k.toLowerCase()===String(name).toLowerCase())]||String(name).slice(0,60);
+// 사용자 결정(2026-12-13): 팀 배지·달력에는 가장 짧은 팀 약칭을 쓴다. TheSportsDB의 약칭(strTeamShort)은 비어 있거나 틀린 것이 있어
+// (예: 롯데 자이언츠가 'LG') 국내 리그(KBO·KBL·K리그1) 구단은 흔히 쓰는 약칭 표를 둔다. 표에 없으면 팀 이름을 그대로 쓴다.
+const domesticShort={'doosan bears':'두산','hanwha eagles':'한화','kia tigers':'KIA','kiwoom heroes':'키움','kt wiz':'KT','kt wiz suwon':'KT','lg twins':'LG','lotte giants':'롯데','nc dinos':'NC','samsung lions':'삼성','ssg landers':'SSG',
+  'anyang jung kwan jang red boosters':'정관장','busan kcc egis':'KCC','changwon lg sakers':'LG','daegu kogas pegasus':'가스공사','goyang sono skygunners':'소노','seoul samsung thunders':'삼성','seoul sk knights':'SK','suwon kt sonicboom':'KT','ulsan hyundai mobis phoebus':'현대모비스','wonju db promy':'DB',
+  'bucheon fc 1995':'부천','daejeon hana citizen':'대전','fc anyang':'안양','fc seoul':'서울','gangwon fc':'강원','gimcheon sangmu':'김천','gwangju fc':'광주','incheon united':'인천','jeju sk':'제주','jeonbuk hyundai motors':'전북','pohang steelers':'포항','ulsan hd':'울산','ulsan hyundai':'울산','suwon fc':'수원FC','suwon samsung bluewings':'수원','daegu fc':'대구'};
+const tsShort=name=>domesticShort[String(name).trim().toLowerCase()]||kboName(name);
+// Leaguepedia 약칭(Teams.Short)이 없을 때: 단어 첫 글자를 대문자로 이어 쓴다(예: Ninjas in Pyjamas.CN → NIP).
+const lpInitials=name=>{const w=String(name).replace(/\.[A-Za-z]+$/,'').split(/[\s-]+/).filter(Boolean);return w.length>1?w.map(x=>x[0]).join('').toUpperCase().slice(0,5):String(name).slice(0,8);};
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const aliases={'Arsenal':'아스널','Tottenham Hotspur':'토트넘','Manchester City':'맨체스터 시티','Manchester United':'맨체스터 유나이티드','Liverpool':'리버풀','Chelsea':'첼시','Real Madrid':'레알 마드리드','Barcelona':'바르셀로나','Bayern Munich':'바이에른 뮌헨'};
 const kstDate=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
@@ -208,6 +216,27 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
     if(!lpPending.has(key))lpPending.set(key,lpFetch(p,year,key).finally(()=>lpPending.delete(key)));
     return lpPending.get(key);
   }
+  // 팀 약칭: Leaguepedia Teams 표의 Short를 한 번에 받아 공용 캐시(7일)·메모리에 둔다. 실패하면 첫 글자 약칭으로 대신한다.
+  const lpShortMemory=new Map();
+  async function lpShorts(p,year,rows){
+    const key=`lp/shorts/${p.id}/${year}`,mem=lpShortMemory.get(key);
+    if(mem&&Date.now()-mem.at<3*3600000)return mem.map;
+    const map=new Map(),stored=shared&&await shared.get(key,7*24*3600000);
+    if(Array.isArray(stored)&&stored.length)for(const [n,sh] of stored)map.set(n,sh);
+    else{
+      const names=[...new Set(rows.flatMap(r=>[lpTeam(p,r.Team1),lpTeam(p,r.Team2)]).filter(t=>t?.raw).map(t=>t.raw))].filter(n=>/^[^"\\]{1,60}$/.test(n)).slice(0,100);
+      if(names.length)try{
+        const q=new URLSearchParams({action:'cargoquery',format:'json',tables:'Teams',fields:'Name,Short',where:`Name IN (${names.map(n=>`"${n}"`).join(',')})`,limit:'500'});
+        let d=await get('https://lol.fandom.com/api.php?'+q);
+        if(d?.error){await new Promise(r=>setTimeout(r,lpRetryMs));d=await get('https://lol.fandom.com/api.php?'+q);}
+        for(const {title:t} of Array.isArray(d?.cargoquery)?d.cargoquery:[])if(typeof t?.Name==='string'&&/^[A-Za-z0-9.]{1,6}$/.test(t.Short||''))map.set(t.Name.toLowerCase(),t.Short);
+        if(map.size&&shared)await shared.put(key,[...map]);
+      }catch{}
+    }
+    // 받지 못한(요청 제한 등) 결과는 3시간 기억하지 않고 2분 뒤 다시 시도한다.
+    lpShortMemory.set(key,{at:map.size?Date.now():Date.now()-3*3600000+120000,map});return map;
+  }
+  const lpShortOf=(shorts,t)=>/^x[0-9a-f]{10}$/.test(t.id)?(shorts.get(String(t.raw||t.ko).toLowerCase())||lpInitials(t.ko)):t.id;
   async function lpFetch(p,year,key){
     const stored=shared&&await shared.get(key,3*3600000);
     if(Array.isArray(stored)&&stored.length){lpMemory.set(key,{at:Date.now(),rows:stored});return stored;}
@@ -229,12 +258,13 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
   }
   // LCK 팀은 한국어 이름과 고정 ID, 그 밖의 팀은 영문 이름과 이름 해시 ID를 쓴다(국제 대회에서도 LCK 팀은 같은 ID).
   // LCK 달력은 기존 ID를 그대로 유지한다(재수집 때 메모 보존).
-  const lpTeam=(p,name)=>{const n=String(name||'').trim();if(!n||/^TBD$/i.test(n))return null;if(p.id==='lp-lck')return lckTeam(n);return lckByName.get(n.toLowerCase())||{id:'x'+createHash('sha1').update(n.toLowerCase()).digest('hex').slice(0,10),ko:n.replace(/\s*\([^)]*\)$/,'').slice(0,60)||n.slice(0,60)};};
+  const lpTeam=(p,name)=>{const n=String(name||'').trim();if(!n||/^TBD$/i.test(n))return null;if(p.id==='lp-lck')return lckTeam(n);return lckByName.get(n.toLowerCase())||{id:'x'+createHash('sha1').update(n.toLowerCase()).digest('hex').slice(0,10),raw:n,ko:n.replace(/\s*\([^)]*\)$/,'').slice(0,60)||n.slice(0,60)};};
   async function liveTeams(id,year){
     const p=provider(id);
     if(p.lp){
       const map=new Map();
-      for(const r of await lpRows(p,year))for(const name of [r.Team1,r.Team2]){const t=lpTeam(p,name);if(t)map.set(t.id,{id:t.id,name:t.ko,code:/^x[0-9a-f]{10}$/.test(t.id)?t.ko:t.id});}
+      const rows=await lpRows(p,year),shorts=await lpShorts(p,year,rows);
+      for(const r of rows)for(const name of [r.Team1,r.Team2]){const t=lpTeam(p,name);if(t)map.set(t.id,{id:t.id,name:t.ko,code:lpShortOf(shorts,t)});}
       if(!map.size)throw fail(422,`${year}년 ${p.label.split(' · ')[1]} 참가 팀을 찾지 못했습니다. 아직 대진이 발표되지 않았을 수 있습니다.`);
       const order=lckTeams.map(([id])=>id),rank=t=>order.indexOf(t.id)+1||99;
       return [...map.values()].sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
@@ -242,7 +272,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
     if(p.tsdb){
       const l=await tsdbLeague(p);
       const rows=await tsdb('search_all_teams.php',{l:l.name});
-      const list=rows.filter(t=>/^\d{1,12}$/.test(String(t.idTeam))&&t.strTeam&&String(t.idLeague)===p.league&&!allStarTeam.test(t.strTeam)).map(t=>({id:String(t.idTeam),name:kboName(t.strTeam),code:kboName(t.strTeam)}));
+      const list=rows.filter(t=>/^\d{1,12}$/.test(String(t.idTeam))&&t.strTeam&&String(t.idLeague)===p.league&&!allStarTeam.test(t.strTeam)).map(t=>({id:String(t.idTeam),name:kboName(t.strTeam),code:tsShort(t.strTeam)}));
       if(!list.length)throw fail(422,`${l.name} 참가 팀을 찾지 못했습니다.`);
       return list.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
     }
@@ -268,7 +298,8 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
     }
     const d=await get(`https://site.api.espn.com/apis/site/v2/sports/${p.espn||(p.sport==='baseball'?'baseball':'soccer')}/${p.league}/teams?limit=100`);
     const rows=d.sports?.[0]?.leagues?.[0]?.teams;if(!Array.isArray(rows))throw fail(502,'팀 목록 응답 형식이 변경됐습니다.');
-    return rows.map(({team:t})=>({id:String(t.id),name:aliases[t.displayName]?`${aliases[t.displayName]} (${t.displayName})`:t.displayName,code:t.abbreviation||String(t.id)}));
+    // 'TBD Home/Away' 같은 자리표시 팀은 빼고, 약칭이 길거나 띄어 쓴 것(예: 'Worcester Ci')은 첫 글자 약칭으로 줄인다.
+    return rows.filter(({team:t})=>!/^TBD\b/i.test(t.displayName||'')).map(({team:t})=>({id:String(t.id),name:aliases[t.displayName]?`${aliases[t.displayName]} (${t.displayName})`:t.displayName,code:/^[A-Za-z0-9&.]{1,5}$/.test(t.abbreviation||'')?t.abbreviation:lpInitials(t.displayName||String(t.id))}));
   }
   // 목록에 없는 대회 이름을 API-Sports 각 종목에서 검색한다(검색어는 영문·숫자만, 결과는 1시간 캐시).
   async function search(query){
@@ -321,7 +352,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
   }
   async function collectLp(p,{teamId,year,color}){
     if(!Number.isInteger(year)||year<2020||year>2035||typeof teamId!=='string'||!/^[A-Za-z0-9]{1,20}$/.test(teamId)||!/^#[0-9a-f]{6}$/i.test(color))throw fail(400,'연도·팀·색상을 확인해 주세요.');
-    const rows=await lpRows(p,year),map=new Map(),matches=[],seen=new Set(),comp=p.label.split(' · ')[1];let skipped=0,selected;
+    const rows=await lpRows(p,year),shorts=await lpShorts(p,year,rows),map=new Map(),matches=[],seen=new Set(),comp=p.label.split(' · ')[1];let skipped=0,selected;
     for(const r of rows){
       const a=lpTeam(p,r.Team1),b=lpTeam(p,r.Team2);
       if(!a||!b||(a.id!==teamId&&b.id!==teamId))continue;
@@ -330,7 +361,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
       if(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(time||'')||precision>0||a.id===b.id||/^TBD$/i.test(r.Team1+r.Team2)){skipped++;continue;}
       const id='lp-'+createHash('sha1').update(r.MatchId).digest('hex').slice(0,16);
       if(seen.has(id))continue;seen.add(id);
-      for(const t of [a,b])map.set(t.id,{id:t.id,name:t.ko,shortName:/^x[0-9a-f]{10}$/.test(t.id)?t.ko.slice(0,20):t.id,color:'#17365d'});
+      for(const t of [a,b])map.set(t.id,{id:t.id,name:t.ko,shortName:lpShortOf(shorts,t),color:'#17365d'});
       const s1=Number(r.Team1Score),s2=Number(r.Team2Score),done=!!r.Winner&&r.Team1Score!==''&&r.Team2Score!==''&&Number.isInteger(s1)&&Number.isInteger(s2);
       const page=String(r.OverviewPage).split('/').slice(p.id==='lp-lck'||/^L[A-Z]{2}\//.test(r.OverviewPage)?2:1).join('/');
       matches.push({id,startsAt:time.replace(' ','T')+'Z',team1:a.id,team2:b.id,status:done?'completed':'scheduled',score1:done?s1:null,score2:done?s2:null,stage:([lckStage[page]||page,r.Tab].filter(Boolean).join(' · ')||comp).slice(0,80),format:'BO'+(Number(r.BestOf)||3)});
@@ -338,7 +369,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
     if(!selected)throw fail(400,'해당 대회에서 팀을 찾지 못했습니다.');
     if(!matches.length)throw fail(422,'선택한 연도에 시작 시각이 확정된 경기가 없습니다. 발표되지 않은 일정은 만들지 않습니다.');
     matches.sort((x,y)=>Date.parse(x.startsAt)-Date.parse(y.startsAt));
-    return {version:1,id:`auto-${p.id}-${teamId}-${year}`,title:`${year} ${comp}`,subtitle:selected.ko,sport:'esports',season:String(year),isDemo:false,defaultTeam:teamId,defaultTeamLabel:/^x[0-9a-f]{10}$/.test(teamId)?selected.ko.slice(0,20):teamId,displayColor:color,
+    return {version:1,id:`auto-${p.id}-${teamId}-${year}`,title:`${year} ${comp}`,subtitle:selected.ko,sport:'esports',season:String(year),isDemo:false,defaultTeam:teamId,defaultTeamLabel:lpShortOf(shorts,selected),displayColor:color,
       coverage:`${selected.ko} · ${year} ${comp} 전체(${p.scopeText} 등) ${matches.length}경기${skipped?' · 시간/대진 미확정 '+skipped+'경기 제외':''}`,verifiedAt:kstDate(),sourceName:'Leaguepedia (lol.fandom.com)',sourceUrl:'https://lol.fandom.com/wiki/'+p.wiki.replace('{y}',String(year)),
       timeNote:'추가 및 새로고침 시 자동 수집합니다. Leaguepedia의 UTC 시각을 한국 시간으로 표시하며 시간 미확정 경기는 제외합니다.',collectedAt:new Date().toISOString(),syncSource:{providerId:p.id,teamId,year,color},teams:[...map.values()],matches};
   }
@@ -465,7 +496,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
         const c=e.competitions?.[0],opponents=c?.competitors;
         if(teamId!=='ALL'&&!opponents?.some(x=>String(x.team?.id)===teamId))continue;
         if(opponents?.length!==2||c.timeValid===false||!e.date){skipped++;continue;}
-        for(const x of opponents){const t=x.team;map.set(String(t.id),{id:String(t.id),name:aliases[t.displayName]||t.displayName,shortName:t.abbreviation||t.shortDisplayName||String(t.id),color:/^[0-9a-f]{6}$/i.test(t.color)?'#'+t.color:'#17365d'});}
+        for(const x of opponents){const t=x.team;map.set(String(t.id),{id:String(t.id),name:aliases[t.displayName]||t.displayName,shortName:/^[A-Za-z0-9&.]{1,5}$/.test(t.abbreviation||'')?t.abbreviation:lpInitials(t.displayName||t.shortDisplayName||String(t.id)),color:/^[0-9a-f]{6}$/i.test(t.color)?'#'+t.color:'#17365d'});}
         const type=c.status?.type||e.status?.type||{},cancel=/cancel/i.test(type.name||''),postponed=/postpon/i.test(type.name||'');
         const status=cancel?'cancelled':postponed?'postponed':type.completed?'completed':'scheduled';
         const scores=opponents.map(x=>Number(typeof x.score==='object'?x.score.value:x.score));

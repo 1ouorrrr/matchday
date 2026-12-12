@@ -224,7 +224,9 @@ test('Selectable list: LoL events from Leaguepedia, ESPN leagues of many sports,
   assert.equal(d.matches.length,1);assert.equal(d.matches[0].stage,'Round 1');assert.equal(d.title,'2026 MSI');assert.equal(d.matches[0].score1,3);
   assert.match(d.sourceUrl,/^https:\/\/lol\.fandom\.com\/wiki\/2026_Mid-Season_Invitational$/);
   assert.ok(urls.every(u=>u.startsWith('https://lol.fandom.com/api.php?')));
-  assert.equal(urls.length,1,'teams and collect reuse the rows fetched once');
+  assert.equal(urls.length,2,'teams and collect reuse the rows and the short-name lookup fetched once');
+  assert.ok(urls.some(u=>new URL(u).searchParams.get('tables')==='Teams'));
+  assert.equal(d.defaultTeamLabel,'AL','no Leaguepedia short name in the mock → initials');
 });
 test('ESPN NBA splits a 1000+ game year into months and keeps the sport format',async()=>{
   const urls=[];

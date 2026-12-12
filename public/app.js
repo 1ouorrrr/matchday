@@ -557,7 +557,10 @@ async function loadAutoTeams(){
   try{const {teams}=await api('/api/providers/teams?'+new URLSearchParams({provider:p.id,year:String(year)}));if(version!==teamLoadVersion)return;if(!teams.length)throw new Error('선택한 연도에 팀 데이터가 없습니다.');$('provider-note').classList.remove('is-loading');$('provider-note').textContent=p.scope==='twoWeeks'?p.note:'';autoTeams=teams;$('auto-team').innerHTML=autoTeams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.id==='ALL'||t.name===t.code?'':' ('+esc(t.code)+')'}</option>`).join('');$('auto-team').value=(teams.find(t=>t.collectable!==false)||teams[0]).id;$('auto-team').disabled=false;updateTeamAvailability();if(teams.some(t=>t.cached))$('provider-note').textContent='제공처 연결이 지연되어 저장된 팀 목록을 표시합니다. 일정 추가 시 최신 경기 데이터를 다시 조회합니다.';}
   catch(e){if(version!==teamLoadVersion)return;$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';$('auto-team').innerHTML='<option value="">팀 목록을 가져오지 못했습니다.</option>';$('import-error').textContent=e.message;}
 }
-const palette=[['코랄','#fa583b'],['머스터드','#efb232'],['올리브','#82a844'],['민트','#2b9d85'],['스카이','#59b9ce'],['블루','#4075bc'],['퍼플','#8b68bd'],['로즈','#c96e9b'],['브라운','#b57b52'],['슬레이트','#607d8b']];
+// 사용자 결정(2026-12-13): 팀은 최대 8개, 표시 색도 8가지(스카이·퍼플 제외).
+const MAX_TEAMS=8,teamLimitText=`팀은 최대 ${MAX_TEAMS}개까지 추가할 수 있습니다. 기존 팀을 삭제한 뒤 추가해 주세요.`;
+const teamCount=()=>state.datasets.filter(d=>d.personal).length;
+const palette=[['코랄','#fa583b'],['머스터드','#efb232'],['올리브','#82a844'],['민트','#2b9d85'],['블루','#4075bc'],['로즈','#c96e9b'],['브라운','#b57b52'],['슬레이트','#607d8b']];
 function usedPaletteColors(){return new Set(state.datasets.map(d=>(d.displayColor||'#fa583b').toLowerCase()));}
 function choosePaletteColor(color){
   if(usedPaletteColors().has(color))return;
@@ -581,6 +584,7 @@ async function openAdd(){
   if(!requireLogin())return;
   renderPalette();
   $('import-error').textContent='';$('collect-status').textContent='';$('add-dialog').showModal();
+  if(teamCount()>=MAX_TEAMS){$('import-error').textContent=teamLimitText;}
   try{const {providers}=await api('/api/providers');providerChoices=providers;renderSportChoices();}catch(e){$('import-error').textContent=e.message;}
 }
 // 사용자 결정(2026-12-12): 무료 범위(TheSportsDB)는 하루씩 천천히 받아 한 번에 끝나지 않으면, 받은 날짜는 서버에 저장된 채로 자동으로 이어서 받는다.
@@ -641,7 +645,7 @@ $('team-badges').onclick=async e=>{
  const button=e.target.closest('[data-dataset]');if(button){chooseDataset(button.dataset.dataset).catch(err=>error(err.message));}
 };
 $('add-form').onsubmit=async e=>{
-  e.preventDefault();if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}if(!$('auto-provider').value||$('auto-team').disabled||$('collect-submit').disabled)return;const local=autoTeams.find(t=>t.id===$('auto-team').value)?.local;$('import-error').textContent='';$('collect-status').textContent=local?'저장된 일정을 추가하고 있습니다…':`${autoTeams.find(t=>t.id===$('auto-team').value)?.name||'선택한 팀'} 일정을 받아오는 중입니다…${providerChoices.find(p=>p.id===$('auto-provider').value)?.scope==='twoWeeks'?' 무료 범위라 하루씩 천천히 받아서 3~5분쯤 걸릴 수 있습니다. 창을 닫지 말고 기다려 주세요.':''}`;$('collect-submit').disabled=true;
+  e.preventDefault();if(teamCount()>=MAX_TEAMS){$('import-error').textContent=teamLimitText;return;}if(!$('new-color').value||usedPaletteColors().has($('new-color').value)){$('import-error').textContent='사용하지 않은 색상을 선택해 주세요.';return;}if(!$('auto-provider').value||$('auto-team').disabled||$('collect-submit').disabled)return;const local=autoTeams.find(t=>t.id===$('auto-team').value)?.local;$('import-error').textContent='';$('collect-status').textContent=local?'저장된 일정을 추가하고 있습니다…':`${autoTeams.find(t=>t.id===$('auto-team').value)?.name||'선택한 팀'} 일정을 받아오는 중입니다…${providerChoices.find(p=>p.id===$('auto-provider').value)?.scope==='twoWeeks'?' 무료 범위라 하루씩 천천히 받아서 3~5분쯤 걸릴 수 있습니다. 창을 닫지 말고 기다려 주세요.':''}`;$('collect-submit').disabled=true;
   try{const result=await collectAndSelect({providerId:$('auto-provider').value,teamId:$('auto-team').value,year:Number($('auto-year').value),color:$('new-color').value},(round,wait)=>{$('collect-status').textContent=wait>10?`무료 API 요청 속도 제한 때문에 ${Math.round(wait/60)}분쯤 기다린 뒤 이어서 받습니다(받은 날짜는 저장됨, ${round+1}번째)…`:`무료 범위라 하루씩 천천히 받는 중입니다. 받은 날짜를 저장하고 이어서 받습니다(${round+1}번째)…`;});$('add-dialog').close();toast(result.reused?'이미 등록된 T1 달력으로 이동했습니다.':local?`저장된 ${result.count}경기를 추가했습니다. 새 일정 자동 수집은 아닙니다.`:`${result.count}경기를 자동 수집해 추가했습니다.`);}
   catch(err){$('import-error').textContent=err.message;}finally{$('collect-status').textContent='';updateTeamAvailability();}
 };
