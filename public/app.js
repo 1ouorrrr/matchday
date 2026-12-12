@@ -133,11 +133,10 @@ async function showDayDialog(date){
   if(!shown.length)return;
 
   const version=++dayDialogVersion;
-  $('detail-content').innerHTML=`<h2 id="detail-title" class="day-dialog-title">${esc(dateLabel(date))}</h2><p class="day-dialog-summary">${shown.length}경기 · 시간순 · KST</p><p role="status">경기를 불러오고 있습니다.</p>`;
-  if(!$('detail').open)$('detail').showModal();
   try{
-    const rows=await Promise.all(shown.map(m=>api('/api/matches/'+(m.original_id||m.id),{},m.dataset_id||state.dataset)));
-    if(version!==dayDialogVersion||!$('detail').open)return;
+    // The month list already carries format, stage, venue, score and the user's note for every match,
+    // so the dialog opens instantly instead of re-fetching each match from the server.
+    const rows=shown;
     $('detail-content').innerHTML=`<h2 id="detail-title" class="day-dialog-title">${esc(dateLabel(date))}</h2><p class="day-dialog-summary">${shown.length}경기 · 시간순 · KST</p><div class="day-dialog-list">${rows.map((m,i)=>`<article class="day-dialog-card" aria-labelledby="day-game-${i}"><p class="detail-tags">${esc(shown[i].sourceTitle||state.meta.title)} · ${esc(m.format)}</p><h3 id="day-game-${i}">${esc(teamShort(shown[i].team1))} <span class="vs">vs</span> ${esc(teamShort(shown[i].team2))}</h3><p class="day-dialog-time">${esc(m.time)} KST <span>· ${esc(statusLabel(m))}${state.scores&&m.status==='completed'?` · ${m.score1} : ${m.score2}`:''}</span></p><p class="day-dialog-stage">${esc(m.stage)}${m.venue?' · '+esc(m.venue):''}</p><details class="day-game-notes"><summary>관전 메모${m.saved?' · 저장됨':''}</summary><form data-game-index="${i}"><label class="note-label" for="day-note-${i}">${esc(teamShort(shown[i].team1))} vs ${esc(teamShort(shown[i].team2))} 메모</label><textarea id="day-note-${i}" maxlength="300" placeholder="관전 계획을 남겨보세요. (최대 300자)">${esc(m.note)}</textarea><div class="dialog-actions"><button type="submit" class="primary">${m.saved?'메모 수정':'메모 저장'}</button><button type="button" class="secondary day-remove-note" ${m.saved?'':'hidden'}>메모 삭제</button></div><p class="muted-note day-note-status" role="status"></p></form></details></article>`).join('')}</div>`;
     for(const [i,article] of [...$('detail-content').querySelectorAll('.day-dialog-card')].entries()){
       article.style.setProperty('--fixture-color',fixtureColor(shown[i]));
@@ -156,6 +155,7 @@ async function showDayDialog(date){
         catch(e){status.textContent=e.message;}finally{busy=false;submit.disabled=remove.disabled=false;}
       };
     }
+    if(!$('detail').open)$('detail').showModal();
   }catch(e){if(version===dayDialogVersion&&$('detail').open)$('detail-content').innerHTML=`<h2 id="detail-title" class="day-dialog-title">${esc(dateLabel(date))}</h2><p role="alert">${esc(e.message)}</p>`;}
 }
 function showSources(){if(!state.meta)return;const m=state.meta;
