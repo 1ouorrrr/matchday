@@ -521,3 +521,10 @@
 /* 2026-12-12 사용자 요청: 모바일 달력 칸 경기 아이템 사이 세로 간격(누르기 쉽게), 좌우 여백 3px 유지. 날짜 팝업에서는 누른 경기를 강조. */
 @media(max-width:740px){#calendar .day-events{gap:3px}}
 .day-dialog-card.is-focus{outline:2px solid var(--fixture-color,var(--orange));outline-offset:2px;border-radius:10px}
+/* 2026-12-12 사용자 요청: PC 미니 달력을 키운다(옆 두 영역은 그만큼 밀림, 가운데 블록 양옆 여백은 app.js가 같게 맞춤). '이달의 경기수' 글씨 크기는 그대로. */
+@media(min-width:901px){
+  .calendar-cover{grid-template-columns:max(var(--lockup-width,40%),clamp(200px,24vw,290px)) minmax(0,1fr) clamp(230px,21vw,330px)}
+  .calendar-cover .mini-head{font-size:clamp(12px,1.05vw,16px)}
+  .calendar-cover .mini-head strong{font-size:clamp(26px,2.4vw,38px)}
+  .calendar-cover .mini-grid,.calendar-cover .mini-grid .mini-week{font-size:clamp(11px,1vw,16px)}
+}
