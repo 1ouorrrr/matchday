@@ -16,7 +16,7 @@ function hidePageLoader(){const loader=$('page-loader');if(!loader||loader.class
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const weekdays=['Mo','Tu','We','Th','Fr','Sa','Su'];
-const state={user:null,cacheMode:false,snapshot:null,dataset:'',datasets:[],meta:null,matches:[],year:2026,month:3,selected:'',savedOnly:false,scores:false,query:'',version:0};
+const state={user:null,cacheMode:false,snapshot:null,dataset:'',datasets:[],meta:null,matches:[],year:2026,month:3,selected:'',savedOnly:false,scores:false,query:'',version:0,allMatches:null};
 let toastTimer,searchTimer,manageTeams=false,teamDeleting=false,snapshotGeneration=0;
 const todayKST=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 const dayKey=(year,month,day)=>new Date(Date.UTC(year,month,day)).toISOString().slice(0,10);
@@ -42,6 +42,9 @@ function statusLabel(m){
   const days=Math.round((date-kstToday)/86400000);
   return days===0?'D-DAY':`D-${days}`;
 }
+// 사용자 결정(2026-12-13): '이달의 경기수'는 어떤 팀 배지를 골라도 바뀌지 않게, 등록한 모든 팀의 그 달 경기 합계(ALL 보기와 같은 중복 제거 기준)로 고정한다.
+function monthTotal(y,m){const p=`${y}-${String(m+1).padStart(2,'0')}`;const src=state.dataset==='ALL'?state.matches:(state.allMatches||state.matches);return src.filter(x=>x.date.startsWith(p)).length;}
+function loadAllMatches(){state.allMatches=null;if(state.datasets.filter(d=>d.defaultTeam).length<2)return;api('/api/all').then(d=>{state.allMatches=d.matches||null;if(state.dataset!=='ALL')renderCalendar();}).catch(()=>{});}
 function visibleMatches(){return state.matches.filter(m=>(!state.savedOnly||m.saved)&&(!state.query||`${m.team1} ${m.team2} ${teamName(m.team1)} ${teamName(m.team2)}`.toLowerCase().includes(state.query.toLowerCase())));}
 function renderMini(){
   const next=new Date(Date.UTC(state.year,state.month,1));const y=next.getUTCFullYear(),m=next.getUTCMonth();
@@ -50,7 +53,7 @@ function renderMini(){
   for(let i=0;i<offset;i++)cells+='<span></span>';
   const matches=visibleMatches(),monthMatches=matches.filter(x=>x.date.startsWith(`${y}-${String(m+1).padStart(2,'0')}`));
   for(let day=1;day<=count;day++){const key=dayKey(y,m,day);cells+=`<span class="${matches.some(x=>x.date===key)?'mini-match':''}">${day}</span>`;}
-  $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div>${monthMatches.length?`<div class="mini-summary">이달의 경기수: <b class="mini-count"><span class="mini-count-num">${monthMatches.length}</span>경기</b></div>`:''}`;
+  $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div>${monthTotal(y,m)?`<div class="mini-summary">이달의 경기수: <b class="mini-count"><span class="mini-count-num">${monthTotal(y,m)}</span>경기</b></div>`:''}`;
   $('mini-next').setAttribute('aria-label',`${y}년 ${m+1}월 ${monthMatches.length}경기, 큰 달력으로 이동`);
   alignMiniHead();
 }
@@ -106,7 +109,7 @@ async function refreshMatches(){
 async function chooseAll(refresh=false){
   const version=++state.version;state.dataset='ALL';
   const data=await api('/api/all');if(version!==state.version||state.dataset!=='ALL')return;
-  state.meta=data.meta;state.matches=data.matches;
+  state.meta=data.meta;state.matches=data.matches;state.allMatches=data.matches;
   if(!refresh){state.savedOnly=false;state.query='';}
   renderBadges();document.title='MATCHDAY — 등록한 팀 전체';
   if(!state.selected){state.selected=todayKST();state.year=Number(state.selected.slice(0,4));state.month=Number(state.selected.slice(5,7))-1;}
@@ -580,7 +583,7 @@ async function syncCurrent(){
     await init();toast(updated+'개 팀을 갱신했습니다.'+(failed?' '+failed+'개 팀은 연결 실패로 기존 일정을 유지합니다.':''));
   }catch(e){toast(e.message);}finally{button.disabled=false;button.textContent='일정 갱신';}
 }
-async function init(){error('');const {datasets}=await api('/api/datasets');state.datasets=datasets;if(!datasets.length){state.dataset='';state.meta={title:'나의 경기 달력',sport:'',teams:[],displayColor:'#fa583b'};state.matches=[];if(!state.selected){state.selected=todayKST();state.year=Number(state.selected.slice(0,4));state.month=Number(state.selected.slice(5,7))-1;}renderBadges();renderCalendar();if(state.user)await updateSnapshot();renderCacheStatus();return;}if(state.dataset==='ALL'&&datasets.filter(d=>d.defaultTeam).length>=2){await chooseAll();if(state.user)await updateSnapshot();renderCacheStatus();return;}const preferred=datasets.find(d=>d.id===state.dataset)||datasets[0];await chooseDataset(preferred.id);if(state.user)await updateSnapshot();renderCacheStatus();}
+async function init(){error('');const {datasets}=await api('/api/datasets');state.datasets=datasets;loadAllMatches();if(!datasets.length){state.dataset='';state.meta={title:'나의 경기 달력',sport:'',teams:[],displayColor:'#fa583b'};state.matches=[];if(!state.selected){state.selected=todayKST();state.year=Number(state.selected.slice(0,4));state.month=Number(state.selected.slice(5,7))-1;}renderBadges();renderCalendar();if(state.user)await updateSnapshot();renderCacheStatus();return;}if(state.dataset==='ALL'&&datasets.filter(d=>d.defaultTeam).length>=2){await chooseAll();if(state.user)await updateSnapshot();renderCacheStatus();return;}const preferred=datasets.find(d=>d.id===state.dataset)||datasets[0];await chooseDataset(preferred.id);if(state.user)await updateSnapshot();renderCacheStatus();}
 $('prev').onclick=()=>setMonth(-1);$('next').onclick=()=>setMonth(1);
 $('mini-next').onclick=()=>$('calendar').scrollIntoView({behavior:'smooth',block:'start'});
 $('today').onclick=()=>{const today=todayKST();state.year=Number(today.slice(0,4));state.month=Number(today.slice(5,7))-1;state.selected=today;renderCalendar();};
@@ -664,7 +667,7 @@ function renderMonthAgenda(){
   const prefix=dayKey(state.year,state.month,1).slice(0,7);
   const rows=visibleMatches().filter(m=>m.date.startsWith(prefix)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id));
   // 사용자 결정: 모바일(≤740px)은 미니 달력 대신 제목 줄 오른쪽 끝에 이달의 경기수를 작게 둔다(0경기면 표시하지 않음, CSS로 모바일에서만 보임).
-  $('month-agenda-title').innerHTML='이달의 경기 일정'+(rows.length?'<span class="agenda-count">이달의 경기수: <b><span class="agenda-count-num">'+rows.length+'</span>경기</b></span>':'');
+  $('month-agenda-title').innerHTML='이달의 경기 일정'+(monthTotal(state.year,state.month)?'<span class="agenda-count">이달의 경기수: <b><span class="agenda-count-num">'+monthTotal(state.year,state.month)+'</span>경기</b></span>':'');
   $('month-agenda-list').innerHTML=rows.length?rows.map(m=>'<button type="button" class="agenda-row" data-date="'+esc(m.date)+'"><span class="agenda-date">'+Number(m.date.slice(5,7))+'.'+m.date.slice(8)+'</span><span class="agenda-teams">'+esc(teamShort(m.team1))+' <span>vs</span> '+esc(teamShort(m.team2))+'</span><time>'+esc(m.time)+'</time></button>').join(''):'<p class="agenda-empty">이번 달 등록된 경기가 없습니다.</p>';
   const list=$('month-agenda-list');
   list.querySelectorAll('.agenda-row').forEach((button,i)=>{
