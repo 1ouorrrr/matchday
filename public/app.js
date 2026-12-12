@@ -208,6 +208,21 @@ function quoteMarkup(date,gameDay){
   const emoji=gameDay?'📣':quote.includes('휴식')?'🫧':quote.includes('쉬어')?'🍊':quote.includes('에너지')?'⚡':quote.includes('즐거움')?'🍀':'✨';
   return sentences.map((sentence,index)=>'<span class="quote-line">'+(index===0&&state.user?'<strong class="quote-nickname">'+esc(state.user.nickname+'님,')+'</strong> ':'')+(index===sentences.length-1?quoteTail(sentence.trim(),emoji):esc(sentence.trim()))+'</span>').join('');
 }
+// 모바일 반쪽 폭: 낱말을 측정 폭(날짜 줄 폭)까지 채워 줄을 나눈다. 각 줄은 뒤에서 자간으로 폭을 맞춘다.
+function flowQuoteMarkup(quote,limit){
+  const text=dailyQuote(quote.dataset.quoteDate,!!quote.dataset.quoteGame),game=!!quote.dataset.quoteGame;
+  const emoji=game?'📣':text.includes('휴식')?'🫧':text.includes('쉬어')?'🍊':text.includes('에너지')?'⚡':text.includes('즐거움')?'🍀':'✨';
+  const words=text.trim().split(/\s+/),tokens=[];
+  if(state.user)tokens.push({nick:state.user.nickname+'님,'});
+  words.forEach((word,i)=>tokens.push(i===words.length-1?{tail:word}:{word}));
+  const html=t=>t.nick?'<strong class="quote-nickname">'+esc(t.nick)+'</strong>':t.tail?'<span class="quote-tail">'+esc(t.tail)+'\u00a0<span class="quote-emoji" aria-hidden="true">'+emoji+'</span></span>':esc(t.word);
+  const probe=document.createElement('span');probe.className='quote-line';probe.style.visibility='hidden';probe.style.position='absolute';quote.append(probe);
+  const fits=line=>{probe.innerHTML=line.map(html).join(' ');return probe.getBoundingClientRect().width<=limit;};
+  const lines=[];let line=[];
+  for(const token of tokens){if(line.length&&!fits([...line,token])){lines.push(line);line=[token];}else line.push(token);}
+  if(line.length)lines.push(line);probe.remove();
+  return lines.map(l=>'<span class="quote-line">'+l.map(html).join(' ')+'</span>').join('');
+}
 // 마지막 단어와 이모지를 한 묶음으로 두어 이모지만 다음 줄로 떨어지지 않게 한다.
 function quoteTail(text,emoji){
   const cut=text.lastIndexOf(' ');
@@ -238,7 +253,7 @@ function renderToday(){
   const today=state.matches.filter(m=>m.date===date&&!['cancelled','postponed'].includes(m.status))
     .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
   const m=today.find(game=>game.status!=='completed'&&Date.parse(game.starts_at)>=now)??today.at(-1);
-  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><time class="today-date" id="today-clock"></time></div><p>${quoteMarkup(date,!!m)}</p>`;
+  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><time class="today-date" id="today-clock"></time></div><p data-quote-date="${date}" data-quote-game="${m?1:''}">${quoteMarkup(date,!!m)}</p>`;
   const feature=$('today-feature');
   const markup=m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}" aria-label="오늘 경기 ${esc(teamShort(m.team1))} 대 ${esc(teamShort(m.team2))} ${esc(m.time)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small class="${statusLabel(m)==='D-DAY'?'soon':''}">${statusLabel(m)==='D-DAY'?'SOON':esc(statusLabel(m))}</small></div>`:'';
   if(feature.innerHTML!==markup)feature.innerHTML=markup;
@@ -250,7 +265,8 @@ function fitDailyQuote(){
   if(!quote)return;
   quote.style.removeProperty('font-size');
   quote.classList.remove('quote-wide','quote-wrap');
-  const lines=quote.querySelectorAll('.quote-line');
+  if(quote.dataset.split){delete quote.dataset.split;quote.innerHTML=quoteMarkup(quote.dataset.quoteDate,!!quote.dataset.quoteGame);}
+  let lines=quote.querySelectorAll('.quote-line');
   lines.forEach(line=>line.style.removeProperty('letter-spacing'));
   const width=()=>Math.max(...Array.from(lines,line=>line.getBoundingClientRect().width));
   const available=()=>quote.getBoundingClientRect().width-1;
@@ -263,6 +279,11 @@ function fitDailyQuote(){
   const clock=glyphBox($('today-clock')),clockWidth=clock?clock.right-quote.getBoundingClientRect().left:Infinity;
   const limit=Math.min(available(),clockWidth);
   if(limit>0&&width()>limit)shrinkDailyQuote(quote,width,limit);
+  if(quote.classList.contains('quote-wrap')&&quote.dataset.quoteDate){
+    // 12px 하한에서 한 줄에 안 들어가면 문장을 두 줄로 나눠 각 줄을 날짜 줄 폭에 맞춘다.
+    quote.classList.remove('quote-wrap','quote-wide');quote.style.removeProperty('--quote-gap');
+    quote.dataset.split='1';quote.innerHTML=flowQuoteMarkup(quote,limit);lines=quote.querySelectorAll('.quote-line');
+  }
   justifyQuoteLines(quote,lines);
 }
 // 사용자 요청: 문구 각 줄의 자간을 넓혀 위의 날짜·시간 줄과 가로 길이를 맞춘다(줄바꿈 모드에서는 하지 않는다).
@@ -271,7 +292,9 @@ function justifyQuoteLines(quote,lines){
   if(!clock||quote.classList.contains('quote-wrap'))return;
   const target=clock.right-quote.getBoundingClientRect().left;
   if(target>quote.getBoundingClientRect().width+1)return;
-  for(const line of lines){
+  for(const [index,line] of [...lines].entries()){
+    // 나눈 줄의 마지막 줄이 많이 짧으면(70% 미만) 억지로 벌리지 않는다.
+    if(quote.dataset.split&&index===lines.length-1&&line.getBoundingClientRect().width<target*.7)continue;
     const count=[...line.textContent.replace(/\s+$/,'')].length;if(count<2)continue;
     for(let pass=0;pass<3;pass++){
       const current=parseFloat(line.style.letterSpacing)||0,gap=target-line.getBoundingClientRect().width;

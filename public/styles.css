@@ -372,3 +372,5 @@
 .calendar-cover .mini-summary .mini-count{font-weight:700;-webkit-text-stroke:.04em currentColor}
 /* 2026-12-12 사용자 요청: 이달의 경기수 숫자만 주황색. */
 .calendar-cover .mini-summary .mini-count-num{color:var(--orange);font-size:inherit} /* 기존 `.mini-summary span{font-size:10px}`(작은 보조 글자용)이 숫자에 걸리지 않게 한다. */
+/* 2026-12-12 사용자 검토: 숫자 3이 Segoe UI로 그려져 '경기'(조선체)보다 작아 보였다. 숫자도 조선체로 맞추고 자간을 조금 넓힌다. */
+.calendar-cover .mini-summary .mini-count{font-family:'ChosunGuFull','ChosunGu',sans-serif;letter-spacing:.06em}
