@@ -33,6 +33,9 @@ async function api(path,options={},dataset=state.dataset){
 }
 const teamName=id=>state.meta?.teams.find(t=>t.id===id)?.name||id;
 const teamShort=id=>state.meta?.teams.find(t=>t.id===id)?.short_name||id;
+// 사용자 요청(2026-12-12): 모바일 달력 칸에서는 좁은 칸에서도 읽기 쉽게 LCK 팀 약칭을 한글로 보여 준다(예: T1 vs GEN → 티 vs 젠). PC는 영문 약칭 그대로.
+const teamKo={T1:'티',GEN:'젠',HLE:'한화',DK:'디플',KT:'케티',NS:'농심',DRX:'디알',BFX:'피어',BRO:'브리',DNS:'디엔'};
+const calTeam=id=>{const s=teamShort(id),ko=teamKo[String(s).toUpperCase()];return ko?`<span class="team-en">${esc(s)}</span><span class="team-ko" aria-hidden="true">${ko}</span>`:esc(s);};
 function statusLabel(m){
   if(m.status==='completed')return '종료';if(m.status==='postponed')return '연기';if(m.status==='cancelled')return '취소';
   const remaining=new Date(m.starts_at).getTime()-Date.now();
@@ -87,7 +90,7 @@ function renderCalendar(){
     const opponent=match?(state.meta.defaultTeam===match.team2?match.team1:match.team2):'';
     const score=match&&state.meta.defaultTeam===match.team2?[match.score2,match.score1]:match?[match.score1,match.score2]:[];
     const multi=matches.length>1;
-    const event=multi?'<span class="day-events" tabindex="0" role="region" aria-label="시간순 경기 목록, 위아래로 스크롤">'+matches.map(m=>`<button type="button" class="stacked-event" data-fixture="${esc(m.id)}"><span class="stacked-teams"><span>${esc(teamShort(m.team1))}</span><span class="stacked-vs">vs</span><span>${esc(teamShort(m.team2))}</span></span><span class="stacked-time">${esc(m.time)}</span>${state.scores&&m.status==='completed'?`<span class="stacked-score">${m.score1} : ${m.score2}</span>`:''}</button>`).join('')+'</span>':match?`<span data-fixture="${esc(match.id)}" class="day-event ${state.meta.defaultTeam?'':'all-teams-event'}"><span class="opponent"><span class="self-team">${esc(teamShort(state.meta.defaultTeam||match.team1))} </span>vs ${esc(teamShort(opponent))}</span><span class="time">${esc(match.time)}</span>${state.scores&&match.status==='completed'?`<span class="score">${score[0]} : ${score[1]}</span>`:''}</span>`:'';
+    const event=multi?'<span class="day-events" tabindex="0" role="region" aria-label="시간순 경기 목록, 위아래로 스크롤">'+matches.map(m=>`<button type="button" class="stacked-event" data-fixture="${esc(m.id)}"><span class="stacked-teams"><span>${calTeam(m.team1)}</span><span class="stacked-vs">vs</span><span>${calTeam(m.team2)}</span></span><span class="stacked-time">${esc(m.time)}</span>${state.scores&&m.status==='completed'?`<span class="stacked-score">${m.score1} : ${m.score2}</span>`:''}</button>`).join('')+'</span>':match?`<span data-fixture="${esc(match.id)}" class="day-event ${state.meta.defaultTeam?'':'all-teams-event'}"><span class="opponent"><span class="self-team">${esc(teamShort(state.meta.defaultTeam||match.team1))} </span>vs ${esc(teamShort(opponent))}</span><span class="time">${esc(match.time)}</span>${state.scores&&match.status==='completed'?`<span class="score">${score[0]} : ${score[1]}</span>`:''}</span>`:'';
     const label=`${dateLabel(key)}${matches.length?' '+matches.map(x=>`${teamShort(x.team1)} 대 ${teamShort(x.team2)} ${x.time}`).join(', '):' 수록 경기 없음'}`;
     if(multi){html+=`<div class="day has-match multi-match ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}"><button class="day-date-button" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span></button>${event}</div>`;}
     else{html+=`<button class="day ${outside?'outside':''} ${matches.length?'has-match':''} ${multi?'multi-match':''} ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span>${event}</button>`;}
@@ -487,7 +490,7 @@ function updateTeamAvailability(){
 }
 // 2026-12-12 사용자 결정: 대회 이름 입력·검색·'이 대회가 맞습니까?' 확인 대신, 2026년 기준으로 실제 받아올 수 있는 대회만
 // 종목별 선택 상자로 보여 주고 '대회 찾기'를 누르면 묻지 않고 바로 응원하는 팀을 불러온다. 비시즌인 무료 범위 대회는 고를 수 없게 이유와 함께 보인다.
-const sportNames={esports:'e스포츠',football:'축구',baseball:'야구',basketball:'농구',hockey:'아이스하키',americanfootball:'미식축구'};
+const sportNames={esports:'e스포츠 - LoL',football:'축구',baseball:'야구',basketball:'농구',hockey:'아이스하키',americanfootball:'미식축구'};
 function currentProviders(){return providerChoices.filter(p=>p.sport===$('auto-sport').value);}
 function selectedProvider(){return providerChoices.find(p=>p.id===$('auto-competition').value);}
 function resetCompetitionChoice(message){

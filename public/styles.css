@@ -514,3 +514,6 @@
 @media(min-width:901px){.calendar-cover #month-agenda-title{margin-top:clamp(22px,2.2vw,36px)}}
 /* 2026-12-12 사용자 요청: 모바일 달력 칸 안 경기 아이템은 좌우 여백이 최소 2px 보이게 한다(오늘 칸은 3px 테두리가 덮으므로 테두리 안쪽 기준 2px). */
 @media(max-width:740px){#calendar .day-events{padding-left:3px;padding-right:3px;box-sizing:border-box}}
+/* 2026-12-12 사용자 요청: 모바일 달력 칸에서만 LCK 팀 약칭을 한글(티·젠·한화…)로 보여 준다. */
+#calendar .team-ko{display:none}
+@media(max-width:740px){#calendar .team-en{display:none}#calendar .team-ko{display:inline}}
