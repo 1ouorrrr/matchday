@@ -302,8 +302,8 @@ function justifyQuoteLines(quote,lines){
     for(let pass=0;pass<3;pass++){
       const current=parseFloat(line.style.letterSpacing)||0,gap=target-line.getBoundingClientRect().width;
       if(Math.abs(gap)<.3)break;
-      // 모바일 줄 나누기에서는 자간이 글자 크기의 18%를 넘게 벌어져야 하는 줄은 억지로 맞추지 않는다.
-      if(quote.dataset.split&&current+gap/count>parseFloat(getComputedStyle(line).fontSize)*.18){line.style.removeProperty('letter-spacing');break;}
+      // 모바일 줄 나누기에서는 자간이 글자 크기의 25%를 넘게 벌어져야 하는 줄은 억지로 맞추지 않는다.
+      if(quote.dataset.split&&current+gap/count>parseFloat(getComputedStyle(line).fontSize)*.25){line.style.removeProperty('letter-spacing');break;}
       line.style.letterSpacing=Math.max(0,current+gap/count)+'px';
       if(current+gap/count<=0)break;
     }
