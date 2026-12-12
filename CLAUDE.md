@@ -8,9 +8,9 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 
 ## 반드시 유지할 동작
 - 기본 화면은 빈 달력이다. 공용(기본) 일정은 DB에 넣지 않으며, 팀 일정은 로그인한 사용자가 `경기 추가`로 넣은 개인 달력만 보인다(2026-12-12 사용자 결정).
-- `경기 추가 → LCK`는 Leaguepedia(lol.fandom.com) 공개 Cargo API(키 불필요)로 그 해 LCK 전 팀과 전체 경기(LCK컵·정규 라운드·플레이오프, 쇼매치 제외)를 받는다(provider `lp-lck`, 2026-12-12 사용자 결정). 시즌 중 바뀐 팀 이름은 같은 팀 ID로 묶고, 경기 ID는 Leaguepedia MatchId의 해시로 재수집 때 유지한다.
+- `경기 추가 → LCK`(그리고 MSI·롤드컵 등 LoL 대회)는 Leaguepedia(lol.fandom.com) 공개 Cargo API(키 불필요)로 그 해 LCK 전 팀과 전체 경기(LCK컵·정규 라운드·플레이오프, 쇼매치 제외)를 받는다(provider `lp-lck`, 2026-12-12 사용자 결정). 시즌 중 바뀐 팀 이름은 같은 팀 ID로 묶고, 경기 ID는 Leaguepedia MatchId의 해시로 재수집 때 유지한다.
 - `data/datasets/lck-2026.json`(T1 정규 라운드 1~4, 26경기)과 `panda-lck`는 예전에 추가한 T1 달력의 일정 갱신용으로만 남긴다(새 추가 목록에는 보이지 않음).
-- 경기 추가 창: 입력이나 대회 버튼(예시 배지) 클릭만으로는 대회를 찾지 않는다(버튼은 이름만 채움). `대회 찾기` 버튼(또는 Enter)을 눌렀을 때만 정확한 이름·별칭이나 가장 비슷한 대회를 찾아 정식 이름을 입력칸에 넣고, 반드시 '이 대회가 맞습니까?'를 물어 `맞아요`일 때만 팀을 받는다(다른 종목이면 종목도 바꿈). `아니요`면 받지 않고 입력을 되돌린다. 연결하지 않은 대회(KBO·한국프로야구·K리그 등)는 비슷한 대회로 추측하지 않고, 이름에 든 나라가 다르면(예: 한국 vs 미국) 맞추지 않는다. 대회를 찾기 전에 팀 선택을 누르면 대회를 먼저 찾으라고 안내한다(2026-12-12 사용자 결정).
+- 경기 추가 창: 대회 이름 입력·검색·'이 대회가 맞습니까?' 확인은 쓰지 않는다. 종목 → 대회를 선택 상자로 고르고 `대회 찾기`를 누르면 묻지 않고 바로 응원하는 팀을 불러온다. 목록은 2026년 기준으로 실제 받아올 수 있다고 확인한 대회만 넣는다(`providerList()`, 2026-12-12 사용자 결정). '2026년 전체 일정' 묶음(Leaguepedia LoL: LCK·MSI·롤드컵·First Stand·LPL·LEC·LCP / ESPN: 축구 27개 대회·NBA·WNBA·NHL·NFL / MLB Stats API)과 '오늘부터 2주(무료 범위)' 묶음(TheSportsDB: K리그1·KBO 리그·KBL, 시즌 달에만 고를 수 있고 비시즌이면 이유와 개막 달 표시)으로 나눈다. 창 위에는 무료 API라 대회가 한정된 점을 근거(API-Sports 2024 시즌까지, TheSportsDB 하루 3경기·약 12회/2분 차단, KBO·네이버 robots.txt)와 함께 양해 문구로 적는다. LoL(LCK·MSI·롤드컵)은 사용자가 가장 중요하게 여기므로 Leaguepedia 공용 캐시(3시간)와 재시도로 확실히 받는다(2026-12-12 사용자 결정).
 - `이 기기 저장본 삭제` 버튼은 로그아웃 상태에서 기기 저장본이 있을 때만 보이고, 로그인 중에는 숨긴다(2026-12-12 사용자 결정).
 - 다른 종목을 추가할 때 화면에 종목별 조건문을 추가하지 않고 공통 JSON 계약과 provider adapter를 사용한다.
 - `id`는 재수집 때 유지한다. 같은 경기의 시간 변경으로 메모가 사라지면 안 된다.
@@ -31,7 +31,7 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 - 시드(db:seed)는 두지 않는다. 기존 SQLite는 읽기 전용 이전 도구로 처리하고 삭제하지 않는다.
 - 자동 수집은 지원 목록에 있는 대회와, 목록에 없을 때 API-Sports(api-sports.io) 무료 키(`API_SPORTS_KEY`, 서버 환경변수에만)로 검색해 사용자가 `맞아요`로 확인한 대회만 허용한다(2026-12-12 사용자 결정). 호스트는 `apiSportsKinds` 표에서만 고르고 대회 ID는 숫자만 받는다. 사용자 입력 URL을 fetch하지 않는다. 자동 수집을 금지한 사이트(KBO 공식 홈페이지 robots.txt 등)는 크롤링하지 않는다. 외부 대회 검색·API-Sports 팀 조회는 로그인한 사용자만 쓴다(무료 하루 100회 한도 보호, 응답 1시간 캐시). 처음 찾은 대회의 API-Sports 응답은 공용 테이블 `provider_cache`에 저장해 다른 사용자는 DB에서 받는다(팀·리그 7일, 경기 3시간). 쓰기는 서버만, 관리자 키 없이 `PROVIDER_CACHE_TOKEN` 해시를 확인하는 `put_provider_cache` 함수로 한다(2026-12-12 사용자 결정).
 - 과금 없는 것이 속도보다 우선이다(2026-12-12 사용자 결정). API-Sports 무료 요금제는 2024 시즌까지만 주므로, 올해 일정은 TheSportsDB 무료 키(`ts:<리그>`)로 '오늘부터 14일'만 받고 그 범위(하루 3경기 상한으로 빠졌을 수 있는 날 포함)를 확인 질문·안내·coverage에 그대로 적는다. 무료 키는 약 12회 요청 뒤 120초 차단되므로 요청 간격 10초를 지키고(5.5초도 두 번째 묶음에서 막힘), 그래도 429가 나면 받은 날짜를 저장한 채 2분 기다렸다가 자동으로 이어 받고, 한 번의 서버 실행(42초 예산)에 다 못 받으면 받은 날짜를 저장한 채 화면이 자동으로 이어 받는다. 네이버·KBO 공식 사이트처럼 자동 수집을 금지한 곳은 쓰지 않는다.
-- 받을 수 있는 종목은 축구·야구·농구·배구·아이스하키·핸드볼·럭비·e스포츠(LoL)로 고정해 경기 추가 창에 표시한다. 그 밖의 종목(골프·테니스·LoL 외 e스포츠 등)과 받지 못한 대회는 '무료 API 범위를 넘었습니다', '무료 API 하루 조회 한도를 넘었습니다', '요청 속도 제한', '비시즌' 등 구체적인 이유를 문구로 알린다(2026-12-12 사용자 결정).
+- 받을 수 있는 종목은 2026년 기준 실제 대회가 있는 축구·야구·농구·아이스하키·미식축구·e스포츠(LoL)로, 선택 상자에 대회 수와 함께 표시한다(배구·핸드볼·럭비는 무료 2026 일정이 없어 뺌). 그 밖의 종목(골프·테니스·LoL 외 e스포츠 등)과 받지 못한 대회는 '무료 API 범위를 넘었습니다', '무료 API 하루 조회 한도를 넘었습니다', '요청 속도 제한', '비시즌' 등 구체적인 이유를 문구로 알린다(2026-12-12 사용자 결정).
 
 ## 검사
 `npm run check` → `npm test` → 브라우저에서 실제 자동 수집/모바일/메모 확인.
@@ -70,6 +70,7 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 | 플러그인 패키지(matchday-toolkit) | 완료, validate·임시 설치 확인 | `plugins/matchday-toolkit/`, `.claude-plugin/marketplace.json` | AI_LOG 2026-12-12 (Claude Code) |
 | 멀티에이전트로 메모 저장 1회 요청화 | 진행 | `public/app.js`, `server/supabase-store.js`, `tests/` | AI_LOG 2026-12-12 (Claude Code) |
 | 목록 밖 대회 자동 수집(API-Sports 2024까지·TheSportsDB 오늘부터 2주)·공용 대회 캐시·실패 이유 문구 | 완료, 배포에서 KBO·K리그·KBL 검색 확인 | `server/providers.js`, `server/shared-cache.js`, migration 003 | AI_LOG 2026-12-12, `docs/API_KEY_JOURNEY.md` |
+| 대회 선택 상자(2026 받을 수 있는 43개 대회, LoL 7개 Leaguepedia)·무료 API 양해 문구 | 완료 | `server/providers.js`, `public/app.js`, `public/index.html` | AI_LOG 2026-12-12 (Claude Code) |
 | GitHub 저장소·푸시 | 진행(https://github.com/1ouorrrr/matchday) | — | AI_LOG 2026-12-12 (Claude Code) |
 | Vercel 배포 | 완료(https://matchday-nine-self.vercel.app) | `vercel.json`, `api/index.js` | AI_LOG 2026-12-12 (Claude Code) |
 

@@ -63,8 +63,9 @@ function fitDayEvents(){
     const gap=parseFloat(getComputedStyle(list).rowGap)||0,height=list.clientHeight;
     if(!height)continue;
     // 사용자 결정(2026-12-12): 모바일(≤740px)은 3등분하면 너무 낮아 각 경기 칸을 2.5배로 키우고 칸 안에서 스크롤한다.
-    const each=(height-gap*2)/3*(matchMedia('(max-width:740px)').matches?2.5:1);
-    list.classList.toggle('is-compact',each<26);
+    const mobile=matchMedia('(max-width:740px)').matches,each=(height-gap*2)/3*(mobile?2.5:1);
+    // 사용자 요청(2026-12-12): PC는 팀·시간 두 줄이 들어갈 만큼(44px) 높지 않으면 한 줄로 두어 글씨가 눌리지 않게 한다.
+    list.classList.toggle('is-compact',each<(mobile?26:44));
     for(const e of events)e.style.height=Math.max(12,each)+'px';
   }
 }
@@ -479,89 +480,38 @@ function updateTeamAvailability(){
   if(t?.availabilityNote)$('provider-note').textContent=t.availabilityNote;
   if(t?.local)$('provider-note').textContent=t.id==='ALL'?'ALL은 현재 저장된 T1 관련 26경기를 표시합니다. LCK 전체 일정은 아직 연결되지 않았습니다.':t.collectable?'현재 저장된 T1 정규 라운드 1~4의 26경기를 추가합니다. 새 일정 자동 수집은 API 연결이 필요합니다.':'팀 선택은 가능하지만, 현재 저장된 일정은 T1 경기뿐입니다. 이 팀의 전체 일정은 API 연결 후 추가할 수 있습니다.';
 }
-// 사용자 결정: 확실한 대회 이름·별칭은 묻지 않고 정식 이름으로 바꿔 바로 팀을 받아온다. 오타는 가장 가까운 대회를 추측해 확인을 받는다.
-const competitionAliases={'as-kbo':['KBO','KBO리그','KBO 리그','한국프로야구','한국 프로야구','크보','케이비오','Korean KBO League'],'espn-epl':['프리미어리그','프리미어 리그','Premier League','EPL','이피엘','잉글랜드 프리미어리그'],'espn-laliga':['La Liga','LaLiga','라 리가','스페인 리그'],'espn-bundesliga':['Bundesliga','분데스','독일 리그'],'espn-seriea':['Serie A','세리에A','세리에','이탈리아 리그'],'mlb':['메이저리그','메이저 리그','엠엘비','미국 프로야구','Major League Baseball'],'lp-lck':['롤챔스','엘씨케이','엘시케이','LoL Champions Korea','LCK컵','LCK 컵','롤 챔피언스 코리아','챔피언스 코리아'],'riot-worlds':['Worlds','World Championship','월즈','롤드컵','월드 챔피언십','롤 월드 챔피언십']};
-const normalizeCompetition=text=>text.trim().toLowerCase().replace(/[\s·-]+/g,'');
-function currentProviders(){return providerChoices.filter(p=>p.sport===$('auto-sport').value&&(p.sport!=='esports'||p.game==='lol'));}
-function allProviders(){return providerChoices.filter(p=>p.sport!=='esports'||p.game==='lol');}
-const providerNames=p=>[p.competition,...(competitionAliases[p.id]||[])];
-// 한글은 자모로 풀어 비교해 '롤챔쓰'처럼 받침·쌍자음 오타도 가깝게 본다.
-function jamo(text){let out='';for(const ch of text){const c=ch.charCodeAt(0)-0xac00;if(c>=0&&c<11172)out+=String.fromCharCode(0x1100+Math.floor(c/588),0x1161+Math.floor(c%588/28))+(c%28?String.fromCharCode(0x11a7+c%28):'');else out+=ch;}return out;}
-function editDistance(a,b){const row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const cur=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=cur;}}return row[b.length];}
-// 아직 연결하지 않은 대회는 비슷한 이름의 다른 대회로 추측하지 않는다(예: 한국프로야구 → 미국 프로야구 MLB 오인).
-// 목록에 없는 대회는 비슷한 다른 대회로 추측하지 않고 서버 검색(API-Sports)으로 넘긴다(예: 한국프로야구 → MLB 오인 방지).
-const unsupportedCompetitions=['NPB','일본프로야구','일본 프로야구','K리그','케이리그','KBL','한국프로농구','V리그','NBA','NFL','NHL','J리그','LPL','LEC','LCS','중국리그'];
-// 이름에 나라가 들어 있으면 다른 나라 대회와는 맞추지 않는다.
-const competitionCountries=['한국','미국','일본','중국','영국','잉글랜드','스페인','독일','이탈리아','프랑스','대만'];
-function guessCompetition(text){
-  const value=jamo(normalizeCompetition(text));if(value.length<2)return null;
-  if(unsupportedCompetitions.some(name=>normalizeCompetition(name)===normalizeCompetition(text)))return null;
-  const typedCountry=competitionCountries.find(c=>text.includes(c));
-  let best=null;
-  for(const p of allProviders())for(const name of providerNames(p)){
-    const nameCountry=competitionCountries.find(c=>name.includes(c));
-    if(typedCountry&&nameCountry&&typedCountry!==nameCountry)continue;
-    const target=jamo(normalizeCompetition(name)),distance=editDistance(value,target),score=1-distance/Math.max(value.length,target.length);
-    if(!best||score>best.score)best={provider:p,score};
-  }
-  return best&&best.score>=.5?best.provider:null;
-}
-function applyCompetition(p){
-  if($('auto-sport').value!==p.sport){$('auto-sport').value=p.sport;updateCompetitionChoices(true);}
-  $('auto-competition').value=p.competition;resolveCompetition();
-}
-function updateCompetitionChoices(keepValue=false){
-  clearTimeout(competitionTimer);if(!keepValue){$('auto-competition').value='';$('competition-found').textContent='';}
-  const choices=currentProviders();
-  $('competition-suggestions').innerHTML=choices.map(p=>'<button type="button" data-competition="'+esc(p.competition)+'">'+esc(p.competition)+'</button>').join('');
-  $('auto-competition').placeholder={football:'예: EPL, K리그',baseball:'예: KBO, MLB',esports:'예: LCK',basketball:'예: KBL, NBA',volleyball:'예: V리그'}[$('auto-sport').value]||'대회 이름(영문 가능)';
-  if(!keepValue)resolveCompetition();
-}
-// 현재 종목에서 정확히 맞는 대회만 연결한다(대회 버튼·대회 찾기 결과에서 호출).
-function resolveCompetition(){
-  const value=normalizeCompetition($('auto-competition').value);
-  const p=value?currentProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value)):null;
-  if(p&&$('auto-competition').value!==p.competition)$('auto-competition').value=p.competition;
-  $('auto-provider').value=p?.id||'';
-  for(const button of $('competition-suggestions').querySelectorAll('button'))button.setAttribute('aria-pressed',String(!!p&&button.dataset.competition===p.competition));
-  loadAutoTeams();
-}
-// 사용자 결정(2026-12-12): 입력·대회 버튼만으로는 찾지 않는다. '대회 찾기'를 눌렀을 때만 정확히 맞거나 가장 비슷한 대회를 찾아
-// 정식 이름을 입력칸에 넣고, 반드시 '이 대회가 맞습니까?'를 물어 '맞아요'를 눌렀을 때만 팀을 받아온다.
-let pendingCompetition=null;
+// 2026-12-12 사용자 결정: 대회 이름 입력·검색·'이 대회가 맞습니까?' 확인 대신, 2026년 기준으로 실제 받아올 수 있는 대회만
+// 종목별 선택 상자로 보여 주고 '대회 찾기'를 누르면 묻지 않고 바로 응원하는 팀을 불러온다. 비시즌인 무료 범위 대회는 고를 수 없게 이유와 함께 보인다.
+const sportNames={esports:'e스포츠 (LoL)',football:'축구',baseball:'야구',basketball:'농구',hockey:'아이스하키',americanfootball:'미식축구'};
+function currentProviders(){return providerChoices.filter(p=>p.sport===$('auto-sport').value);}
+function selectedProvider(){return providerChoices.find(p=>p.id===$('auto-competition').value);}
 function resetCompetitionChoice(message){
-  ++teamLoadVersion;clearTimeout(competitionTimer);pendingCompetition=null;$('competition-confirm').hidden=true;$('competition-found').classList.remove('is-loading');
+  ++teamLoadVersion;
   $('auto-provider').value='';$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';
   $('auto-team').innerHTML='<option value="">대회 찾기를 먼저 눌러 주세요.</option>';$('auto-team').disabled=true;$('collect-submit').disabled=true;autoTeams=[];
   $('competition-found').textContent=message;
-  for(const button of $('competition-suggestions').querySelectorAll('button'))button.setAttribute('aria-pressed','false');
 }
-function askCompetition(p,typed){
-  resetCompetitionChoice('');
-  pendingCompetition={provider:p,typed};$('auto-competition').value=p.competition;
-  $('auto-team').innerHTML='<option value="">찾은 대회가 맞는지 확인해 주세요.</option>';
-  $('competition-confirm-text').textContent=`'${typed}'(으)로 찾은 대회는 ${p.label.replace(' · ',' ')}${p.country?' ('+p.country+')':''}입니다.${p.scope==='twoWeeks'?' 무료로 받아오는 범위라 오늘부터 2주 동안의 경기만 가져옵니다.':''} 이 대회가 맞습니까?`;
-  $('competition-confirm').hidden=false;$('competition-yes').focus();
+function showCompetitionInfo(){const p=selectedProvider();$('competition-info').textContent=!p?'':p.available===false?p.availability:(p.note||'');}
+function renderSportChoices(){
+  const kept=$('auto-sport').value,sports=Object.keys(sportNames).filter(s=>providerChoices.some(p=>p.sport===s));
+  $('auto-sport').innerHTML=sports.map(s=>`<option value="${esc(s)}">${esc(sportNames[s])} · ${providerChoices.filter(p=>p.sport===s).length}개 대회</option>`).join('');
+  $('auto-sport').value=sports.includes(kept)?kept:sports[0]||'';
+  updateCompetitionChoices();
 }
-// 사용자 결정(2026-12-12): 목록·비슷한 이름에서 못 찾으면 서버가 API-Sports 무료 키로 여러 종목 대회를 검색한다.
-let competitionSearchVersion=0;
-async function findCompetition(){
-  const typed=$('auto-competition').value.trim(),value=normalizeCompetition(typed);
-  if(!value){resetCompetitionChoice('대회 이름을 입력한 뒤 대회 찾기를 눌러 주세요.');$('auto-competition').focus();return;}
-  const exact=allProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value));
-  const p=exact||guessCompetition(typed);
-  if(p){askCompetition(p,typed);return;}
-  const version=++competitionSearchVersion;
-  resetCompetitionChoice(`'${typed}' 대회를 찾는 중입니다…`);$('competition-found').classList.add('is-loading');
-  try{
-    const {providers}=await api('/api/providers/search?'+new URLSearchParams({q:typed}));
-    if(version!==competitionSearchVersion||$('auto-competition').value.trim()!==typed)return;
-    $('competition-found').classList.remove('is-loading');
-    if(!providers.length){resetCompetitionChoice(`'${typed}'와 비슷한 대회를 찾지 못했습니다. 영문 이름(예: K League, NBA)으로 다시 찾아 주세요.`);return;}
-    const found=providers[0];
-    if(!providerChoices.some(x=>x.id===found.id))providerChoices.push(found);
-    askCompetition(found,typed);
-  }catch(e){if(version!==competitionSearchVersion)return;$('competition-found').classList.remove('is-loading');resetCompetitionChoice(e.message);}
+function updateCompetitionChoices(){
+  const list=currentProviders();
+  const option=p=>`<option value="${esc(p.id)}"${p.available===false?' disabled':''}>${esc(p.competition)}${p.available===false?' (비시즌)':''}</option>`;
+  const full=list.filter(p=>p.scope!=='twoWeeks'),two=list.filter(p=>p.scope==='twoWeeks');
+  $('auto-competition').innerHTML=(full.length?`<optgroup label="2026년 전체 일정">${full.map(option).join('')}</optgroup>`:'')+(two.length?`<optgroup label="오늘부터 2주 (무료 범위)">${two.map(option).join('')}</optgroup>`:'');
+  const first=list.find(p=>p.available!==false);if(first)$('auto-competition').value=first.id;
+  resetCompetitionChoice(list.length?'':'이 종목에서 지금 받아올 수 있는 대회가 없습니다.');
+  showCompetitionInfo();
+}
+function findCompetition(){
+  const p=selectedProvider();
+  if(!p){resetCompetitionChoice('대회를 먼저 골라 주세요.');return;}
+  if(p.available===false){resetCompetitionChoice(p.availability);return;}
+  resetCompetitionChoice('');$('auto-provider').value=p.id;loadAutoTeams();
 }
 
 async function loadAutoTeams(){
@@ -600,7 +550,7 @@ async function openAdd(){
   if(!requireLogin())return;
   renderPalette();
   $('import-error').textContent='';$('collect-status').textContent='';$('add-dialog').showModal();
-  try{const {providers}=await api('/api/providers');providerChoices=providers;updateCompetitionChoices();}catch(e){$('import-error').textContent=e.message;}
+  try{const {providers}=await api('/api/providers');providerChoices=providers;renderSportChoices();}catch(e){$('import-error').textContent=e.message;}
 }
 // 사용자 결정(2026-12-12): 무료 범위(TheSportsDB)는 하루씩 천천히 받아 한 번에 끝나지 않으면, 받은 날짜는 서버에 저장된 채로 자동으로 이어서 받는다.
 async function collectAndSelect(input,onContinue){
@@ -628,20 +578,15 @@ $('calendar').onkeydown=e=>{if(e.target.closest('.day-events'))return;if(!['Arro
 $('close-detail').onclick=()=>$('detail').close();$('close-sources').onclick=()=>$('sources').close();
 $('add-dataset').onclick=openAdd;$('close-add').onclick=()=>$('add-dialog').close();
 $('auto-sport').onchange=updateCompetitionChoices;
-$('auto-competition').oninput=()=>resetCompetitionChoice($('auto-competition').value.trim()?'입력을 마쳤으면 대회 찾기를 눌러 주세요.':'');
-$('competition-yes').onclick=()=>{const p=pendingCompetition?.provider;if(!p)return;pendingCompetition=null;$('competition-confirm').hidden=true;$('competition-found').textContent='';applyCompetition(p);};
-$('competition-no').onclick=()=>{const typed=pendingCompetition?.typed||'';$('auto-competition').value=typed;resetCompetitionChoice('팀을 받아오지 않았습니다. 대회 이름을 고쳐 다시 찾아 주세요.');$('auto-competition').focus();};
-$('auto-competition').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findCompetition();}};
+$('auto-competition').onchange=()=>{resetCompetitionChoice('');showCompetitionInfo();};
 $('competition-find').onclick=findCompetition;
-// 사용자 요청: 대회를 찾기 전에 팀 선택을 누르면 대회를 먼저 찾으라고 알린다(비활성 select는 클릭을 받지 못해 투명 버튼을 덮는다).
+// 사용자 요청: 대회를 찾기 전에 팀 선택을 누르면 대회 찾기를 먼저 누르라고 알린다(비활성 select는 클릭을 받지 못해 투명 버튼을 덮는다).
 new MutationObserver(()=>{$('team-lock').hidden=!$('auto-team').disabled;}).observe($('auto-team'),{attributes:true,attributeFilter:['disabled']});$('team-lock').hidden=!$('auto-team').disabled;
 $('team-lock').onclick=()=>{
   const loading=$('provider-note').classList.contains('is-loading');
-  $('competition-found').textContent=pendingCompetition?'찾은 대회가 맞는지 먼저 확인해 주세요.':loading?'참가 팀을 받아오는 중입니다. 잠시만 기다려 주세요.':'대회 이름을 입력하고 대회 찾기를 먼저 눌러 주세요.';
-  if(pendingCompetition)$('competition-yes').focus();else if(!loading)$('auto-competition').focus();
+  $('competition-found').textContent=loading?'참가 팀을 받아오는 중입니다. 잠시만 기다려 주세요.':'대회를 고르고 대회 찾기를 먼저 눌러 주세요.';
+  if(!loading)$('competition-find').focus();
 };
-$('competition-suggestions').onclick=e=>{const button=e.target.closest('[data-competition]');if(!button)return;$('auto-competition').value=button.dataset.competition;resetCompetitionChoice('대회 찾기를 눌러 주세요.');$('competition-find').focus();};
-$('auto-year').onchange=loadAutoTeams;
 $('auto-team').onchange=updateTeamAvailability;
 $('sync-dataset').onclick=syncCurrent;
 $('today-feature').onclick=e=>{const button=e.target.closest('[data-match]');if(button){const m=state.matches.find(m=>m.id===button.dataset.match);if(m)showDayDialog(m.date);}};

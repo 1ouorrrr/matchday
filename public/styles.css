@@ -496,3 +496,14 @@
 /* 2026-12-12 사용자 결정: 무료 API로 받을 수 있는 종목을 고정해 경기 추가 창에 보여 준다. */
 .supported-sports{margin:6px 0 12px;padding:8px 10px;border-radius:8px;background:rgba(23,54,93,.06);font-size:12px;line-height:1.55;color:var(--muted)}
 .supported-sports b{color:var(--navy);margin-right:6px}
+/* 2026-12-12 사용자 요청: PC에서 큰 월 글자(DEC)와 아래 날짜·시간 줄 사이 여백을 준다. */
+@media(min-width:901px){.today-panel .today-heading{margin-top:16px}}
+/* 2026-12-12 사용자 요청: 모바일에서 DEC와 옆 월 숫자·연도 사이 여백을 조금 넓힌다. 묶음 전체 폭은 app.js가 왼쪽 칸에 맞추므로 DEC가 그만큼 작아진다. */
+@media(max-width:740px){.cover-left .month-lockup{gap:13px}}
+/* 2026-12-12 사용자 요청: PC 달력 칸의 경기 아이템 글씨가 눌리지 않게, 3개가 각 32px 이상으로 들어가도록 칸을 키우고 위아래·좌우 여백을 둔다. */
+@media(min-width:741px){#calendar .day{min-height:160px}#calendar .day-events{gap:4px}#calendar .day-events .stacked-event{padding:4px 8px}#calendar .day-events.is-compact .stacked-event{padding:0 8px;gap:5px}}
+/* 2026-12-12 사용자 결정: 대회는 입력 대신 선택 상자로 고른다. */
+.competition-search select{flex:1 1 auto;min-width:0}
+#add-form>select#auto-sport{width:100%}
+.competition-info{margin:6px 0 0;font-size:12px}
+.supported-sports b{display:block;margin:0 0 3px}

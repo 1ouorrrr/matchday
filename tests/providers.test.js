@@ -45,7 +45,7 @@ test('baseball uses MLB team IDs, rejects incomplete data and excludes unconfirm
 test('Only verified LoL competition is exposed; unverified tournaments are rejected',async()=>{
   const previous=process.env.PANDASCORE_TOKEN;process.env.PANDASCORE_TOKEN='test-only';
   try{
-    assert.deepEqual(providerList().filter(p=>p.game==='lol').map(p=>p.competition),['롤드컵','LCK']);
+    assert.deepEqual(providerList().filter(p=>p.game==='lol').map(p=>p.competition),['LCK','MSI','롤드컵','First Stand','LPL','LEC','LCP']);
     const urls=[];
     const c=createCollectors(async url=>{
       urls.push(url);const u=new URL(url);
@@ -203,4 +203,36 @@ test('competition search explains why it cannot fetch: unsupported sport, not fo
     const plan=createCollectors(async()=>Response.json({errors:{plan:'Free plans do not have access to this season'},response:[]}));
     await assert.rejects(plan.teams('as-kbo',2026),/무료 API 범위를 넘었습니다: 무료 요금제는 2024년 시즌까지만/);
   }finally{if(previous===undefined)delete process.env.API_SPORTS_KEY;else process.env.API_SPORTS_KEY=previous;}
+});
+test('Selectable list: LoL events from Leaguepedia, ESPN leagues of many sports, two-week leagues with season availability',async()=>{
+  const list=providerList();
+  for(const id of ['lp-lck','lp-msi','lp-worlds','espn-nba','espn-nhl','espn-nfl','espn-worldcup','mlb','ts:4830','ts:5124'])assert.ok(list.some(p=>p.id===id),id);
+  assert.ok(!list.some(p=>p.id==='as-kbo'||p.id==='riot-worlds'||p.id==='panda-lck'),'hidden providers stay out of the add list');
+  for(const p of list){assert.equal(typeof p.available,'boolean');assert.ok(p.range);assert.ok(!('lp' in p));if(!p.available)assert.match(p.availability,/비시즌/);}
+  // MSI: same Leaguepedia collector, LCK teams keep their fixed IDs, other teams get stable hashed IDs
+  const urls=[];
+  const rows=[{MatchId:'M1',Team1:'Gen.G',Team2:"Anyone's Legend",'DateTime UTC':'2026-06-28 09:00:00',OverviewPage:'2026 Mid-Season Invitational',Tab:'Round 1',Team1Score:'3',Team2Score:'1',Winner:'1',BestOf:'5'},
+    {MatchId:'M2',Team1:'T1',Team2:'TBD','DateTime UTC':'2026-07-12 09:00:00',OverviewPage:'2026 Mid-Season Invitational',Tab:'Finals',Team1Score:'',Team2Score:'',Winner:'',BestOf:'5'}];
+  const c=createCollectors(async url=>{urls.push(url);return Response.json({cargoquery:rows.map(title=>({title}))});},{lpRetryMs:0});
+  const teams=await c.teams('lp-msi',2026);
+  assert.deepEqual(teams.map(t=>t.id).slice(0,2),['T1','GEN']);
+  const al=teams.find(t=>t.name==="Anyone's Legend");assert.match(al.id,/^x[0-9a-f]{10}$/);
+  const d=await c.collect({providerId:'lp-msi',teamId:al.id,year:2026,color:'#123456'});
+  assert.equal(d.matches.length,1);assert.equal(d.matches[0].stage,'Round 1');assert.equal(d.title,'2026 MSI');assert.equal(d.matches[0].score1,3);
+  assert.match(d.sourceUrl,/^https:\/\/lol\.fandom\.com\/wiki\/2026_Mid-Season_Invitational$/);
+  assert.ok(urls.every(u=>u.startsWith('https://lol.fandom.com/api.php?')));
+  assert.equal(urls.length,1,'teams and collect reuse the rows fetched once');
+});
+test('ESPN NBA splits a 1000+ game year into months and keeps the sport format',async()=>{
+  const urls=[];
+  const ev=(id,date)=>({id,date,competitions:[{competitors:[{team:{id:'1',displayName:'Boston Celtics',abbreviation:'BOS'},score:'100'},{team:{id:'2',displayName:'Miami Heat',abbreviation:'MIA'},score:'90'}],status:{type:{completed:true}}}]});
+  const c=createCollectors(async url=>{urls.push(url);const u=new URL(url);
+    if(u.pathname.endsWith('/teams'))return Response.json({sports:[{leagues:[{teams:[{team:{id:'1',displayName:'Boston Celtics',abbreviation:'BOS'}},{team:{id:'2',displayName:'Miami Heat',abbreviation:'MIA'}}]}]}]});
+    const dates=u.searchParams.get('dates');
+    if(dates==='2026')return Response.json({events:Array.from({length:1000},(_,i)=>ev('y'+i,'2026-01-01T00:00Z'))});
+    return Response.json({events:dates==='202601'?[ev('a1','2026-01-03T00:30Z'),ev('a1','2026-01-03T00:30Z')]:dates==='202611'?[ev('n1','2026-11-02T00:00Z')]:[]});});
+  const d=await c.collect({providerId:'espn-nba',teamId:'1',year:2026,color:'#123456'});
+  assert.equal(d.matches.length,2);assert.equal(d.matches[0].format,'48분');
+  assert.ok(urls.some(u=>u.includes('/basketball/nba/scoreboard')&&u.includes('dates=202612')));
+  assert.ok(urls.every(u=>u.startsWith('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/')));
 });
