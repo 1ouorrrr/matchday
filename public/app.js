@@ -503,7 +503,12 @@ function updateTeamAvailability(){
 // 2026-12-12 사용자 결정: 대회 이름 입력·검색·'이 대회가 맞습니까?' 확인 대신, 2026년 기준으로 실제 받아올 수 있는 대회만
 // 종목별 선택 상자로 보여 주고 '대회 찾기'를 누르면 묻지 않고 바로 응원하는 팀을 불러온다. 비시즌인 무료 범위 대회는 고를 수 없게 이유와 함께 보인다.
 const sportNames={esports:'e스포츠 - LoL',football:'축구',baseball:'야구',basketball:'농구',hockey:'아이스하키',americanfootball:'미식축구'};
-function currentProviders(){return providerChoices.filter(p=>p.sport===$('auto-sport').value);}
+// 사용자 결정(2026-12-13): 국내 리그와 해외 리그가 함께 있는 종목은 '축구(국내)'·'축구(해외)'처럼 나눈다(한쪽만 있으면 종목 이름 그대로, LoL은 나누지 않음).
+const domesticIds=new Set(['ts:4689','ts:4830','ts:5124']);
+const regionOf=p=>domesticIds.has(p.id)?'domestic':'overseas';
+function sportKey(p){if(p.sport==='esports')return p.sport;return providerChoices.some(q=>q.sport===p.sport&&regionOf(q)!==regionOf(p))?`${p.sport}:${regionOf(p)}`:p.sport;}
+function sportLabel(key){const [s,r]=key.split(':');return sportNames[s]+(r?(r==='domestic'?'(국내)':'(해외)'):'');}
+function currentProviders(){return providerChoices.filter(p=>sportKey(p)===$('auto-sport').value);}
 function selectedProvider(){return providerChoices.find(p=>p.id===$('auto-competition').value);}
 function resetCompetitionChoice(message){
   ++teamLoadVersion;
@@ -511,10 +516,11 @@ function resetCompetitionChoice(message){
   $('auto-team').innerHTML='<option value="">대회 찾기를 먼저 눌러 주세요.</option>';$('auto-team').disabled=true;$('collect-submit').disabled=true;autoTeams=[];
   $('competition-found').textContent=message;
 }
-function showCompetitionInfo(){const p=selectedProvider();$('competition-info').textContent=!p?'':p.available===false?p.availability:(p.note||'');}
+// 고를 수 있는 대회가 없으면(국내 리그 비시즌 등) 그 대회의 비시즌 안내를 대신 보인다.
+function showCompetitionInfo(){const p=selectedProvider()||currentProviders().find(q=>q.available===false);$('competition-info').textContent=!p?'':p.available===false?p.availability:(p.note||'');}
 function renderSportChoices(){
-  const kept=$('auto-sport').value,sports=Object.keys(sportNames).filter(s=>providerChoices.some(p=>p.sport===s));
-  $('auto-sport').innerHTML=sports.map(s=>`<option value="${esc(s)}">${esc(sportNames[s])}</option>`).join('');
+  const kept=$('auto-sport').value,keys=new Set(providerChoices.map(sportKey)),sports=Object.keys(sportNames).flatMap(s=>[s,`${s}:domestic`,`${s}:overseas`]).filter(k=>keys.has(k));
+  $('auto-sport').innerHTML=sports.map(s=>`<option value="${esc(s)}">${esc(sportLabel(s))}</option>`).join('');
   $('auto-sport').value=sports.includes(kept)?kept:sports[0]||'';
   updateCompetitionChoices();
 }
@@ -523,7 +529,8 @@ function updateCompetitionChoices(){
   const option=p=>`<option value="${esc(p.id)}"${p.available===false?' disabled':''}>${esc(p.competition)}</option>`;
   // 사용자 결정(2026-12-13): '2026년 전체 일정'/'오늘부터 2주' 묶음 없이 대회명만 한 목록으로 보인다(받을 범위는 고른 뒤 안내 문구로).
   $('auto-competition').innerHTML=list.map(option).join('');
-  const first=list.find(p=>p.available!==false);if(first)$('auto-competition').value=first.id;
+  // 고를 수 있는 대회가 없으면(비시즌) 빈칸 대신 그 대회 이름을 보이고, 대회 찾기는 비시즌 이유를 알린다.
+  const first=list.find(p=>p.available!==false)||list[0];if(first)$('auto-competition').value=first.id;
   resetCompetitionChoice(list.length?'':'이 종목에서 지금 받아올 수 있는 대회가 없습니다.');
   showCompetitionInfo();
 }
