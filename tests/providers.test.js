@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCollectors} from '../server/providers.js';
-import {providerList} from '../server/providers.js';
+import {providerList,providerListAll} from '../server/providers.js';
 import {validateSchedule as checkSchedule} from '../server/schedule.js';
 test('LCK without token allows stored team selection and T1 import without claiming live collection',async()=>{
   const previous=process.env.PANDASCORE_TOKEN;delete process.env.PANDASCORE_TOKEN;
@@ -206,7 +206,10 @@ test('competition search explains why it cannot fetch: unsupported sport, not fo
 });
 test('Selectable list: LoL events from Leaguepedia, ESPN leagues of many sports, two-week leagues with season availability',async()=>{
   const list=providerList();
-  for(const id of ['lp-lck','lp-msi','lp-worlds','espn-nba','espn-nhl','espn-nfl','espn-worldcup','mlb','ts:4830','ts:5124'])assert.ok(list.some(p=>p.id===id),id);
+  for(const id of ['lp-lck','lp-msi','lp-worlds','espn-nba','espn-nhl','espn-nfl','espn-worldcup','mlb'])assert.ok(list.some(p=>p.id===id),id);
+  // Two-week leagues appear only in season; off-season ones are left out of the list entirely.
+  for(const p of providerListAll().filter(p=>p.scope==='twoWeeks'))assert.equal(list.some(q=>q.id===p.id),p.available,p.id);
+  assert.ok(list.every(p=>p.available===true));
   assert.ok(!list.some(p=>p.id==='as-kbo'||p.id==='riot-worlds'||p.id==='panda-lck'),'hidden providers stay out of the add list');
   for(const p of list){assert.equal(typeof p.available,'boolean');assert.ok(p.range);assert.ok(!('lp' in p));if(!p.available)assert.match(p.availability,/비시즌/);}
   // MSI: same Leaguepedia collector, LCK teams keep their fixed IDs, other teams get stable hashed IDs

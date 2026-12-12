@@ -204,11 +204,13 @@ function showSources(){if(!state.meta)return;const m=state.meta;
 // 사용자 요청(2026-12-12): 팀 배지는 그 팀 달력을 추가할 때 고른 표시 색으로 칠한다(글자색은 배경 밝기에 맞춰 흰색/남색).
 // CSP(style-src 'self')가 HTML 안 style 속성을 막으므로, 색은 그린 뒤 element.style로 넣는다.
 function paintBadges(){for(const item of $('team-badges').querySelectorAll('.team-badge-item')){const d=state.datasets.find(x=>x.id===item.querySelector('[data-dataset]')?.dataset.dataset),c=String(d?.displayColor||'');if(!/^#[0-9a-f]{6}$/i.test(c))continue;item.dataset.badge='';item.style.setProperty('--badge',c);item.style.setProperty('--badge-ink',inkFor(c));}}
+// 배지 줄이 넘치면 더 있는 쪽 끝을 흐리게(fade-left/right) 해서 옆으로 밀면 팀이 더 있다는 걸 보인다.
+function markBadgeOverflow(){const b=$('team-badges');if(!b)return;const max=b.scrollWidth-b.clientWidth;b.classList.toggle('fade-left',b.scrollLeft>1);b.classList.toggle('fade-right',max-b.scrollLeft>1);}
 function renderBadges(){
   const teamKeys=new Set(state.datasets.filter(d=>d.defaultTeam).map(d=>(d.sport||'')+':'+(d.defaultTeamLabel||d.defaultTeam)));
   const badges=state.datasets.filter(d=>d.defaultTeamLabel!=='ALL');
   $('team-badges').innerHTML=(teamKeys.size>=2?`<button class="team-badge-button" data-dataset="ALL" aria-pressed="${state.dataset==='ALL'}" title="등록한 팀 전체">ALL</button>`:'')+badges.map(d=>`<span class="team-badge-item"><button class="team-badge-button" data-dataset="${d.id}" title="${esc(d.title+' · '+d.subtitle)}" aria-pressed="${d.id===state.dataset}">${esc(d.defaultTeamLabel||d.defaultTeam||d.title)}${d.isDemo?' · 예제':''}</button>${manageTeams&&state.user?`<button type="button" class="team-badge-remove" data-remove-dataset="${d.id}" aria-label="${esc(d.defaultTeamLabel||d.defaultTeam||d.title)} 팀 삭제" ${teamDeleting?'disabled':''}>×</button>`:''}</span>`).join('');
-  paintBadges();
+  paintBadges();requestAnimationFrame(markBadgeOverflow);
   $('team-manage').hidden=!state.user;$('team-manage').setAttribute('aria-pressed',String(manageTeams));
 }
 function inkFor(color){
@@ -781,6 +783,7 @@ $('month-agenda-list').addEventListener('scroll',markAgendaOverflow,{passive:tru
 const coverObserver=new ResizeObserver(()=>alignMonthAgenda());
 coverObserver.observe($('mini-next'));
 coverObserver.observe($('today-panel'));
+$('team-badges').addEventListener('scroll',markBadgeOverflow,{passive:true});new ResizeObserver(markBadgeOverflow).observe($('team-badges'));
 const agendaObserver=new ResizeObserver(sizeMonthAgenda);
 agendaObserver.observe($('month-agenda'));
 agendaObserver.observe($('today-feature'));

@@ -544,3 +544,10 @@
 @media(max-width:740px){.team-badge-controls{gap:4px}.team-badge-controls #team-manage{width:28px;height:28px;margin-top:3px}}
 /* 2026-12-13 사용자 요청: 모바일에서 톱니 앞 빈 공간을 최대한 채우도록 배지 좌우 안쪽 여백과 간격을 줄인다. */
 @media(max-width:740px){.team-badge-controls .team-badges{column-gap:4px}.team-badge-button{padding:0 8px}.team-badge-item:has(.team-badge-remove) .team-badge-button{padding-left:4px}}
+/* 2026-12-13 사용자 결정(변경): 팀 배지 줄은 줄바꿈 대신 가로 스크롤(스크롤바 숨김). 더 있는 쪽 끝은 자연스럽게 흐려져 잘려 보인다. 톱니는 오른쪽 끝 그대로. */
+.team-badge-controls .team-badges{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.team-badge-controls .team-badges::-webkit-scrollbar{display:none}
+.team-badges.fade-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.team-badges.fade-left{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px);mask-image:linear-gradient(to right,transparent,#000 36px)}
+.team-badges.fade-left.fade-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+.team-badge-controls .team-badges>*{flex-shrink:0}

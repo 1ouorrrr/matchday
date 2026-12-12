@@ -106,7 +106,9 @@ const twoWeeksLeagues=[
   {id:'ts:5124',sport:'basketball',competition:'KBL',months:[10,11,12,1,2,3,4,5],opens:'10월'},
 ];
 const sportKo={football:'축구',baseball:'야구',basketball:'농구',hockey:'아이스하키',americanfootball:'미식축구',esports:'e스포츠'};
-export function providerList(){
+// 사용자 결정(2026-12-13): 지금 받을 경기가 없는 대회(비시즌 등)는 추가 목록에서 아예 뺀다.
+export function providerList(){return providerListAll().filter(p=>p.available!==false);}
+export function providerListAll(){
   const month=Number(kstDate().slice(5,7));
   return [...providerListBase().map(p=>({...p,range:'2026 전체',available:p.ready!==false})),...twoWeeksLeagues.map(l=>{const available=l.months.includes(month);
     return {id:l.id,label:`${sportKo[l.sport]} · ${l.competition}`,competition:l.competition,sport:l.sport,ready:true,scope:'twoWeeks',range:'오늘부터 2주',note:tsdbScope,available,availability:available?'':`지금은 ${l.competition} 비시즌이라 받을 경기가 없습니다(${l.opens} 개막 예정).`};})];
