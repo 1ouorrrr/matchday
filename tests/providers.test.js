@@ -113,8 +113,8 @@ test('API-Sports: KBO and searched leagues need the server key, use fixed hosts 
   try{
     delete process.env.API_SPORTS_KEY;
     const none=createCollectors(()=>{throw new Error('Unexpected network request');});
-    await assert.rejects(none.teams('as-kbo',2026),/API_SPORTS_KEY/);
-    await assert.rejects(none.search('KBO'),/API_SPORTS_KEY/);
+    await assert.rejects(none.teams('as-kbo',2026),/연결되지 않았습니다/);
+    await assert.rejects(none.search('KBO'),/연결되지 않았습니다/);
     process.env.API_SPORTS_KEY='test-key';
     const calls=[];
     const c=createCollectors(async(url,options)=>{

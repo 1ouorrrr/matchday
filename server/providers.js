@@ -47,7 +47,7 @@ function provider(id){
   if(m&&apiSportsKinds[m[1]])return {id,label:`${apiSportsKinds[m[1]].ko} · 리그 ${m[2]}`,league:m[2],sport:m[1],api:m[1],needsKey:'API_SPORTS_KEY',dynamic:true};
   const p=registry.find(p=>p.id===id);if(!p)throw fail(400,'지원하지 않는 대회입니다. 목록에서 선택해 주세요.');return {...p};
 }
-export function providerList(){return registry.filter(p=>!p.hidden).map(p=>({...p,competition:p.label.split(' · ')[1],ready:p.needsKey?true:p.verified||p.sport!=='esports'||!!process.env.PANDASCORE_TOKEN,note:p.needsKey?(process.env[p.needsKey]?'API-Sports 공개 일정 · 정규 시즌·포스트시즌 포함':'서버에 API_SPORTS_KEY 설정이 필요합니다.'):p.id==='lp-lck'?'Leaguepedia 공개 일정 · LCK컵·정규 라운드·플레이오프 포함':p.verified?'2026 공식 참가팀 19개 · 팀별 경기 시각까지 확인 후 추가':p.sport==='esports'?'LoL · '+p.label.split(' · ')[1]+(process.env.PANDASCORE_TOKEN?' / 대회별 참가 팀을 조회합니다.':' / 자동 수집을 위한 서버 API 연결 설정이 필요합니다.'):p.sport==='baseball'?'MLB Stats API · 시범 경기, 정규 시즌 및 포스트시즌 포함':'ESPN 공개 데이터 · 제공처 변경 시 연결이 중단될 수 있음'}));}
+export function providerList(){return registry.filter(p=>!p.hidden).map(p=>({...p,competition:p.label.split(' · ')[1],ready:p.needsKey?true:p.verified||p.sport!=='esports'||!!process.env.PANDASCORE_TOKEN,note:p.needsKey?(process.env[p.needsKey]?'API-Sports 공개 일정 · 정규 시즌·포스트시즌 포함':'일정 제공처 연결 대기 중'):p.id==='lp-lck'?'Leaguepedia 공개 일정 · LCK컵·정규 라운드·플레이오프 포함':p.verified?'2026 공식 참가팀 19개 · 팀별 경기 시각까지 확인 후 추가':p.sport==='esports'?'LoL · '+p.label.split(' · ')[1]+(process.env.PANDASCORE_TOKEN?' / 대회별 참가 팀을 조회합니다.':' / 자동 수집을 위한 서버 API 연결 설정이 필요합니다.'):p.sport==='baseball'?'MLB Stats API · 시범 경기, 정규 시즌 및 포스트시즌 포함':'ESPN 공개 데이터 · 제공처 변경 시 연결이 중단될 수 있음'}));}
 export function createCollectors(fetchImpl=fetch,{shared=null}={}){
   const cache=new Map(),riot=createRiotCollector(fetchImpl),apiSportsUsage=new Map();
   async function get(url,panda=false,extra=null){
@@ -87,7 +87,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null}={}){
     const stored=shared&&await shared.get(sharedKey,maxAge);
     if(Array.isArray(stored))return stored;
     const key=process.env.API_SPORTS_KEY;
-    if(!key)throw fail(503,`${p.label.split(' · ')[1]} 자동 수집을 사용하려면 서버의 API_SPORTS_KEY 설정이 필요합니다.`);
+    if(!key)throw fail(503,`${p.label.split(' · ')[1]} 일정 제공처가 아직 연결되지 않았습니다(운영자 설정 대기 중). 연결되면 바로 이용할 수 있습니다.`);
     // 무료 요금제(종목별 하루 100회)를 넘지 않도록 서버 인스턴스마다 종목별 하루 90회에서 막는다(캐시 적중은 세지 않음).
     const url=`https://${apiSportsKinds[p.api].host}.api-sports.io/${path}?`+new URLSearchParams(params),day=kstDate(),used=apiSportsUsage.get(p.api);
     if(!cache.has(url)||cache.get(url).until<Date.now()){
@@ -159,7 +159,7 @@ export function createCollectors(fetchImpl=fetch,{shared=null}={}){
     const alias=Object.entries(searchAliases).find(([k])=>k.replace(/\s/g,'').toLowerCase()===raw.replace(/\s/g,'').toLowerCase());
     const term=(alias?alias[1]:raw).replace(/\s+/g,' ').toLowerCase();
     if(!/^[A-Za-z0-9 .\-]{3,40}$/.test(term))throw fail(422,`'${raw.slice(0,20)}'은(는) 영문 대회 이름(예: K League, NBA)이나 대표 별칭으로 찾아 주세요.`);
-    if(!process.env.API_SPORTS_KEY)throw fail(503,'목록에 없는 대회를 찾으려면 서버의 API_SPORTS_KEY 설정이 필요합니다.');
+    if(!process.env.API_SPORTS_KEY)throw fail(503,'목록에 없는 대회 검색이 아직 연결되지 않았습니다(운영자 설정 대기 중). 위의 대회 버튼 중에서 골라 주세요.');
     const korea=/한국|K리그|KBL|V리그|KBO|크보/.test(raw),found=[];let lastError;
     await Promise.all(Object.keys(apiSportsKinds).map(async api=>{
       try{
