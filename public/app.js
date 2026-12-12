@@ -422,7 +422,7 @@ async function init(){error('');const {datasets}=await api('/api/datasets');stat
 $('prev').onclick=()=>setMonth(-1);$('next').onclick=()=>setMonth(1);
 $('mini-next').onclick=()=>$('calendar').scrollIntoView({behavior:'smooth',block:'start'});
 $('today').onclick=()=>{const today=todayKST();state.year=Number(today.slice(0,4));state.month=Number(today.slice(5,7))-1;state.selected=today;renderCalendar();};
-$('calendar').onclick=e=>{const fixture=e.target.closest('[data-fixture]'),button=e.target.closest('[data-date]');const date=fixture?state.matches.find(m=>m.id===fixture.dataset.fixture)?.date:button?.dataset.date;if(!date)return;if(visibleMatches().some(m=>m.date===date)){showDayDialog(date);return;}state.selected=date;state.year=Number(date.slice(0,4));state.month=Number(date.slice(5,7))-1;renderCalendar();};
+$('calendar').onclick=e=>{if(tapMemoFirst(e))return;const fixture=e.target.closest('[data-fixture]'),button=e.target.closest('[data-date]');const date=fixture?state.matches.find(m=>m.id===fixture.dataset.fixture)?.date:button?.dataset.date;if(!date)return;if(visibleMatches().some(m=>m.date===date)){showDayDialog(date);return;}state.selected=date;state.year=Number(date.slice(0,4));state.month=Number(date.slice(5,7))-1;renderCalendar();};
 $('calendar').onkeydown=e=>{if(e.target.closest('.day-events'))return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!e.target.matches('[data-date]'))return;e.preventDefault();const shift={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];const d=new Date(e.target.dataset.date);d.setUTCDate(d.getUTCDate()+shift);state.selected=d.toISOString().slice(0,10);state.year=d.getUTCFullYear();state.month=d.getUTCMonth();renderCalendar();document.querySelector(`[data-date="${state.selected}"]`)?.focus();};
 
 $('close-detail').onclick=()=>$('detail').close();$('close-sources').onclick=()=>$('sources').close();
@@ -638,6 +638,21 @@ function showMemoTooltip(element){
  for(const line of frame.querySelectorAll('path'))line.setAttribute('d',path);
  requestAnimationFrame(()=>{if(memoAnchor===target.anchor)memoTooltip.classList.add('is-visible');});
 }
+// 사용자 요청: 마우스가 없는 모바일에서는 메모가 있는 달력 칸을 첫 번째 탭하면 말풍선, 말풍선이 떠 있을 때 다시 탭하면 날짜 팝업을 연다.
+let tapPointer='mouse',tapHadTooltip=false;
+function tapMemoAnchor(target){
+  const fixture=target.closest?.('#calendar [data-fixture]');if(fixture)return fixture;
+  const day=target.closest?.('#calendar .day');if(!day)return null;
+  return [...day.querySelectorAll('[data-fixture]')].find(el=>visibleMatches().some(m=>m.id===el.dataset.fixture&&m.note?.trim()))||null;
+}
+$('calendar').addEventListener('pointerdown',e=>{tapPointer=e.pointerType;const anchor=tapMemoAnchor(e.target);tapHadTooltip=!!anchor&&memoAnchor===anchor&&!memoTooltip.hidden;});
+function tapMemoFirst(e){
+  if(tapPointer==='mouse'||!state.user||tapHadTooltip)return false;
+  const anchor=tapMemoAnchor(e.target);if(!anchor)return false;
+  showMemoTooltip(anchor);
+  return memoAnchor===anchor&&!memoTooltip.hidden;
+}
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&memoAnchor&&!memoAnchor.contains(e.target)&&!memoTooltip.contains(e.target)&&!e.target.closest?.('#calendar .day')?.contains(memoAnchor))hideMemoTooltip(true);});
 for(const region of [$('calendar'),$('month-agenda')]){
  region.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')showMemoTooltip(e.target);});
  region.addEventListener('pointerout',e=>{if(memoAnchor&&!memoAnchor.contains(e.relatedTarget)&&!memoTooltip.contains(e.relatedTarget))hideMemoTooltip(true);});
