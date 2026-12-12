@@ -259,7 +259,7 @@ function renderToday(){
   const m=today.find(game=>game.status!=='completed'&&Date.parse(game.starts_at)>=now)??today.at(-1);
   $('today-panel').innerHTML=`<div class="eyebrow today-heading"><time class="today-date" id="today-clock"></time></div><p data-quote-date="${date}" data-quote-game="${m?1:''}">${quoteMarkup(date,!!m)}</p>`;
   const feature=$('today-feature');
-  const markup=m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}" aria-label="오늘 경기 ${esc(teamShort(m.team1))} 대 ${esc(teamShort(m.team2))} ${esc(m.time)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small class="${statusLabel(m)==='D-DAY'?'soon':''}">${statusLabel(m)==='D-DAY'?'SOON':esc(statusLabel(m))}</small></div>`:'';
+  const markup=m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}" aria-label="오늘 경기 ${esc(teamShort(m.team1))} 대 ${esc(teamShort(m.team2))} ${esc(m.time)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small class="${statusLabel(m)==='D-DAY'?'soon':''}">${statusLabel(m)==='D-DAY'?'SOON!':esc(statusLabel(m))}</small></div>`:'';
   if(feature.innerHTML!==markup)feature.innerHTML=markup;
 }
 const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
