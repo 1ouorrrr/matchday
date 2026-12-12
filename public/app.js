@@ -740,6 +740,13 @@ function sizeMonthAgenda(){
    const natural=row.getBoundingClientRect().height,fit=Math.max(1,Math.round(available/natural));
    if(list.querySelectorAll('.agenda-row').length>=fit)list.style.setProperty('--agenda-row-h',available/fit+'px');
  }
+ // 사용자 결정(2026-12-12): 세로 배치에서는 목록 높이를 줄 단위(최대 3줄)로 맞춘다. 경기 수가 1개든 3개든
+ // 마지막 줄이 잘리거나 흐려지지 않아, 목록 아래 T1 배지 줄까지의 여백이 항상 같다. 4개부터는 3줄 높이 안에서 스크롤한다.
+ list.style.removeProperty('max-height');
+ if(!matchMedia('(min-width:901px)').matches&&row){
+   const rows=[...list.querySelectorAll('.agenda-row')],shown=rows.slice(0,3);
+   list.style.maxHeight=Math.ceil(shown.reduce((sum,r)=>sum+r.getBoundingClientRect().height,0))+'px';
+ }
  const next=list.querySelector('.agenda-row:not(.is-past)');
  list.scrollTop=next?list.scrollTop+next.getBoundingClientRect().top-list.getBoundingClientRect().top:0;
  markAgendaOverflow();
