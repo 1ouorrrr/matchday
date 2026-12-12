@@ -194,8 +194,11 @@ function dailyQuote(date){
   try{const cached=JSON.parse(localStorage.getItem('matchday-daily-quote')||'null');if(cached?.date===date&&Number.isInteger(cached.index)&&quotes[cached.index])return quotes[cached.index];const index=crypto.getRandomValues(new Uint32Array(1))[0]%quotes.length;localStorage.setItem('matchday-daily-quote',JSON.stringify({date,index}));return quotes[index];}catch{return quotes[Number(date.replaceAll('-',''))%quotes.length];}
 }
 function renderToday(){
-  const date=todayKST(),matches=state.matches.filter(m=>m.date===date),team=state.meta.defaultTeamLabel||state.meta.defaultTeam||state.meta.title;
-  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><span>TODAY'S MOMENT</span><span class="today-divider" aria-hidden="true">/</span><time class="today-date" id="today-clock"></time></div>`+(matches.length?matches.map(m=>`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} · ${esc(m.time)}</button><small>${esc(statusLabel(m))}</small></div>`).join(''):`<p>${quoteMarkup(date)}</p>`);
+  const date=todayKST(),now=Date.now();
+  const today=state.matches.filter(m=>m.date===date&&!['cancelled','postponed'].includes(m.status))
+    .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
+  const m=today.find(game=>game.status!=='completed'&&Date.parse(game.starts_at)>=now)??today.at(-1);
+  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><span>TODAY'S MOMENT</span><span class="today-divider" aria-hidden="true">/</span><time class="today-date" id="today-clock"></time></div>`+(m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small>${esc(statusLabel(m))}</small></div>`:`<p>${quoteMarkup(date)}</p>`);
 }
 const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function updateTodayClock(){const el=$('today-clock');if(el){el.dateTime=new Date().toISOString();el.textContent=todayKST().replaceAll('-','.')+' '+clockFormat.format(new Date())+' KST';}}
@@ -238,6 +241,10 @@ function sizeTodayHeading(){
   apply();while(!fits()&&spacing>0){spacing=Math.max(0,spacing-.1);apply();}
   while(!fits()&&font>1){font-=.1;apply();}
   fitDailyQuote();
+  const game=heading.nextElementSibling;
+  if(game?.classList.contains('today-game')){
+    game.style.setProperty('--game-gap',Math.max(0,$('mini-next').getBoundingClientRect().bottom+8-game.getBoundingClientRect().top)+'px');
+  }
 }
 
 new ResizeObserver(sizeTodayHeading).observe(document.querySelector('.month-lockup'));
@@ -391,17 +398,29 @@ function renderAccount(){
 }
 async function loadAccount(){const {user}=await api('/api/auth/me');state.user=user;state.cacheMode=!user&&!!state.snapshot;renderAccount();}
 $('account-logout').onclick=async()=>{const button=$('account-logout');button.disabled=true;try{await api('/api/auth/logout',{method:'POST'});state.user=null;state.cacheMode=!!state.snapshot;state.dataset='';renderAccount();await init();toast(state.snapshot?'로그아웃했습니다. 기기에 저장된 일정을 볼 수 있습니다.':'로그아웃했습니다.');}catch(e){toast(e.message);}finally{button.disabled=false;}};
-setInterval(()=>{if(state.meta)renderToday();},60000);
+setInterval(()=>{if(state.meta){renderToday();updateAgendaTime();}},60000);
 readSnapshot().catch(()=>null).then(async snapshot=>{state.snapshot=snapshot;try{await loadAccount();}catch(e){if(!snapshot)throw e;state.user=null;state.cacheMode=true;renderAccount();}await init();}).catch(e=>{error(e.message);$('calendar').setAttribute('aria-busy','false');$('calendar').innerHTML='<div class="loading">데이터를 불러오지 못했습니다.</div>';});
 
 
 function renderMonthAgenda(){
   const prefix=dayKey(state.year,state.month,1).slice(0,7);
-  const rows=visibleMatches().filter(m=>m.date.startsWith(prefix)).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.id.localeCompare(b.id));
+  const rows=visibleMatches().filter(m=>m.date.startsWith(prefix)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id));
   $('month-agenda-title').textContent=(state.month+1)+'월 경기 일정';
   $('month-agenda-list').innerHTML=rows.length?rows.map(m=>'<button type="button" class="agenda-row" data-memo-fixture="'+esc(m.id)+'" data-date="'+esc(m.date)+'"><span class="agenda-date">'+Number(m.date.slice(5,7))+'.'+m.date.slice(8)+'</span><span class="agenda-teams">'+esc(teamShort(m.team1))+' <span>vs</span> '+esc(teamShort(m.team2))+'</span><time>'+esc(m.time)+'</time></button>').join(''):'<p class="agenda-empty">이번 달 등록된 경기가 없습니다.</p>';
-  for(const [i,button] of [...$('month-agenda-list').children].entries())if(rows[i])button.style.setProperty('--agenda-color',rows[i].displayColor||state.meta.displayColor||'#fa583b');
+  const list=$('month-agenda-list');
+  list.querySelectorAll('.agenda-row').forEach((button,i)=>{
+    const match=rows[i];
+    button.style.setProperty('--agenda-color',fixtureColor(match));
+    button.dataset.start=['completed','cancelled','postponed'].includes(match.status)?'0':String(Date.parse(match.starts_at));
+  });
+  updateAgendaTime();
   requestAnimationFrame(sizeMonthAgenda);
+}
+function updateAgendaTime(){
+  const now=Date.now();
+  document.querySelectorAll('#month-agenda-list .agenda-row').forEach(row=>{
+    row.classList.toggle('is-past',Number(row.dataset.start)<now);
+  });
 }
 $('month-agenda-list').onclick=e=>{const row=e.target.closest('[data-date]');if(row)showDayDialog(row.dataset.date);};
 new ResizeObserver(entries=>{document.querySelector('.calendar-cover').style.setProperty('--cover-height',Math.ceil(entries[0].contentRect.height)+'px');}).observe(document.querySelector('.cover-left'));
@@ -411,6 +430,8 @@ function sizeMonthAgenda(){
  const panel=$('month-agenda'),list=$('month-agenda-list');if(!panel.clientHeight)return;
  list.style.height='';const row=list.querySelector('.agenda-row'),available=panel.clientHeight-$('month-agenda-title').offsetHeight-10;
  if(row&&list.scrollHeight>available){const rowHeight=row.getBoundingClientRect().height;list.style.height=Math.max(rowHeight*.5,(Math.floor(available/rowHeight)-.5)*rowHeight)+'px';}
+ const next=list.querySelector('.agenda-row:not(.is-past)');
+ list.scrollTop=next?list.scrollTop+next.getBoundingClientRect().top-list.getBoundingClientRect().top:0;
  markAgendaOverflow();
 }
 $('month-agenda-list').addEventListener('scroll',markAgendaOverflow,{passive:true});

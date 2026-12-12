@@ -139,6 +139,8 @@
 .agenda-row{display:grid;grid-template-columns:42px minmax(0,1fr) 40px;align-items:center;gap:8px;width:100%;padding:13px 0;text-align:left;border-bottom:1px solid #17365d18;font-size:12px}
 .agenda-row:hover{background:#17365d08}
 .agenda-date{font-size:11px;font-weight:650;border-left:3px solid var(--agenda-color);padding-left:7px}
+.agenda-row.is-past{color:#767676}
+.agenda-row.is-past .agenda-date{border-left-color:#aaa6a1}
 .agenda-teams{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .agenda-teams span{font-size:10px;font-weight:400}
 .agenda-row time{font-size:11px;font-variant-numeric:tabular-nums;text-align:right}
@@ -269,4 +271,13 @@
 @media(max-width:740px){
 .calendar-cover .today-panel p{font-size:clamp(12px,3.3vw,16px);line-height:1.6}
 .calendar-cover .today-panel p.quote-wide{width:calc(100% + clamp(136px,31vw,220px) + 14px);padding-top:var(--quote-gap,0px)}
+}
+.today-game{display:grid;grid-template-columns:10px minmax(0,auto) auto;justify-content:start;gap:9px;align-items:center;margin-top:14px;container-type:inline-size}
+.today-game>button{font-size:clamp(20px,6.8cqi,32px);font-weight:800;letter-spacing:-.035em;line-height:1.25;text-decoration:none;text-align:left;overflow-wrap:anywhere}
+.today-game>button:hover{text-decoration:underline}
+.today-game time{font-size:.88em;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.today-panel .today-game small{margin:0;font-size:clamp(10px,3cqi,13px);font-weight:700;white-space:nowrap}
+@media(max-width:740px){
+  .today-game{width:calc(100% + clamp(136px,31vw,220px) + 14px);gap:6px}
+  .today-heading+.today-game{padding-top:var(--game-gap,0px)}
 }
