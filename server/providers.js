@@ -222,7 +222,8 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
     const key=`lp/shorts/${p.id}/${year}`,mem=lpShortMemory.get(key);
     if(mem&&Date.now()-mem.at<3*3600000)return mem.map;
     const map=new Map(),stored=shared&&await shared.get(key,7*24*3600000);
-    if(Array.isArray(stored)&&stored.length)for(const [n,sh] of stored)map.set(n,sh);
+    // 보안 점검 반영: 공용 캐시에서 읽은 값도 [이름,약칭] 형식과 약칭 규칙을 다시 확인한다.
+    if(Array.isArray(stored)&&stored.length){for(const e of stored)if(Array.isArray(e)&&typeof e[0]==='string'&&typeof e[1]==='string'&&/^[A-Za-z0-9.]{1,6}$/.test(e[1]))map.set(e[0].toLowerCase(),e[1]);}
     else{
       const names=[...new Set(rows.flatMap(r=>[lpTeam(p,r.Team1),lpTeam(p,r.Team2)]).filter(t=>t?.raw).map(t=>t.raw))].filter(n=>/^[^"\\]{1,60}$/.test(n)).slice(0,100);
       if(names.length)try{
@@ -230,7 +231,8 @@ export function createCollectors(fetchImpl=fetch,{shared=null,tsdbGapMs=10000,ts
         let d=await get('https://lol.fandom.com/api.php?'+q);
         if(d?.error){await new Promise(r=>setTimeout(r,lpRetryMs));d=await get('https://lol.fandom.com/api.php?'+q);}
         for(const {title:t} of Array.isArray(d?.cargoquery)?d.cargoquery:[])if(typeof t?.Name==='string'&&/^[A-Za-z0-9.]{1,6}$/.test(t.Short||''))map.set(t.Name.toLowerCase(),t.Short);
-        if(map.size&&shared)await shared.put(key,[...map]);
+        // 일부 팀만 받은 결과는 공용 캐시(7일)에 넣지 않는다(빠진 팀이 오래 첫 글자 약칭으로 남지 않게).
+        if(map.size&&map.size>=names.length&&shared)await shared.put(key,[...map]);
       }catch{}
     }
     // 받지 못한(요청 제한 등) 결과는 3시간 기억하지 않고 2분 뒤 다시 시도한다.
