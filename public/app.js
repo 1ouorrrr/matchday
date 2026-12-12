@@ -488,7 +488,7 @@ function findCompetition(){
   const exact=allProviders().find(p=>providerNames(p).some(name=>normalizeCompetition(name)===value));
   const p=exact||guessCompetition(typed);
   if(!p){$('auto-provider').value='';loadAutoTeams();$('competition-found').textContent=`'${typed}'와 비슷한 대회를 찾지 못했습니다. 아래 대회 버튼 중에서 골라 주세요.`;return;}
-  $('competition-found').textContent=normalizeCompetition(p.competition)===value?'':`'${typed}'와 가장 비슷한 ${p.label.replace(' · ',' ')} 대회로 찾았습니다. 다른 대회라면 이름을 고쳐 다시 찾아 주세요.`;
+  $('competition-found').textContent=exact?'':`'${typed}'와 가장 비슷한 ${p.label.replace(' · ',' ')} 대회로 찾았습니다. 다른 대회라면 이름을 고쳐 다시 찾아 주세요.`;
   applyCompetition(p);
 }
 
