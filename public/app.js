@@ -278,7 +278,7 @@ function renderToday(){
   if(feature.innerHTML!==markup){feature.innerHTML=markup;fitTodayGame();}
   matchAgendaTitleFont();
 }
-// 사용자 요청(2026-12-12): '곧 시작할 경기' 제목은 '12월 경기 일정' 제목과 글씨 크기·굵기·자간·글꼴을 똑같이 쓴다.
+// 사용자 요청(2026-12-12): '곧 시작할 경기' 제목은 '경기 일정' 제목과 글씨 크기·굵기·자간·글꼴을 똑같이 쓴다.
 function matchAgendaTitleFont(){
   const title=document.querySelector('#today-feature .today-feature-title'),agenda=$('month-agenda-title');
   if(!title||!agenda)return;
@@ -675,7 +675,7 @@ function renderMonthAgenda(){
   const prefix=dayKey(state.year,state.month,1).slice(0,7);
   const rows=visibleMatches().filter(m=>m.date.startsWith(prefix)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id));
   // 사용자 결정: 모바일(≤740px)은 미니 달력 대신 제목 줄 오른쪽 끝에 이달의 경기수를 작게 둔다(0경기면 표시하지 않음, CSS로 모바일에서만 보임).
-  $('month-agenda-title').innerHTML=esc((state.month+1)+'월 경기 일정')+(rows.length?'<span class="agenda-count">이달의 경기수: <b><span class="agenda-count-num">'+rows.length+'</span>경기</b></span>':'');
+  $('month-agenda-title').innerHTML='경기 일정'+(rows.length?'<span class="agenda-count">이달의 경기수: <b><span class="agenda-count-num">'+rows.length+'</span>경기</b></span>':'');
   $('month-agenda-list').innerHTML=rows.length?rows.map(m=>'<button type="button" class="agenda-row" data-date="'+esc(m.date)+'"><span class="agenda-date">'+Number(m.date.slice(5,7))+'.'+m.date.slice(8)+'</span><span class="agenda-teams">'+esc(teamShort(m.team1))+' <span>vs</span> '+esc(teamShort(m.team2))+'</span><time>'+esc(m.time)+'</time></button>').join(''):'<p class="agenda-empty">이번 달 등록된 경기가 없습니다.</p>';
   const list=$('month-agenda-list');
   list.querySelectorAll('.agenda-row').forEach((button,i)=>{
