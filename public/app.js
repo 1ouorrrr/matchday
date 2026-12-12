@@ -326,8 +326,8 @@ function fitStackedQuote(quote,limit){
   const first=glyphBox(lines[0]),last=glyphBox(lines[lines.length-1],true);
   if(first&&last){
     const extra=(clock.bottom-month.top)-(last.bottom-first.top);
-    // 사용자 재검토: 남는 높이의 70%만 줄 간격으로 쓰고, 나머지는 위아래 같은 여백으로 둔다(세로 가운데).
-    const spread=extra>0&&lines.length>1?extra*.7:0;
+    // 사용자 재검토: 글씨를 키우고(가로 자간 -0.04em) 남는 높이의 30%만 줄 간격으로 쓰고, 나머지는 위아래 같은 여백으로 둔다(세로 가운데).
+    const spread=extra>0&&lines.length>1?extra*.3:0;
     if(spread)quote.style.height=quote.getBoundingClientRect().height+spread+'px';
     const top=glyphBox(lines[0]);
     quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(top.top-month.top)+(extra-spread)/2)+'px';

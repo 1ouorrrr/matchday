@@ -436,7 +436,7 @@
 /* 2026-12-12 사용자 검토: 세로 배치 미니 달력이 가로를 꽉 채우면 읽기 어려워 좌우 여백을 둔다(끝선 맞춤 철회). */
 @media(max-width:900px){.calendar-cover .cover-aside{padding-inline:0}}
 /* 2026-12-12 사용자 결정: 세로 배치 문구는 줄 간격을 줄여(위아래 여백 축소) 같은 높이에서 글씨를 더 키운다. 자간은 모든 줄 동일. */
-@media(max-width:900px){.calendar-cover .today-panel p{line-height:1.35}.calendar-cover .today-panel p .quote-line{letter-spacing:0}}
+@media(max-width:900px){.calendar-cover .today-panel p{line-height:1.35}.calendar-cover .today-panel p .quote-line{letter-spacing:-.04em}}
 /* 2026-12-12 사용자 결정: 세로 배치 미니 달력 머리글은 '12 THIS MONTH' 순서로 왼쪽 끝부터 둔다. */
 @media(max-width:900px){.calendar-cover .mini-head{justify-content:space-between;align-items:baseline;gap:.7em}.calendar-cover .mini-head strong{order:-1}}
 /* 2026-12-12 사용자 결정: 세로 배치 문구는 닉네임/첫 문장/둘째 문장 3줄 고정, 문장 안에서 줄바꿈하지 않는다(크기는 app.js가 폭에 맞춤). */
