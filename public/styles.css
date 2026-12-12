@@ -393,5 +393,4 @@
   .toolbar .month-nav #next{grid-column:4}
   .toolbar .month-nav #today{grid-column:5;justify-self:end}
 }
-/* 2026-12-12 사용자 결정: 모바일 문구는 닉네임 다음 줄에서 들여쓰기 없이 바로 시작하고, 닉네임은 더 굵게(조선체는 굵기가 하나라 외곽선). */
-@media(max-width:740px){.today-panel .quote-nickname{-webkit-text-stroke:.06em currentColor}}
+/* 2026-12-12 사용자 결정: 모바일 문구는 닉네임 다음 줄에서 들여쓰기 없이 바로 시작한다. */
