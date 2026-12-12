@@ -260,7 +260,20 @@ function renderToday(){
   $('today-panel').innerHTML=`<div class="eyebrow today-heading"><time class="today-date" id="today-clock"></time></div><p data-quote-date="${date}" data-quote-game="${m?1:''}">${quoteMarkup(date,!!m)}</p>`;
   const feature=$('today-feature');
   const markup=m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}" aria-label="오늘 경기 ${esc(teamShort(m.team1))} 대 ${esc(teamShort(m.team2))} ${esc(m.time)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small class="${statusLabel(m)==='D-DAY'?'soon':''}">${statusLabel(m)==='D-DAY'?'SOON!':esc(statusLabel(m))}</small></div>`:'';
-  if(feature.innerHTML!==markup)feature.innerHTML=markup;
+  if(feature.innerHTML!==markup){feature.innerHTML=markup;fitTodayGame();}
+}
+// 사용자 요청(세로 배치): 곧 시작하는 경기 줄은 가운데 정렬하고, 좌우 여백이 크지 않게 내용 폭의 85%까지 자간을 넓힌다.
+function fitTodayGame(){
+  const game=document.querySelector('#today-feature .today-game'),button=game&&game.querySelector('button');
+  if(!button)return;
+  button.style.removeProperty('letter-spacing');
+  if(matchMedia('(min-width:901px)').matches)return;
+  const box=$('today-feature').getBoundingClientRect(),target=box.width*.85,count=[...button.textContent.replace(/\s+$/,'')].length;
+  for(let pass=0;pass<3&&count>1;pass++){
+    const parts=[...game.children].filter(el=>el.offsetWidth).map(el=>el.getBoundingClientRect());
+    const gap=target-(Math.max(...parts.map(r=>r.right))-Math.min(...parts.map(r=>r.left)));if(Math.abs(gap)<.5)break;
+    button.style.letterSpacing=Math.max(0,(parseFloat(button.style.letterSpacing)||0)+gap/count)+'px';
+  }
 }
 const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function updateTodayClock(){const el=$('today-clock');if(el){el.dateTime=new Date().toISOString();el.textContent=todayKST().replaceAll('-','.')+' '+clockFormat.format(new Date())+' KST';}}
@@ -376,6 +389,7 @@ function sizeTodayHeading(){
   heading.style.fontSize=low+'px';
   const timeInk=glyphBox(time);if(timeInk)heading.style.marginLeft=(lineLeft-timeInk.left)+'px';
   fitDailyQuote();
+  fitTodayGame();
   alignMonthAgenda();
 }
 
