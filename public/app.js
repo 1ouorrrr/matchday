@@ -38,7 +38,7 @@ function renderMini(){
   for(let i=0;i<offset;i++)cells+='<span></span>';
   const matches=visibleMatches(),monthMatches=matches.filter(x=>x.date.startsWith(`${y}-${String(m+1).padStart(2,'0')}`));
   for(let day=1;day<=count;day++){const key=dayKey(y,m,day);cells+=`<span class="${matches.some(x=>x.date===key)?'mini-match':''}">${day}</span>`;}
-  $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div>${monthMatches.length?`<div class="mini-summary">총 경기수: ${monthMatches.length}경기</div>`:''}`;
+  $('mini-next').innerHTML=`<div class="mini-head"><span>THIS MONTH</span><strong>${String(m+1).padStart(2,'0')}</strong></div><div class="mini-grid">${cells}</div>${monthMatches.length?`<div class="mini-summary">이달의 경기수: ${monthMatches.length}경기</div>`:''}`;
   $('mini-next').setAttribute('aria-label',`${y}년 ${m+1}월 ${monthMatches.length}경기, 큰 달력으로 이동`);
 }
 function renderCalendar(){
@@ -252,7 +252,7 @@ function sizeTodayHeading(){
   apply();while(!fits()&&spacing>0){spacing=Math.max(0,spacing-.1);apply();}
   while(!fits()&&font>1){font-=.1;apply();}
   fitDailyQuote();
-
+  alignMonthAgenda();
 }
 
 new ResizeObserver(sizeTodayHeading).observe(document.querySelector('.month-lockup'));
@@ -334,7 +334,7 @@ async function syncCurrent(){
     await init();toast(updated+'개 팀을 갱신했습니다.'+(failed?' '+failed+'개 팀은 연결 실패로 기존 일정을 유지합니다.':''));
   }catch(e){toast(e.message);}finally{button.disabled=false;button.textContent='일정 갱신';}
 }
-async function init(){error('');const {datasets}=await api('/api/datasets');state.datasets=datasets;if(!datasets.length){state.dataset='';state.meta={title:'나의 경기 달력',sport:'',teams:[],displayColor:'#fa583b'};state.matches=[];renderBadges();renderCalendar();if(state.user)await updateSnapshot();renderCacheStatus();return;}if(state.dataset==='ALL'&&datasets.filter(d=>d.defaultTeam).length>=2){await chooseAll();if(state.user)await updateSnapshot();renderCacheStatus();return;}const preferred=datasets.find(d=>d.id===state.dataset)||datasets[0];await chooseDataset(preferred.id);if(state.user)await updateSnapshot();renderCacheStatus();}
+async function init(){error('');const {datasets}=await api('/api/datasets');state.datasets=datasets;if(!datasets.length){state.dataset='';state.meta={title:'나의 경기 달력',sport:'',teams:[],displayColor:'#fa583b'};state.matches=[];if(!state.selected){state.selected=todayKST();state.year=Number(state.selected.slice(0,4));state.month=Number(state.selected.slice(5,7))-1;}renderBadges();renderCalendar();if(state.user)await updateSnapshot();renderCacheStatus();return;}if(state.dataset==='ALL'&&datasets.filter(d=>d.defaultTeam).length>=2){await chooseAll();if(state.user)await updateSnapshot();renderCacheStatus();return;}const preferred=datasets.find(d=>d.id===state.dataset)||datasets[0];await chooseDataset(preferred.id);if(state.user)await updateSnapshot();renderCacheStatus();}
 $('prev').onclick=()=>setMonth(-1);$('next').onclick=()=>setMonth(1);
 $('mini-next').onclick=()=>$('calendar').scrollIntoView({behavior:'smooth',block:'start'});
 $('today').onclick=()=>{const today=todayKST();state.year=Number(today.slice(0,4));state.month=Number(today.slice(5,7))-1;state.selected=today;renderCalendar();};
@@ -434,15 +434,60 @@ $('month-agenda-list').onclick=e=>{const row=e.target.closest('[data-date]');if(
 new ResizeObserver(entries=>{document.querySelector('.calendar-cover').style.setProperty('--cover-height',Math.ceil(entries[0].contentRect.height)+'px');}).observe(document.querySelector('.cover-left'));
 
 function markAgendaOverflow(){const list=$('month-agenda-list');list.classList.toggle('has-more',list.scrollTop+list.clientHeight<list.scrollHeight-2);}
+// Glyph box of an element's first (or last) text line, so the cover blocks line up by the ink, not by line boxes.
+const glyphCanvas=document.createElement('canvas').getContext('2d');
+function glyphBox(el,last=false){
+  if(!el)return null;
+  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.textContent.trim()&&!n.parentElement.closest('.quote-emoji')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP});
+  let node,pick=null;while((node=walker.nextNode())){pick=node;if(!last)break;}
+  if(!pick)return null;
+  const range=document.createRange();range.selectNodeContents(pick);
+  const rects=range.getClientRects(),rect=rects[last?rects.length-1:0];if(!rect||!rect.height)return null;
+  const style=getComputedStyle(pick.parentElement);
+  glyphCanvas.font=`${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
+  const m=glyphCanvas.measureText(pick.textContent.trim()),scale=rect.height/(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent);
+  const baseline=rect.top+m.fontBoundingBoxAscent*scale;
+  return {top:baseline-m.actualBoundingBoxAscent*scale,bottom:baseline+m.actualBoundingBoxDescent*scale};
+}
+// PC: the month letters and the mini calendar drop to the top line of the middle block (the next game),
+// and the middle block ends on the daily quote's last line.
+function shiftTop(el,delta){
+  const margin=parseFloat(getComputedStyle(el).marginTop)||0,next=Math.round(margin+delta);
+  if(Math.abs(next-margin)>.5)el.style.marginTop=next+'px';
+}
+function alignMonthAgenda(){
+  const agenda=$('month-agenda'),left=document.querySelector('.cover-left'),aside=document.querySelector('.cover-aside');
+  if(!matchMedia('(min-width:1200px)').matches){for(const el of [agenda,left,aside]){el.style.removeProperty('margin-top');el.style.removeProperty('height');}return;}
+  const first=glyphBox($('today-feature').querySelector('button'))||glyphBox($('month-agenda-title'));
+  const month=glyphBox($('month-name'));
+  if(!first||!month)return;
+  shiftTop(left,first.top-month.top);
+  const quote=glyphBox($('today-panel').querySelector('p'),true);
+  if(quote){const box=agenda.getBoundingClientRect(),height=Math.round(quote.bottom-box.top);if(height>=120&&Math.abs(height-box.height)>.5)agenda.style.height=height+'px';}
+  const head=[...document.querySelectorAll('.mini-head>*')].map(el=>glyphBox(el)).filter(Boolean);
+  if(!head.length)return;
+  shiftTop(aside,first.top-Math.min(...head.map(g=>g.top)));
+  const last=glyphBox(document.querySelector('.mini-summary'),true)||glyphBox(document.querySelector('.mini-grid'),true);
+  if(quote&&last){const box=aside.getBoundingClientRect(),height=Math.round(box.height+quote.bottom-last.bottom);if(height>=120&&Math.abs(height-box.height)>.5)aside.style.height=height+'px';}
+}
 function sizeMonthAgenda(){
  const panel=$('month-agenda'),list=$('month-agenda-list');if(!panel.clientHeight)return;
- list.style.height='';const row=list.querySelector('.agenda-row'),available=list.clientHeight;
- if(matchMedia('(min-width:1200px)').matches&&row&&list.scrollHeight>available){const rowHeight=row.getBoundingClientRect().height;list.style.height=Math.max(rowHeight*.5,(Math.floor(available/rowHeight)-.5)*rowHeight)+'px';}
+ list.style.height='';list.style.removeProperty('--agenda-row-h');
+ alignMonthAgenda();
+ const row=list.querySelector('.agenda-row'),available=list.clientHeight;
+ if(matchMedia('(min-width:1200px)').matches&&row){
+   // Fit whole rows so the last visible row's rule lands on the block's bottom edge.
+   const natural=row.getBoundingClientRect().height,fit=Math.max(1,Math.round(available/natural));
+   if(list.querySelectorAll('.agenda-row').length>=fit)list.style.setProperty('--agenda-row-h',available/fit+'px');
+ }
  const next=list.querySelector('.agenda-row:not(.is-past)');
  list.scrollTop=next?list.scrollTop+next.getBoundingClientRect().top-list.getBoundingClientRect().top:0;
  markAgendaOverflow();
 }
 $('month-agenda-list').addEventListener('scroll',markAgendaOverflow,{passive:true});
+const coverObserver=new ResizeObserver(()=>alignMonthAgenda());
+coverObserver.observe($('mini-next'));
+coverObserver.observe($('today-panel'));
 const agendaObserver=new ResizeObserver(sizeMonthAgenda);
 agendaObserver.observe($('month-agenda'));
 agendaObserver.observe($('today-feature'));

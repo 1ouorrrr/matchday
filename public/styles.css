@@ -298,3 +298,6 @@
 @media(max-width:740px){
   .today-game{gap:6px;margin-bottom:16px}
 }
+
+/* PC: rows share the aligned block height exactly (set by sizeMonthAgenda). */
+@media(min-width:1200px){.month-agenda-list[style*="--agenda-row-h"] .agenda-row{height:var(--agenda-row-h);padding-block:0}}
