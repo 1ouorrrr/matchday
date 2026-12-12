@@ -32,31 +32,8 @@ async function api(path,options={},dataset=state.dataset){
   const data=await response.json();if(!response.ok)throw Object.assign(new Error(data.error||'요청에 실패했습니다.'),{code:data.code,retryAfter:data.retryAfter});return data;
 }
 const teamName=id=>state.meta?.teams.find(t=>t.id===id)?.name||id;
-const teamShort=id=>state.meta?.teams.find(t=>t.id===id)?.short_name||id;
-// 사용자 요청(2026-12-12): 모바일 달력 칸에서는 좁은 칸에서도 읽기 쉽게 LCK 팀 약칭을 한글로 보여 준다(예: T1 vs GEN → 티 vs 젠, 한 글자). PC는 영문 약칭 그대로.
-// 한 글자만(사용자 요청). 겹치지 않게 한국어 팀 이름 첫 글자: 키움 DRX→키, 한진 브리온→브(한화와 구분), DN 수퍼스→수, BNK 피어엑스→피.
-const teamKo={T1:'티',GEN:'젠',HLE:'한',DK:'디',KT:'케',NS:'농',DRX:'키',BFX:'피',BRO:'브',DNS:'수'};
-// LCK 외 팀(롤드컵·MSI의 해외 팀, ESPN 종목 팀)도 한 글자 한글로: 잘 알려진 LoL 팀은 표, 한글 이름이 있으면 그 첫 글자, 나머지 영문은 첫 음절을 한글로 읽은 소리.
-const teamKoByName={'bilibili gaming':'빌','top esports':'탑',"anyone's legend":'애','weibo gaming':'웨','jd gaming':'징','invictus gaming':'인','ninjas in pyjamas':'닌','lng esports':'엘','g2 esports':'지','fnatic':'프','team liquid':'리','flyquest':'플','cloud9':'클','100 thieves':'헌','furia':'푸','karmine corp':'카','movistar koi':'코','team vitality':'바','team heretics':'헤','gam esports':'감','ctbc flying oyster':'씨','psg talon':'피','team secret whales':'시','vivo keyd stars':'비','pain gaming':'페','lyon':'리','deep cross gaming':'딥','fukuoka softbank hawks gaming':'후','dplus kia':'디'};
-const koCons={b:'ㅂ',c:'ㅋ',d:'ㄷ',f:'ㅍ',g:'ㄱ',h:'ㅎ',j:'ㅈ',k:'ㅋ',l:'ㄹ',m:'ㅁ',n:'ㄴ',p:'ㅍ',q:'ㅋ',r:'ㄹ',s:'ㅅ',t:'ㅌ',v:'ㅂ',w:'ㅇ',x:'ㅈ',y:'ㅇ',z:'ㅈ'};
-const koLead='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',koVowel={a:0,e:5,i:20,o:8,u:13,y:20};
-const letterKo={a:'에',b:'비',c:'씨',d:'디',e:'이',f:'에',g:'지',h:'에',i:'아',j:'제',k:'케',l:'엘',m:'엠',n:'엔',o:'오',p:'피',q:'큐',r:'알',s:'에',t:'티',u:'유',v:'브',w:'더',x:'엑',y:'와',z:'제'};
-function koSyllable(name){
-  const w=String(name).toLowerCase().replace(/^(the|team|fc|cf|ac|as|sc|club)\s+/,'').replace(/[^a-z]/g,'');
-  if(!w)return '';
-  if(w.length<=3&&!/[aeiou]/.test(w.slice(1)))return letterKo[w[0]];
-  let c=w[0],i=1;if(/[aeiouy]/.test(c)){c='ㅇ';i=0;}else{if((c==='c'||c==='s')&&w[1]==='h'){c=c==='c'?'ㅊ':'ㅅ';i=2;}else if(c==='g'&&/[ei]/.test(w[1]))c='ㅈ';else if(c==='c'&&/[ei]/.test(w[1]))c='ㅅ';else c=koCons[c];}
-  while(i<w.length&&!/[aeiouy]/.test(w[i]))i++;
-  const v=koVowel[w[i]]??18,lead=koLead.indexOf(c);
-  return lead<0?letterKo[w[0]]||'':String.fromCharCode(0xac00+lead*588+v*28);
-}
-function koInitial(id){
-  const t=state.meta?.teams.find(t=>t.id===id),s=teamShort(id),name=String(t?.name||s);
-  if(teamKo[String(s).toUpperCase()])return teamKo[String(s).toUpperCase()];
-  const hangul=name.replace(/\([^)]*\)/g,'').match(/[가-힣]/);if(hangul)return hangul[0];
-  return teamKoByName[name.toLowerCase().replace(/\s*\([^)]*\)$/,'')]||koSyllable(name)||s;
-}
-const calTeam=id=>`<span class="team-en">${esc(teamShort(id))}</span><span class="team-ko" aria-hidden="true">${esc(koInitial(id))}</span>`;
+// 전체(ALL) 보기의 팀 ID는 'u-<달력>--T1' 형태라, 약칭이 없으면 앞의 달력 구분자를 떼고 팀 코드만 보인다.
+const teamShort=id=>state.meta?.teams.find(t=>t.id===id)?.short_name||String(id).replace(/^u-[0-9a-f]+--/,'');
 function statusLabel(m){
   if(m.status==='completed')return '종료';if(m.status==='postponed')return '연기';if(m.status==='cancelled')return '취소';
   const remaining=new Date(m.starts_at).getTime()-Date.now();
@@ -111,7 +88,7 @@ function renderCalendar(){
     const opponent=match?(state.meta.defaultTeam===match.team2?match.team1:match.team2):'';
     const score=match&&state.meta.defaultTeam===match.team2?[match.score2,match.score1]:match?[match.score1,match.score2]:[];
     const multi=matches.length>1;
-    const event=multi?'<span class="day-events" tabindex="0" role="region" aria-label="시간순 경기 목록, 위아래로 스크롤">'+matches.map(m=>`<button type="button" class="stacked-event" data-fixture="${esc(m.id)}"><span class="stacked-teams"><span>${calTeam(m.team1)}</span><span class="stacked-vs">vs</span><span>${calTeam(m.team2)}</span></span><span class="stacked-time">${esc(m.time)}</span>${state.scores&&m.status==='completed'?`<span class="stacked-score">${m.score1} : ${m.score2}</span>`:''}</button>`).join('')+'</span>':match?`<span data-fixture="${esc(match.id)}" class="day-event ${state.meta.defaultTeam?'':'all-teams-event'}"><span class="opponent"><span class="self-team">${calTeam(state.meta.defaultTeam||match.team1)} </span>vs ${calTeam(opponent)}</span><span class="time">${esc(match.time)}</span>${state.scores&&match.status==='completed'?`<span class="score">${score[0]} : ${score[1]}</span>`:''}</span>`:'';
+    const event=multi?'<span class="day-events" tabindex="0" role="region" aria-label="시간순 경기 목록, 위아래로 스크롤">'+matches.map(m=>`<button type="button" class="stacked-event" data-fixture="${esc(m.id)}"><span class="stacked-teams"><span>${esc(teamShort(m.team1))}</span><span class="stacked-vs">vs</span><span>${esc(teamShort(m.team2))}</span></span><span class="stacked-time">${esc(m.time)}</span>${state.scores&&m.status==='completed'?`<span class="stacked-score">${m.score1} : ${m.score2}</span>`:''}</button>`).join('')+'</span>':match?`<span data-fixture="${esc(match.id)}" class="day-event ${state.meta.defaultTeam?'':'all-teams-event'}"><span class="opponent"><span class="self-team">${esc(teamShort(state.meta.defaultTeam||match.team1))} </span>vs ${esc(teamShort(opponent))}</span><span class="time">${esc(match.time)}</span>${state.scores&&match.status==='completed'?`<span class="score">${score[0]} : ${score[1]}</span>`:''}</span>`:'';
     const label=`${dateLabel(key)}${matches.length?' '+matches.map(x=>`${teamShort(x.team1)} 대 ${teamShort(x.team2)} ${x.time}`).join(', '):' 수록 경기 없음'}`;
     if(multi){html+=`<div class="day has-match multi-match ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}"><button class="day-date-button" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span></button>${event}</div>`;}
     else{html+=`<button class="day ${outside?'outside':''} ${matches.length?'has-match':''} ${multi?'multi-match':''} ${key===state.selected?'selected':''} ${key===todayKST()?'today':''}" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key===state.selected}"><span class="day-num">${date.getUTCDate()}</span>${event}</button>`;}
@@ -178,7 +155,7 @@ async function showDetail(id){
   }catch(e){toast(e.message);}
 }
 let dayDialogVersion=0;
-async function showDayDialog(date){
+async function showDayDialog(date,focusId=''){
   hideMemoTooltip();
   const shown=visibleMatches().filter(m=>m.date===date).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.id.localeCompare(b.id));
   if(!shown.length)return;
@@ -191,6 +168,8 @@ async function showDayDialog(date){
     $('detail-content').innerHTML=`<h2 id="detail-title" class="day-dialog-title">${esc(dateLabel(date))}</h2><p class="day-dialog-summary">${shown.length}경기 · 시간순 · KST</p><div class="day-dialog-list">${rows.map((m,i)=>`<article class="day-dialog-card" aria-labelledby="day-game-${i}"><p class="detail-tags">${esc(shown[i].sourceTitle||state.meta.title)} · ${esc(m.format)}</p><h3 id="day-game-${i}">${esc(teamShort(shown[i].team1))} <span class="vs">vs</span> ${esc(teamShort(shown[i].team2))}</h3><p class="day-dialog-time">${esc(m.time)} KST <span>· ${esc(statusLabel(m))}${state.scores&&m.status==='completed'?` · ${m.score1} : ${m.score2}`:''}</span></p><p class="day-dialog-stage">${esc(m.stage)}${m.venue?' · '+esc(m.venue):''}</p><details class="day-game-notes"><summary>관전 메모${m.saved?' · 저장됨':''}</summary><form data-game-index="${i}"><label class="note-label" for="day-note-${i}">${esc(teamShort(shown[i].team1))} vs ${esc(teamShort(shown[i].team2))} 메모</label><textarea id="day-note-${i}" maxlength="300" placeholder="관전 계획을 남겨보세요. (최대 300자)">${esc(m.note)}</textarea><div class="dialog-actions"><button type="submit" class="primary">${m.saved?'메모 수정':'메모 저장'}</button><button type="button" class="secondary day-remove-note" ${m.saved?'':'hidden'}>메모 삭제</button></div><p class="muted-note day-note-status" role="status"></p></form></details></article>`).join('')}</div>`;
     for(const [i,article] of [...$('detail-content').querySelectorAll('.day-dialog-card')].entries()){
       article.style.setProperty('--fixture-color',fixtureColor(shown[i]));
+      // 사용자 요청(2026-12-12): 달력 칸에서 누른 경기가 팝업에서 바로 보이게 그 경기 카드로 스크롤하고 강조한다.
+      if(focusId&&shown[i].id===focusId){article.classList.add('is-focus');requestAnimationFrame(()=>article.scrollIntoView({block:'center'}));}
       if(!state.user){const notes=article.querySelector('.day-game-notes');notes.outerHTML='<p class="muted-note">메모는 로그인 후 이용할 수 있습니다.</p>';continue;}
       const form=article.querySelector('form'),m=rows[i],id=shown[i].original_id||shown[i].id,dataset=shown[i].dataset_id||state.dataset;
       const submit=form.querySelector('[type=submit]'),remove=form.querySelector('.day-remove-note'),status=form.querySelector('.day-note-status'),summary=article.querySelector('summary');
@@ -601,7 +580,7 @@ async function init(){error('');const {datasets}=await api('/api/datasets');stat
 $('prev').onclick=()=>setMonth(-1);$('next').onclick=()=>setMonth(1);
 $('mini-next').onclick=()=>$('calendar').scrollIntoView({behavior:'smooth',block:'start'});
 $('today').onclick=()=>{const today=todayKST();state.year=Number(today.slice(0,4));state.month=Number(today.slice(5,7))-1;state.selected=today;renderCalendar();};
-$('calendar').onclick=e=>{const fixture=e.target.closest('[data-fixture]'),button=e.target.closest('[data-date]');const date=fixture?state.matches.find(m=>m.id===fixture.dataset.fixture)?.date:button?.dataset.date;if(!date)return;if(visibleMatches().some(m=>m.date===date)){showDayDialog(date);return;}state.selected=date;state.year=Number(date.slice(0,4));state.month=Number(date.slice(5,7))-1;renderCalendar();};
+$('calendar').onclick=e=>{const fixture=e.target.closest('[data-fixture]'),button=e.target.closest('[data-date]');const date=fixture?state.matches.find(m=>m.id===fixture.dataset.fixture)?.date:button?.dataset.date;if(!date)return;if(visibleMatches().some(m=>m.date===date)){showDayDialog(date,fixture?.dataset.fixture||'');return;}state.selected=date;state.year=Number(date.slice(0,4));state.month=Number(date.slice(5,7))-1;renderCalendar();};
 $('calendar').onkeydown=e=>{if(e.target.closest('.day-events'))return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!e.target.matches('[data-date]'))return;e.preventDefault();const shift={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];const d=new Date(e.target.dataset.date);d.setUTCDate(d.getUTCDate()+shift);state.selected=d.toISOString().slice(0,10);state.year=d.getUTCFullYear();state.month=d.getUTCMonth();renderCalendar();document.querySelector(`[data-date="${state.selected}"]`)?.focus();};
 
 $('close-detail').onclick=()=>$('detail').close();$('close-sources').onclick=()=>$('sources').close();
