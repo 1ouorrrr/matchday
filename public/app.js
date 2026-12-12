@@ -184,21 +184,32 @@ function applyColor(color){
   const luminance=[r,g,b].map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
   document.documentElement.style.setProperty('--event-ink',luminance<.18?'#ffffff':'#10233d');
 }
-function quoteMarkup(date){
-  const quote=dailyQuote(date),sentences=quote.match(/[^.]+\./g)||[quote];
-  const emoji=quote.includes('휴식')?'🫧':quote.includes('쉬어')?'🍊':quote.includes('에너지')?'⚡':quote.includes('즐거움')?'🍀':'✨';
+function quoteMarkup(date,gameDay){
+  const quote=dailyQuote(date,gameDay),sentences=quote.match(/[^.]+\./g)||[quote];
+  const emoji=gameDay?'📣':quote.includes('휴식')?'🫧':quote.includes('쉬어')?'🍊':quote.includes('에너지')?'⚡':quote.includes('즐거움')?'🍀':'✨';
   return sentences.map((sentence,index)=>'<span class="quote-line">'+(index===0&&state.user?'<strong class="quote-nickname">'+esc(state.user.nickname+'님,')+'</strong> ':'')+esc(sentence.trim())+(index===sentences.length-1?' <span class="quote-emoji" aria-hidden="true">'+emoji+'</span>':'')+'</span>').join('');
 }
-function dailyQuote(date){
-  const quotes=['오늘은 응원도 잠시 쉬어가는 날. 좋아하는 일로 하루를 채워보세요.','다음 경기를 기다리는 시간도 소중해요. 오늘의 나에게도 응원을 보내주세요.','경기 없는 날도 좋은 날이 될 수 있어요. 작은 즐거움을 하나 찾아보세요.','승리만큼 소중한 건 즐겁게 기다리는 마음이에요. 오늘도 좋아하는 일로 마음을 채워보세요.','잠깐의 휴식도 멋진 플레이의 일부예요. 오늘은 편안하게 보내세요.','오늘의 좋은 순간이 내일의 응원 에너지가 될 거예요. 오늘은 나만의 페이스로 즐겨보세요.'];
-  try{const cached=JSON.parse(localStorage.getItem('matchday-daily-quote')||'null');if(cached?.date===date&&Number.isInteger(cached.index)&&quotes[cached.index])return quotes[cached.index];const index=crypto.getRandomValues(new Uint32Array(1))[0]%quotes.length;localStorage.setItem('matchday-daily-quote',JSON.stringify({date,index}));return quotes[index];}catch{return quotes[Number(date.replaceAll('-',''))%quotes.length];}
+function dailyQuote(date,gameDay){
+  const key=gameDay?'matchday-cheer-quote':'matchday-daily-quote';
+  const quotes=gameDay?[
+    '오늘은 우리 팀이 뛰는 날이에요. 함께 힘껏 응원해요.',
+    '기다리던 경기 날이 왔어요. 우리 팀에 힘을 보내요.',
+    '오늘도 우리 팀과 함께해요. 마지막 순간까지 응원해요.',
+    '응원할 준비를 해봐요. 목소리를 모아 힘을 보태요.',
+    '우리 팀의 멋진 하루를 응원해요. 오늘도 마음껏 즐겨요.',
+    '오늘은 응원하는 날이에요. 좋아하는 팀에 힘을 실어 주세요.'
+  ]:['오늘은 응원도 잠시 쉬어가는 날. 좋아하는 일로 하루를 채워보세요.','다음 경기를 기다리는 시간도 소중해요. 오늘의 나에게도 응원을 보내주세요.','경기 없는 날도 좋은 날이 될 수 있어요. 작은 즐거움을 하나 찾아보세요.','승리만큼 소중한 건 즐겁게 기다리는 마음이에요. 오늘도 좋아하는 일로 마음을 채워보세요.','잠깐의 휴식도 멋진 플레이의 일부예요. 오늘은 편안하게 보내세요.','오늘의 좋은 순간이 내일의 응원 에너지가 될 거예요. 오늘은 나만의 페이스로 즐겨보세요.'];
+  try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached?.date===date&&Number.isInteger(cached.index)&&quotes[cached.index])return quotes[cached.index];const index=crypto.getRandomValues(new Uint32Array(1))[0]%quotes.length;localStorage.setItem(key,JSON.stringify({date,index}));return quotes[index];}catch{return quotes[Number(date.replaceAll('-',''))%quotes.length];}
 }
 function renderToday(){
   const date=todayKST(),now=Date.now();
   const today=state.matches.filter(m=>m.date===date&&!['cancelled','postponed'].includes(m.status))
     .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
   const m=today.find(game=>game.status!=='completed'&&Date.parse(game.starts_at)>=now)??today.at(-1);
-  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><span>TODAY'S MOMENT</span><span class="today-divider" aria-hidden="true">/</span><time class="today-date" id="today-clock"></time></div>`+(m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small>${esc(statusLabel(m))}</small></div>`:`<p>${quoteMarkup(date)}</p>`);
+  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><span>TODAY'S MOMENT</span><span class="today-divider" aria-hidden="true">/</span><time class="today-date" id="today-clock"></time></div><p>${quoteMarkup(date,!!m)}</p>`;
+  const feature=$('today-feature');
+  const markup=m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}" aria-label="오늘 경기 ${esc(teamShort(m.team1))} 대 ${esc(teamShort(m.team2))} ${esc(m.time)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small class="${statusLabel(m)==='D-DAY'?'soon':''}">${statusLabel(m)==='D-DAY'?'SOON':esc(statusLabel(m))}</small></div>`:'';
+  if(feature.innerHTML!==markup)feature.innerHTML=markup;
 }
 const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function updateTodayClock(){const el=$('today-clock');if(el){el.dateTime=new Date().toISOString();el.textContent=todayKST().replaceAll('-','.')+' '+clockFormat.format(new Date())+' KST';}}
@@ -241,10 +252,7 @@ function sizeTodayHeading(){
   apply();while(!fits()&&spacing>0){spacing=Math.max(0,spacing-.1);apply();}
   while(!fits()&&font>1){font-=.1;apply();}
   fitDailyQuote();
-  const game=heading.nextElementSibling;
-  if(game?.classList.contains('today-game')){
-    game.style.setProperty('--game-gap',Math.max(0,$('mini-next').getBoundingClientRect().bottom+8-game.getBoundingClientRect().top)+'px');
-  }
+
 }
 
 new ResizeObserver(sizeTodayHeading).observe(document.querySelector('.month-lockup'));
@@ -342,7 +350,7 @@ $('competition-suggestions').onclick=e=>{const button=e.target.closest('[data-co
 $('auto-year').onchange=loadAutoTeams;
 $('auto-team').onchange=updateTeamAvailability;
 $('sync-dataset').onclick=syncCurrent;
-$('today-panel').onclick=e=>{const button=e.target.closest('[data-match]');if(button){const m=state.matches.find(m=>m.id===button.dataset.match);if(m)showDayDialog(m.date);}};
+$('today-feature').onclick=e=>{const button=e.target.closest('[data-match]');if(button){const m=state.matches.find(m=>m.id===button.dataset.match);if(m)showDayDialog(m.date);}};
 $('team-manage').onclick=()=>{if(!state.user||teamDeleting)return;manageTeams=!manageTeams;renderBadges();};
 $('team-badges').onclick=async e=>{
  const remove=e.target.closest('[data-remove-dataset]');
@@ -428,14 +436,16 @@ new ResizeObserver(entries=>{document.querySelector('.calendar-cover').style.set
 function markAgendaOverflow(){const list=$('month-agenda-list');list.classList.toggle('has-more',list.scrollTop+list.clientHeight<list.scrollHeight-2);}
 function sizeMonthAgenda(){
  const panel=$('month-agenda'),list=$('month-agenda-list');if(!panel.clientHeight)return;
- list.style.height='';const row=list.querySelector('.agenda-row'),available=panel.clientHeight-$('month-agenda-title').offsetHeight-10;
+ list.style.height='';const row=list.querySelector('.agenda-row'),available=list.clientHeight;
  if(matchMedia('(min-width:1200px)').matches&&row&&list.scrollHeight>available){const rowHeight=row.getBoundingClientRect().height;list.style.height=Math.max(rowHeight*.5,(Math.floor(available/rowHeight)-.5)*rowHeight)+'px';}
  const next=list.querySelector('.agenda-row:not(.is-past)');
  list.scrollTop=next?list.scrollTop+next.getBoundingClientRect().top-list.getBoundingClientRect().top:0;
  markAgendaOverflow();
 }
 $('month-agenda-list').addEventListener('scroll',markAgendaOverflow,{passive:true});
-new ResizeObserver(sizeMonthAgenda).observe($('month-agenda'));
+const agendaObserver=new ResizeObserver(sizeMonthAgenda);
+agendaObserver.observe($('month-agenda'));
+agendaObserver.observe($('today-feature'));
 
 // Keep the balloon outside the calendar so cell clipping cannot cut off notes.
 const memoTooltip=document.createElement('div');
