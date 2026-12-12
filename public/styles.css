@@ -540,3 +540,8 @@
 .team-badges{flex-wrap:wrap;overflow:visible;max-width:none;row-gap:8px}
 .team-badge-controls{flex:1 1 auto;flex-wrap:nowrap;align-items:center}
 .team-badge-controls{align-items:flex-start}.team-badge-controls #team-manage{margin-top:0;align-self:flex-start}
+/* 2026-12-13 사용자 요청: 배지는 톱니 바로 앞까지 최대한 채운 뒤 다음 줄로, 톱니(팀 삭제)는 항상 오른쪽 끝 위. */
+@media(max-width:900px){.collection .team-badge-controls{width:100%}}
+.team-badge-controls .team-badges{flex:1 1 0;min-width:0}
+.team-badge-controls #team-manage{margin-left:auto;flex-shrink:0}
+@media(max-width:740px){.team-badge-controls{gap:4px}.team-badge-controls #team-manage{width:28px;height:28px;margin-top:3px}}
