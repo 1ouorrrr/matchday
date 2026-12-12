@@ -484,3 +484,6 @@
 .calendar-cover #month-agenda-title{margin-bottom:6px}
 .calendar-title{margin-bottom:calc(clamp(8px,2vw,14px) + 6px)}
 #competition-found.is-loading::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border:2px solid #17365d33;border-top-color:var(--navy);border-radius:50%;animation:note-spin .8s linear infinite}
+/* 2026-12-12 사용자 요청: 곧 시작할 경기 제목 줄에 '현재 시간 기준으로 경기가 변경됩니다'를 작게. */
+.today-feature-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.today-feature-note{font-size:max(10px,.6em);font-weight:500;letter-spacing:0;opacity:.7;white-space:nowrap}
