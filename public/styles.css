@@ -371,4 +371,4 @@
 /* 2026-12-12 사용자 요청: 이달의 경기수 라벨은 원래 굵기, 숫자(N경기)만 굵게. 조선체는 굵기가 하나뿐이라 얇은 외곽선을 더한다. */
 .calendar-cover .mini-summary .mini-count{font-weight:700;-webkit-text-stroke:.04em currentColor}
 /* 2026-12-12 사용자 요청: 이달의 경기수 숫자만 주황색. */
-.calendar-cover .mini-summary .mini-count-num{color:var(--orange)}
+.calendar-cover .mini-summary .mini-count-num{color:var(--orange);font-size:inherit} /* 기존 `.mini-summary span{font-size:10px}`(작은 보조 글자용)이 숫자에 걸리지 않게 한다. */

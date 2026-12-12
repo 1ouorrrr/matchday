@@ -423,3 +423,4 @@ Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키�
 - 근거: `npm run check` 통과, `npm test` 0 실패.
   - 로컬 측정(날짜 줄 오른쪽 / 문구 1·2줄 오른쪽): 1166px 300 / 299·303, 820px 330 / 329·329.
   - 390px는 문구가 12px로 줄바꿈되는 모드라 자간 맞춤 없이 기존 표시를 유지했다.
+- 추가 수정(사람 검토 "3 글씨 크기 왜 이래?"): 숫자를 감싼 `span`에 기존 규칙 `.mini-summary span{font-size:10px}`이 걸려 3만 10px로 작아졌다. `.mini-count-num{font-size:inherit}`로 주변 글자 크기를 따르게 했다.
