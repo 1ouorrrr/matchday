@@ -306,12 +306,12 @@ function fitStackedQuote(quote,limit){
   // 줄 수가 크기에 따라 계단식으로 바뀌므로, 크기를 차례로 재 보고 왼쪽 높이를 가장 꽉 채우는(빈틈이 가장 작은) 크기를 고른다.
   const cap=Math.max(14,Math.min(46,targetH/2.2));let best=12,bestSpan=-1;
   for(let size=12;size<=cap;size+=.5){render(size);const h=span();if(h<=targetH&&h>bestSpan){best=size;bestSpan=h;}}
-  // 사용자 검토: 꽉 채운 크기의 95%로 해 위아래 여백을 조금만 남긴다.
-  render(Math.max(12,Math.floor(best*.95*2)/2));
+  // 사용자 검토: 왼쪽 묶음 높이를 꽉 채우는 크기로 한다(위아래 여백 최소).
+  render(best);
   justifyQuoteLines(quote,quote.querySelectorAll('.quote-line'));
   // 첫 줄 글자 윗선 = 월 글자 윗선, 마지막 줄 글자 아랫선 = 날짜·시간 줄 아랫선이 되도록 줄 간격을 벌린다.
   // 사용자 결정: 위아래 선을 억지로 맞추지 않고, 왼쪽 묶음(월 글자 윗선~날짜·시간 줄 아랫선)의 세로 가운데에 둔다.
-  // 글씨가 95% 크기라 위아래에 여백이 남는다.
+  // 
   const extra=targetH-span(),first=glyphBox(quote.querySelector('.quote-line'));
   if(first&&Number.isFinite(extra))quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(first.top-month.top)+Math.max(0,extra)/2)+'px';
 }
@@ -323,14 +323,17 @@ function justifyQuoteLines(quote,lines){
   if(target>quote.getBoundingClientRect().width+1)return;
   for(const [index,line] of [...lines].entries()){
     // 나눈 줄의 마지막 줄이 많이 짧으면(70% 미만) 억지로 벌리지 않는다.
-    if(quote.dataset.split&&index===lines.length-1&&line.getBoundingClientRect().width<target*.7)continue;
-    if(line.classList.contains('quote-nick-line')||line.classList.contains('quote-end'))continue;
+    if(quote.dataset.split&&matchMedia('(min-width:901px)').matches&&index===lines.length-1&&line.getBoundingClientRect().width<target*.7)continue;
+    if(line.classList.contains('quote-nick-line'))continue;
+    // 사용자 요청: 세로 배치에서는 문장 끝 줄도 자간으로 오른쪽 끝까지 채운다.
+    const stackedLine=!matchMedia('(min-width:901px)').matches;
+    if(!stackedLine&&line.classList.contains('quote-end'))continue;
     const count=[...line.textContent.replace(/\s+$/,'')].length;if(count<2)continue;
     for(let pass=0;pass<3;pass++){
       const current=parseFloat(line.style.letterSpacing)||0,gap=target-line.getBoundingClientRect().width;
       if(Math.abs(gap)<.3)break;
       // 모바일 줄 나누기에서는 자간이 글자 크기의 25%를 넘게 벌어져야 하는 줄은 억지로 맞추지 않는다.
-      if(quote.dataset.split&&current+gap/count>parseFloat(getComputedStyle(line).fontSize)*(matchMedia('(min-width:901px)').matches?.25:.15)){line.style.removeProperty('letter-spacing');break;}
+      if(quote.dataset.split&&!stackedLine&&current+gap/count>parseFloat(getComputedStyle(line).fontSize)*.25){line.style.removeProperty('letter-spacing');break;}
       line.style.letterSpacing=Math.max(0,current+gap/count)+'px';
       if(current+gap/count<=0)break;
     }
