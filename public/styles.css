@@ -88,7 +88,7 @@
 
 .quote-nickname{font-weight:700;-webkit-text-stroke:.3px currentColor}
 
-#add-form label[for="auto-sport"],#add-form label[for="auto-competition"],#add-form label[for="auto-year"]{font-size:14px;font-weight:700}
+#add-form label[for="auto-sport"],#add-form label[for="auto-competition"],#add-form label[for="auto-year"],#add-form #palette-label,#add-form label[for="auto-team"]{font-size:14px;font-weight:700}
 
 .palette-note.is-warning{color:#b42318}
 
