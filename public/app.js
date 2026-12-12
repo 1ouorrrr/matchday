@@ -2,6 +2,10 @@ import {makeSnapshot,readSnapshot,writeSnapshot,clearSnapshot,readCached,cacheVe
 window.addEventListener('storage',event=>{if(event.key===cacheVersionKey)location.reload();});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 const $=id=>document.getElementById(id);
+// First-load screen: one of these messages at random until the calendar is ready.
+const loaderMessages=['조금만 기다려 주세요.','열심히 경기들을 가져오고 있어요.','응원할 팀의 일정을 펼치는 중이에요.','달력에 경기를 하나씩 옮겨 적고 있어요.','오늘의 경기를 확인하고 있어요.','곧 경기장이 열려요. 잠시만요!','열심히 응원할 준비되셨나요?'];
+$('page-loader-text').textContent=loaderMessages[Math.floor(Math.random()*loaderMessages.length)];
+function hidePageLoader(){const loader=$('page-loader');if(!loader||loader.classList.contains('is-done'))return;loader.classList.add('is-done');loader.addEventListener('transitionend',()=>loader.remove(),{once:true});setTimeout(()=>loader.remove(),600);}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const weekdays=['Mo','Tu','We','Th','Fr','Sa','Su'];
@@ -407,7 +411,7 @@ function renderAccount(){
 async function loadAccount(){const {user}=await api('/api/auth/me');state.user=user;state.cacheMode=!user&&!!state.snapshot;renderAccount();}
 $('account-logout').onclick=async()=>{const button=$('account-logout');button.disabled=true;try{await api('/api/auth/logout',{method:'POST'});state.user=null;state.cacheMode=!!state.snapshot;state.dataset='';renderAccount();await init();toast(state.snapshot?'로그아웃했습니다. 기기에 저장된 일정을 볼 수 있습니다.':'로그아웃했습니다.');}catch(e){toast(e.message);}finally{button.disabled=false;}};
 setInterval(()=>{if(state.meta){renderToday();updateAgendaTime();}},60000);
-readSnapshot().catch(()=>null).then(async snapshot=>{state.snapshot=snapshot;try{await loadAccount();}catch(e){if(!snapshot)throw e;state.user=null;state.cacheMode=true;renderAccount();}await init();}).catch(e=>{error(e.message);$('calendar').setAttribute('aria-busy','false');$('calendar').innerHTML='<div class="loading">데이터를 불러오지 못했습니다.</div>';});
+readSnapshot().catch(()=>null).then(async snapshot=>{state.snapshot=snapshot;try{await loadAccount();}catch(e){if(!snapshot)throw e;state.user=null;state.cacheMode=true;renderAccount();}await init();}).catch(e=>{error(e.message);$('calendar').setAttribute('aria-busy','false');$('calendar').innerHTML='<div class="loading">데이터를 불러오지 못했습니다.</div>';}).finally(hidePageLoader);
 
 
 function renderMonthAgenda(){

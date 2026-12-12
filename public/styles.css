@@ -310,3 +310,18 @@
   .mini-summary{margin-top:clamp(8px,1.2vw,16px)}
   .calendar-cover{grid-template-columns:max(var(--lockup-width,40%),clamp(230px,26vw,290px)) minmax(0,1fr) clamp(180px,16vw,240px);column-gap:clamp(28px,2.5vw,40px)}
 }
+
+/* 2026-12-12 사용자 요청: 첫 로딩 화면. 빠르게 열리면 깜빡이지 않도록 0.25초 뒤에 나타난다. */
+.page-loader{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:var(--paper);color:var(--navy);transition:opacity .35s ease,visibility .35s}
+.page-loader.is-done{opacity:0;visibility:hidden;pointer-events:none}
+.page-loader>*{animation:loader-in .3s ease .25s both}
+.page-loader p{font-size:clamp(15px,2.2vw,19px);font-weight:650;letter-spacing:-.3px;text-align:center;padding:0 24px;word-break:keep-all}
+.loader-balls{display:flex;gap:14px;align-items:flex-end;height:46px}
+.loader-balls span{width:18px;aspect-ratio:1/1;border-radius:50%;background:var(--orange);animation:loader-bounce 1s ease-in-out infinite}
+.loader-balls span:nth-child(2){background:var(--navy);animation-delay:.15s}
+.loader-balls span:nth-child(3){animation-delay:.3s}
+.loader-brand{position:absolute;bottom:32px;font-size:11px;font-weight:800;letter-spacing:3px;opacity:.55}
+@keyframes loader-in{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+@keyframes loader-bounce{0%,100%{transform:translateY(0)}45%{transform:translateY(-26px)}}
+@media(prefers-reduced-motion:reduce){.loader-balls span{animation:loader-pulse 1.4s ease-in-out infinite}.loader-balls span:nth-child(2){animation-delay:.2s}.loader-balls span:nth-child(3){animation-delay:.4s}}
+@keyframes loader-pulse{0%,100%{opacity:.35}50%{opacity:1}}
