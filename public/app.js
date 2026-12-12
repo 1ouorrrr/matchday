@@ -3,7 +3,7 @@ window.addEventListener('storage',event=>{if(event.key===cacheVersionKey)locatio
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 const $=id=>document.getElementById(id);
 // First-load screen: one of these messages at random until the calendar is ready.
-const loaderMessages=['조금만 기다려 주세요.','열심히 경기들을 가져오고 있어요.','응원할 팀의 일정을 펼치는 중이에요.','달력에 경기를 하나씩 옮겨 적고 있어요.','오늘의 경기를 확인하고 있어요.','곧 경기장이 열려요. 잠시만요!','열심히 응원할 준비되셨나요?'];
+const loaderMessages=['열심히 경기들을 가져오고 있어요.','응원할 팀의 일정을 펼치는 중이에요.','달력에 경기를 하나씩 옮겨 적고 있어요.','오늘의 경기를 확인하고 있어요.','곧 경기장이 열려요. 잠시만요!','열심히 응원할 준비되셨나요?'];
 let loaderIndex=Math.floor(Math.random()*loaderMessages.length);
 $('page-loader-text').textContent=loaderMessages[loaderIndex];
 // Every 3.5 seconds, fade to a different random message while the first load is still running.
@@ -217,7 +217,7 @@ function renderToday(){
   const today=state.matches.filter(m=>m.date===date&&!['cancelled','postponed'].includes(m.status))
     .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
   const m=today.find(game=>game.status!=='completed'&&Date.parse(game.starts_at)>=now)??today.at(-1);
-  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><span>TODAY'S MOMENT</span><span class="today-divider" aria-hidden="true">/</span><time class="today-date" id="today-clock"></time></div><p>${quoteMarkup(date,!!m)}</p>`;
+  $('today-panel').innerHTML=`<div class="eyebrow today-heading"><time class="today-date" id="today-clock"></time></div><p>${quoteMarkup(date,!!m)}</p>`;
   const feature=$('today-feature');
   const markup=m?`<div class="today-game"><span class="orange-dot"></span><button data-match="${esc(m.id)}" aria-label="오늘 경기 ${esc(teamShort(m.team1))} 대 ${esc(teamShort(m.team2))} ${esc(m.time)}">${esc(teamShort(m.team1))} vs ${esc(teamShort(m.team2))} <time>· ${esc(m.time)}</time></button><small class="${statusLabel(m)==='D-DAY'?'soon':''}">${statusLabel(m)==='D-DAY'?'SOON':esc(statusLabel(m))}</small></div>`:'';
   if(feature.innerHTML!==markup)feature.innerHTML=markup;
@@ -255,13 +255,12 @@ function sizeTodayHeading(){
   $('today-panel').style.setProperty('--month-width',Math.floor(year.getBoundingClientRect().right-month.getBoundingClientRect().left)+'px');
   document.querySelector('.calendar-cover').style.setProperty('--lockup-width',Math.ceil(year.getBoundingClientRect().right-month.getBoundingClientRect().left)+'px');
   if(!heading)return;
-  const label=heading.firstElementChild,time=$('today-clock'),divider=heading.querySelector('.today-divider');
+  const time=$('today-clock');
   if(!time||!time.textContent)return;
-  let font=matchMedia('(max-width:740px)').matches?12:14.4,spacing=2;
-  const apply=()=>{heading.style.fontSize=font+'px';label.style.letterSpacing=spacing+'px';time.style.letterSpacing=spacing+'px';};
-  const fits=()=>label.getBoundingClientRect().width+time.getBoundingClientRect().width+divider.getBoundingClientRect().width<=heading.clientWidth;
-  apply();while(!fits()&&spacing>0){spacing=Math.max(0,spacing-.1);apply();}
-  while(!fits()&&font>1){font-=.1;apply();}
+  // 사용자 요청: 날짜·시간 한 줄이 위의 월 글자(DEC~2026) 묶음과 같은 가로 길이가 되도록 글자 크기를 맞춘다.
+  const target=year.getBoundingClientRect().right-month.getBoundingClientRect().left;let low=6,high=64;
+  while(high-low>.05){const size=(low+high)/2;heading.style.fontSize=size+'px';if(time.getBoundingClientRect().width<=target)low=size;else high=size;}
+  heading.style.fontSize=low+'px';
   fitDailyQuote();
   alignMonthAgenda();
 }

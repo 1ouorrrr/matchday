@@ -329,3 +329,7 @@
 @keyframes loader-pulse{0%,100%{opacity:.35}50%{opacity:1}}
 #page-loader-text{transition:opacity .4s ease}
 #page-loader-text.is-swapping{opacity:0}
+/* 2026-12-12 사용자 요청: TODAY'S MOMENT 라벨 없이 날짜·시간만, 월 글자 묶음과 같은 폭으로 크게 표시한다(크기는 app.js가 계산). */
+.today-panel .today-heading .today-date{letter-spacing:0;font-weight:700;line-height:1.15}
+.today-panel .today-heading{line-height:1.15}
+.today-panel .today-heading{max-width:none}
