@@ -2,8 +2,8 @@ import {createHash} from 'node:crypto';
 import {validateSchedule} from './schedule.js';
 import {fail} from './supabase-client.js';
 
-// 사용자 결정(2026-12-13): 한 사람이 추가할 수 있는 팀(개인 달력)은 최대 8개(표시 색 8가지와 같음).
-export const MAX_TEAMS=8;
+// 사용자 결정(2026-12-13): 한 사람이 추가할 수 있는 팀(개인 달력)은 최대 5개(표시 색 5가지와 같음). PC 배지 줄(최대 65%)이 가장 좁은 PC 폭·삭제 모드에서도 스크롤 없이 들어가는 수.
+export const MAX_TEAMS=5;
 export const personalId=(userId,originalId)=>'u-'+createHash('sha256').update(userId+':'+originalId).digest('hex').slice(0,40);
 export function createSupabaseStore(client,account){
   const token=account?.token;

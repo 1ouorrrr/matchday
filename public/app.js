@@ -557,10 +557,10 @@ async function loadAutoTeams(){
   try{const {teams}=await api('/api/providers/teams?'+new URLSearchParams({provider:p.id,year:String(year)}));if(version!==teamLoadVersion)return;if(!teams.length)throw new Error('선택한 연도에 팀 데이터가 없습니다.');$('provider-note').classList.remove('is-loading');$('provider-note').textContent=p.scope==='twoWeeks'?p.note:'';autoTeams=teams;$('auto-team').innerHTML=autoTeams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.id==='ALL'||t.name===t.code?'':' ('+esc(t.code)+')'}</option>`).join('');$('auto-team').value=(teams.find(t=>t.collectable!==false)||teams[0]).id;$('auto-team').disabled=false;updateTeamAvailability();if(teams.some(t=>t.cached))$('provider-note').textContent='제공처 연결이 지연되어 저장된 팀 목록을 표시합니다. 일정 추가 시 최신 경기 데이터를 다시 조회합니다.';}
   catch(e){if(version!==teamLoadVersion)return;$('provider-note').classList.remove('is-loading');$('provider-note').textContent='';$('auto-team').innerHTML='<option value="">팀 목록을 가져오지 못했습니다.</option>';$('import-error').textContent=e.message;}
 }
-// 사용자 결정(2026-12-13): 팀은 최대 8개, 표시 색도 8가지(스카이·퍼플 제외).
-const MAX_TEAMS=8,teamLimitText=`팀은 최대 ${MAX_TEAMS}개까지 추가할 수 있습니다. 기존 팀을 삭제한 뒤 추가해 주세요.`;
+// 사용자 결정(2026-12-13): 팀은 최대 5개, 표시 색도 5가지(스카이·퍼플·머스터드·브라운·슬레이트 제외).
+const MAX_TEAMS=5,teamLimitText=`팀은 최대 ${MAX_TEAMS}개까지 추가할 수 있습니다. 기존 팀을 삭제한 뒤 추가해 주세요.`;
 const teamCount=()=>state.datasets.filter(d=>d.personal).length;
-const palette=[['코랄','#fa583b'],['머스터드','#efb232'],['올리브','#82a844'],['민트','#2b9d85'],['블루','#4075bc'],['로즈','#c96e9b'],['브라운','#b57b52'],['슬레이트','#607d8b']];
+const palette=[['코랄','#fa583b'],['올리브','#82a844'],['민트','#2b9d85'],['블루','#4075bc'],['로즈','#c96e9b']];
 function usedPaletteColors(){return new Set(state.datasets.map(d=>(d.displayColor||'#fa583b').toLowerCase()));}
 function choosePaletteColor(color){
   if(usedPaletteColors().has(color))return;
