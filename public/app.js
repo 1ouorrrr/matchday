@@ -304,16 +304,14 @@ function fitStackedQuote(quote,limit){
   // 줄 수가 크기에 따라 계단식으로 바뀌므로, 크기를 차례로 재 보고 왼쪽 높이를 가장 꽉 채우는(빈틈이 가장 작은) 크기를 고른다.
   const cap=Math.max(14,Math.min(46,targetH/2.2));let best=12,bestSpan=-1;
   for(let size=12;size<=cap;size+=.5){render(size);const h=span();if(h<=targetH&&h>bestSpan){best=size;bestSpan=h;}}
-  // 사용자 검토: 꽉 채운 크기는 너무 커 보여 85%로 줄이고, 위아래 선은 줄 간격으로 맞춘다.
-  render(Math.max(12,Math.floor(best*.85*2)/2));
+  // 사용자 검토: 꽉 채운 크기는 너무 커 보여 78%로 줄여 위아래 여백을 남긴다.
+  render(Math.max(12,Math.floor(best*.78*2)/2));
   justifyQuoteLines(quote,quote.querySelectorAll('.quote-line'));
   // 첫 줄 글자 윗선 = 월 글자 윗선, 마지막 줄 글자 아랫선 = 날짜·시간 줄 아랫선이 되도록 줄 간격을 벌린다.
-  // 줄 사이가 글자 크기의 60%보다 더 벌어져야 하면 늘리지 않고 왼쪽 묶음 높이의 가운데에 둔다.
-  const extra=targetH-span(),count=quote.querySelectorAll('.quote-line').length,size=parseFloat(quote.style.fontSize);
-  const stretch=extra>0&&Number.isFinite(extra)&&count>1&&extra/(count-1)<=size*.6;
-  if(stretch)quote.style.height=quote.getBoundingClientRect().height+extra+'px';
-  const first=glyphBox(quote.querySelector('.quote-line'));
-  if(first)quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(first.top-month.top)+(stretch?0:Math.max(0,extra)/2))+'px';
+  // 사용자 결정: 위아래 선을 억지로 맞추지 않고, 왼쪽 묶음(월 글자 윗선~날짜·시간 줄 아랫선)의 세로 가운데에 둔다.
+  // 글씨가 78% 크기라 위아래에 여백이 남는다.
+  const extra=targetH-span(),first=glyphBox(quote.querySelector('.quote-line'));
+  if(first&&Number.isFinite(extra))quote.style.marginTop=((parseFloat(getComputedStyle(quote).marginTop)||0)-(first.top-month.top)+Math.max(0,extra)/2)+'px';
 }
 // 사용자 요청: 문구 각 줄의 자간을 넓혀 위의 날짜·시간 줄과 가로 길이를 맞춘다(줄바꿈 모드에서는 하지 않는다).
 function justifyQuoteLines(quote,lines){
