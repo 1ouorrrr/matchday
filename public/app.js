@@ -424,7 +424,7 @@ function renderMonthAgenda(){
   const prefix=dayKey(state.year,state.month,1).slice(0,7);
   const rows=visibleMatches().filter(m=>m.date.startsWith(prefix)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id));
   $('month-agenda-title').textContent=(state.month+1)+'월 경기 일정';
-  $('month-agenda-list').innerHTML=rows.length?rows.map(m=>'<button type="button" class="agenda-row" data-memo-fixture="'+esc(m.id)+'" data-date="'+esc(m.date)+'"><span class="agenda-date">'+Number(m.date.slice(5,7))+'.'+m.date.slice(8)+'</span><span class="agenda-teams">'+esc(teamShort(m.team1))+' <span>vs</span> '+esc(teamShort(m.team2))+'</span><time>'+esc(m.time)+'</time></button>').join(''):'<p class="agenda-empty">이번 달 등록된 경기가 없습니다.</p>';
+  $('month-agenda-list').innerHTML=rows.length?rows.map(m=>'<button type="button" class="agenda-row" data-date="'+esc(m.date)+'"><span class="agenda-date">'+Number(m.date.slice(5,7))+'.'+m.date.slice(8)+'</span><span class="agenda-teams">'+esc(teamShort(m.team1))+' <span>vs</span> '+esc(teamShort(m.team2))+'</span><time>'+esc(m.time)+'</time></button>').join(''):'<p class="agenda-empty">이번 달 등록된 경기가 없습니다.</p>';
   const list=$('month-agenda-list');
   list.querySelectorAll('.agenda-row').forEach((button,i)=>{
     const match=rows[i];
@@ -518,9 +518,8 @@ function hideMemoTooltip(fade=false){
 function memoTarget(element){
  if(!(element instanceof Element))return null;
  const fixture=element.closest('#calendar [data-fixture]');
- if(fixture)return {anchor:fixture,rows:visibleMatches().filter(m=>m.id===fixture.dataset.fixture)};
- const row=element.closest('#month-agenda [data-memo-fixture]');
- return row?{anchor:row,rows:visibleMatches().filter(m=>m.id===row.dataset.memoFixture)}:null;
+ // 사용자 결정: 메모 말풍선은 달력 칸에서만 보인다(월간 목록에서는 띄우지 않는다).
+ return fixture?{anchor:fixture,rows:visibleMatches().filter(m=>m.id===fixture.dataset.fixture)}:null;
 }
 function showMemoTooltip(element){
  const target=memoTarget(element);
