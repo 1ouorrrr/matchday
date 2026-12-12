@@ -365,3 +365,4 @@
 /* 2026-12-12 사용자 결정: 날짜·시간 줄은 조선체로 표시한다. 기본 ChosunGu는 한글 범위만 쓰므로 숫자·영문까지 쓰는 이름을 따로 둔다. */
 @font-face{font-family:'ChosunGuFull';src:url('/fonts/ChosunGu.TTF') format('truetype');font-style:normal;font-weight:400;font-display:swap}
 .today-panel .today-heading .today-date{font-family:'ChosunGuFull','ChosunGu','Malgun Gothic',sans-serif;font-weight:400;font-variant-numeric:normal}
+.quote-tail{white-space:nowrap}

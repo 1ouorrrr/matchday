@@ -198,7 +198,12 @@ function applyColor(color){
 function quoteMarkup(date,gameDay){
   const quote=dailyQuote(date,gameDay),sentences=quote.match(/[^.]+\./g)||[quote];
   const emoji=gameDay?'📣':quote.includes('휴식')?'🫧':quote.includes('쉬어')?'🍊':quote.includes('에너지')?'⚡':quote.includes('즐거움')?'🍀':'✨';
-  return sentences.map((sentence,index)=>'<span class="quote-line">'+(index===0&&state.user?'<strong class="quote-nickname">'+esc(state.user.nickname+'님,')+'</strong> ':'')+esc(sentence.trim())+(index===sentences.length-1?'\u00a0<span class="quote-emoji" aria-hidden="true">'+emoji+'</span>':'')+'</span>').join('');
+  return sentences.map((sentence,index)=>'<span class="quote-line">'+(index===0&&state.user?'<strong class="quote-nickname">'+esc(state.user.nickname+'님,')+'</strong> ':'')+(index===sentences.length-1?quoteTail(sentence.trim(),emoji):esc(sentence.trim()))+'</span>').join('');
+}
+// 마지막 단어와 이모지를 한 묶음으로 두어 이모지만 다음 줄로 떨어지지 않게 한다.
+function quoteTail(text,emoji){
+  const cut=text.lastIndexOf(' ');
+  return esc(text.slice(0,cut+1))+'<span class="quote-tail">'+esc(text.slice(cut+1))+'\u00a0<span class="quote-emoji" aria-hidden="true">'+emoji+'</span></span>';
 }
 function dailyQuote(date,gameDay){
   const key=gameDay?'matchday-cheer-quote':'matchday-daily-quote';
