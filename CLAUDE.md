@@ -73,8 +73,10 @@ Node.js 24 내장 HTTP + Supabase PostgreSQL/Auth, HTML/CSS/JavaScript. 의존�
 | 멀티에이전트로 메모 저장 1회 요청화 | 진행 | `public/app.js`, `server/supabase-store.js`, `tests/` | AI_LOG 2026-12-12 (Claude Code) |
 | 목록 밖 대회 자동 수집(API-Sports 2024까지·TheSportsDB 오늘부터 2주)·공용 대회 캐시·실패 이유 문구 | 완료, 배포에서 KBO·K리그·KBL 검색 확인 | `server/providers.js`, `server/shared-cache.js`, migration 003 | AI_LOG 2026-12-12, `docs/API_KEY_JOURNEY.md` |
 | 대회 선택 상자(2026 받을 수 있는 43개 대회, LoL 7개 Leaguepedia)·무료 API 양해 문구 | 완료 | `server/providers.js`, `public/app.js`, `public/index.html` | AI_LOG 2026-12-12 (Claude Code) |
-| GitHub 저장소·푸시 | 진행(https://github.com/1ouorrrr/matchday) | — | AI_LOG 2026-12-12 (Claude Code) |
+| GitHub 저장소·푸시 | 완료(https://github.com/1ouorrrr/matchday, 12-12·12-13 푸시) | — | AI_LOG 2026-12-12 (Claude Code) |
 | Vercel 배포 | 완료(https://matchday-nine-self.vercel.app) | `vercel.json`, `api/index.js` | AI_LOG 2026-12-12 (Claude Code) |
+| 팀 최대 5개·팀 약칭·PC 배지 줄 65%·비시즌 대회 제외 | 완료, 배포 확인 | `server/providers.js`, `server/supabase-store.js`, `public/app.js` | AI_LOG 2026-12-13 (Claude Code) |
+| 제출 문서 정리(AI_LOG 요약·README·ASSIGNMENT) | 완료 | `docs/AI_LOG.md`, `README.md`, `docs/ASSIGNMENT.md` | AI_LOG 2026-12-13 (Claude Code) |
 
 ## 제출 기록
 GitHub 푸시와 배포 URL을 임의 작성하지 않는다. 로컬 커밋은 푸시가 아니다.
