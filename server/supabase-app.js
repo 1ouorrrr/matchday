@@ -7,7 +7,7 @@ import {validDate,validateSchedule} from './schedule.js';
 import {providerList,createCollectors} from './providers.js';
 import {createSharedCache} from './shared-cache.js';
 
-const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/styles.css':['styles.css','text/css'],'/favicon.svg':['favicon.svg','image/svg+xml'],'/fonts/ChosunGu.TTF':['fonts/ChosunGu.TTF','font/ttf'],'/fonts/KBLJump_R.woff':['fonts/KBLJump_R.woff','font/woff'],'/fonts/KBLJump_B.woff':['fonts/KBLJump_B.woff','font/woff'],'/cache.js':['cache.js','text/javascript'],'/signup':['account.html','text/html'],'/login':['account.html','text/html'],'/account-page.js':['account-page.js','text/javascript']};
+const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/styles.css':['styles.css','text/css'],'/favicon.svg':['favicon.svg','image/svg+xml'],'/fonts/ChosunGu.TTF':['fonts/ChosunGu.TTF','font/ttf'],'/fonts/KBLJump_R.woff':['fonts/KBLJump_R.woff','font/woff'],'/cache.js':['cache.js','text/javascript'],'/signup':['account.html','text/html'],'/login':['account.html','text/html'],'/account-page.js':['account-page.js','text/javascript']};
 async function body(req,limit=4096){
   if(!req.headers['content-type']?.startsWith('application/json'))throw fail(415,'JSON 형식으로 요청해 주세요.');
   if(req.body!==undefined){

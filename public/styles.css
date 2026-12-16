@@ -560,7 +560,6 @@
 @media(max-width:740px){#month-korean .month-year{display:none}}
 /* 모바일 화살표 가로 2/3(40→27px, 2026-12-16 사용자 결정). slice로 화살촉은 그대로 두고 꼬리만 짧아진다 */
 @media(max-width:740px){.month-arrow{width:27px}.month-nav #prev,.month-nav #next{flex-basis:36px;width:36px}}
-/* 오늘 영역 날짜·시간 줄은 KBL 점프체 B(KBL 전용서체, 무료 배포·상업 이용 가능, fonts/KBLJump-LICENSE.txt, 2026-12-16 사용자 결정. 물마루 안은 폐기) */
+/* 오늘 영역 날짜·시간 줄은 KBL 점프체 R(KBL 전용서체, 무료 배포·상업 이용 가능, fonts/KBLJump-LICENSE.txt, 2026-12-16 사용자 결정. 물마루 안은 폐기) */
 @font-face{font-family:'KBL Jump';src:url('/fonts/KBLJump_R.woff') format('woff');font-style:normal;font-weight:400;font-display:swap}
-@font-face{font-family:'KBL Jump';src:url('/fonts/KBLJump_B.woff') format('woff');font-style:normal;font-weight:700;font-display:swap}
-.today-panel .today-heading .today-date{font-family:'KBL Jump','ChosunGuFull','ChosunGu','Malgun Gothic',sans-serif;font-weight:700}
+.today-panel .today-heading .today-date{font-family:'KBL Jump','ChosunGuFull','ChosunGu','Malgun Gothic',sans-serif;font-weight:400}

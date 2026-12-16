@@ -1214,3 +1214,6 @@ Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키�
 - **확인(AI)**: KBL 페이지 안내: 지식재산권은 KBL, 모든 사용자에게 자유 배포·상업 이용 가능, 글꼴 자체 유료 판매 금지, 왜곡 변형 비권장 → 웹에 넣어도 됨(조건 사본 `fonts/KBLJump-LICENSE.txt`). 공식 `WOFF2.zip`의 woff2 파일은 머리 4바이트가 `wOF2`가 아니라 브라우저가 읽지 못함(FontFace status error) → 같은 페이지의 `WOFF.zip`(정상 `wOFF`, 약 215KB)을 사용.
 - **수정(AI)**: 물마루 파일·@font-face·서버 허용 경로 삭제, `KBLJump_R.woff`·`KBLJump_B.woff` 추가, 날짜 줄은 B(700). 서버 정적 허용 목록도 woff 경로로 교체.
 - **근거**: 1280px 22.4px·390px 12.4px로 날짜 줄 잉크가 DEC 왼쪽~2026 오른쪽과 1px 이내, 700 글꼴 loaded, 가로 넘침 없음. `npm run check` 통과.
+- **추가 요청(사람)**: KBL 점프체를 더 얇게.
+- **수정(AI)**: 가장 얇은 R(400)로 바꾸고, 쓰지 않는 B 파일·@font-face·서버 허용 경로는 삭제.
+- **근거**: 400 글꼴 loaded, 1280px 23.2px·390px 12.8px로 폭 맞춤 유지(1px 이내), 가로 넘침 없음. `npm run check` 통과.
