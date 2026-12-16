@@ -553,3 +553,6 @@
 .team-badge-controls .team-badges>*{flex-shrink:0}
 /* 2026-12-13 사용자 결정: PC(≥901px)에서 팀 배지 줄(톱니 포함)은 콘텐츠 가로 폭의 최대 65%까지. 이 폭에 최대 팀 수가 스크롤 없이 들어가야 한다. */
 @media(min-width:901px){.toolbar .collection{max-width:65%;flex:0 1 auto;min-width:0}}
+
+/* PC 월 이동 글씨 크게(2026-12-16 사용자 요청). 901~1023px는 팀 배지 65%+월 이동이 폭을 넘으므로 기존 크기 */
+@media(min-width:1024px){.month-nav>span#month-korean{font-size:17px;font-weight:700}.month-nav .today{font-size:13px;padding:6px 15px}}
