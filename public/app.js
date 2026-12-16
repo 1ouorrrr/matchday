@@ -452,9 +452,13 @@ function sizeTodayHeading(){
   // 상자가 아니라 실제 글자 잉크 기준: DEC의 D 왼쪽 선 ~ 2026 오른쪽 선.
   heading.style.removeProperty('margin-left');
   const monthInk=glyphBox($('month-name')),yearInk=[glyphBox(year),glyphBox(year,true)].filter(Boolean);
-  const inkLeft=monthInk?monthInk.left:month.getBoundingClientRect().left,inkRight=yearInk.length?Math.max(...yearInk.map(g=>g.right)):year.getBoundingClientRect().right;
+  // 오른쪽 끝은 2026 글자와 월 숫자 원(12) 중 더 오른쪽 선(2026-12-16 사용자 결정: D 왼쪽 선~원 오른쪽 선).
+  const monthCircle=$('month-number')?.getBoundingClientRect();
+  const inkLeft=monthInk?monthInk.left:month.getBoundingClientRect().left,inkRight=Math.max(yearInk.length?Math.max(...yearInk.map(g=>g.right)):year.getBoundingClientRect().right,monthCircle&&monthCircle.width?monthCircle.right:-Infinity);
   const lineLeft=inkLeft,target=inkRight-inkLeft;
-  const inkWidth=()=>{const g=glyphBox(time);return g?g.right-g.left:time.getBoundingClientRect().width};let low=6,high=64;
+  // 자간을 넓히면 마지막 글자 뒤에도 자간이 붙으므로 그만큼 빼고 잰다(2026-12-16 글씨 작게·자간 넓게).
+  const trail=()=>parseFloat(getComputedStyle(time).letterSpacing)||0;
+  const inkWidth=()=>{const g=glyphBox(time);return (g?g.right-g.left:time.getBoundingClientRect().width)-trail()};let low=6,high=64;
   while(high-low>.05){const size=(low+high)/2;heading.style.fontSize=size+'px';if(inkWidth()<=target)low=size;else high=size;}
   heading.style.fontSize=low+'px';
   const timeInk=glyphBox(time);if(timeInk)heading.style.marginLeft=(lineLeft-timeInk.left)+'px';
