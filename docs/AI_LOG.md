@@ -1210,3 +1210,7 @@ Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키�
 - **확인(AI)**: GitHub 저장소 라이선스가 SIL OFL 1.1이라 웹 페이지에 넣어 배포해도 됨(라이선스 사본 동봉, 폰트 이름 유지 조건). 공식 릴리스 v1.0 `Mulmaru.zip`(615KB)에서 `Mulmaru.woff2`(100KB)만 사용.
 - **수정(AI)**: `public/fonts/Mulmaru.woff2`·`Mulmaru-LICENSE.txt` 추가, `@font-face` 등록 후 `.today-date`에만 적용. 로컬 서버 정적 파일 허용 목록(`server/supabase-app.js`)에 woff2 경로 추가(Vercel은 public을 직접 서빙). CSP는 `default-src 'self'`라 변경 없음.
 - **근거**: 1280px 글자 크기 23.5px, 390px 13.0px로 날짜 줄 잉크가 DEC 왼쪽~2026 오른쪽과 1px 이내로 일치, 가로 넘침 없음. `npm run check` 통과.
+- **추가 요청(사람)**: 날짜·시간 줄을 KBL 점프체(kbl.or.kr/intro/font)로. 바꿀 때는 이전 글꼴(물마루) 파일을 지울 것.
+- **확인(AI)**: KBL 페이지 안내: 지식재산권은 KBL, 모든 사용자에게 자유 배포·상업 이용 가능, 글꼴 자체 유료 판매 금지, 왜곡 변형 비권장 → 웹에 넣어도 됨(조건 사본 `fonts/KBLJump-LICENSE.txt`). 공식 `WOFF2.zip`의 woff2 파일은 머리 4바이트가 `wOF2`가 아니라 브라우저가 읽지 못함(FontFace status error) → 같은 페이지의 `WOFF.zip`(정상 `wOFF`, 약 215KB)을 사용.
+- **수정(AI)**: 물마루 파일·@font-face·서버 허용 경로 삭제, `KBLJump_R.woff`·`KBLJump_B.woff` 추가, 날짜 줄은 B(700). 서버 정적 허용 목록도 woff 경로로 교체.
+- **근거**: 1280px 22.4px·390px 12.4px로 날짜 줄 잉크가 DEC 왼쪽~2026 오른쪽과 1px 이내, 700 글꼴 loaded, 가로 넘침 없음. `npm run check` 통과.
