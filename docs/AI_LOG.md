@@ -1206,3 +1206,7 @@ Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키�
 - **추가 요청(사람)**: 모바일 화살표 가로 길이를 2/3 정도로.
 - **수정(AI)**: SVG에 `preserveAspectRatio="xMaxYMid slice"`를 주고 ≤740px에서 폭만 40→27px로 줄여, 화살촉 크기는 그대로 두고 꼬리만 짧게 함. 버튼 칸도 48→36px.
 - **근거**: 390px 화살표 27px·가로 넘침 없음, 820·1280px 40px 그대로. `npm run check` 통과.
+- **추가 요청(사람)**: 오늘 영역 날짜·시간 줄 글씨체를 물마루(mushsooni.github.io)로.
+- **확인(AI)**: GitHub 저장소 라이선스가 SIL OFL 1.1이라 웹 페이지에 넣어 배포해도 됨(라이선스 사본 동봉, 폰트 이름 유지 조건). 공식 릴리스 v1.0 `Mulmaru.zip`(615KB)에서 `Mulmaru.woff2`(100KB)만 사용.
+- **수정(AI)**: `public/fonts/Mulmaru.woff2`·`Mulmaru-LICENSE.txt` 추가, `@font-face` 등록 후 `.today-date`에만 적용. 로컬 서버 정적 파일 허용 목록(`server/supabase-app.js`)에 woff2 경로 추가(Vercel은 public을 직접 서빙). CSP는 `default-src 'self'`라 변경 없음.
+- **근거**: 1280px 글자 크기 23.5px, 390px 13.0px로 날짜 줄 잉크가 DEC 왼쪽~2026 오른쪽과 1px 이내로 일치, 가로 넘침 없음. `npm run check` 통과.

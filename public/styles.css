@@ -560,3 +560,6 @@
 @media(max-width:740px){#month-korean .month-year{display:none}}
 /* 모바일 화살표 가로 2/3(40→27px, 2026-12-16 사용자 결정). slice로 화살촉은 그대로 두고 꼬리만 짧아진다 */
 @media(max-width:740px){.month-arrow{width:27px}.month-nav #prev,.month-nav #next{flex-basis:36px;width:36px}}
+/* 오늘 영역 날짜·시간 줄은 물마루 픽셀 폰트(SIL OFL 1.1, fonts/Mulmaru-LICENSE.txt, 2026-12-16 사용자 결정) */
+@font-face{font-family:'Mulmaru';src:url('/fonts/Mulmaru.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+.today-panel .today-heading .today-date{font-family:'Mulmaru','ChosunGuFull','ChosunGu','Malgun Gothic',sans-serif}
