@@ -87,7 +87,8 @@ function renderCalendar(){
   const monthKey=`${state.year}-${String(state.month+1).padStart(2,'0')}`;
   {const {y,m}=todayYM();$('month-name').textContent=months[m];$('month-number').textContent=String(m+1).padStart(2,'0');
   $('year').innerHTML=`${String(y).slice(0,2)}<br>${String(y).slice(2)}`;}
-  $('month-korean').textContent=`${state.year}년 ${state.month+1}월`;
+  // 모바일(≤740px)은 연도를 숨기고 월만 보인다(2026-12-16 사용자 결정). 숫자만 넣으므로 이스케이프 불필요.
+  $('month-korean').innerHTML=`<span class="month-year">${Number(state.year)}년</span>${Number(state.month)+1}월`;
   $('calendar').setAttribute('aria-label',`${state.year}년 ${state.month+1}월 경기 달력`);
   let html=weekdays.map(w=>`<div class="weekday">${w}</div>`).join('');
   for(let i=0;i<total;i++){

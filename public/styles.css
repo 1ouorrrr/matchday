@@ -556,3 +556,5 @@
 
 /* PC 월 이동 글씨 크게(2026-12-16 사용자 요청). 901~1023px는 팀 배지 65%+월 이동이 폭을 넘으므로 기존 크기 */
 @media(min-width:1024px){.month-nav>span#month-korean{font-size:17px;font-weight:700}.month-nav .today{font-size:13px;padding:6px 15px}}
+#month-korean .month-year{margin-right:.3em}
+@media(max-width:740px){#month-korean .month-year{display:none}}
