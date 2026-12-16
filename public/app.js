@@ -338,7 +338,7 @@ function fitDailyQuote(){
     quote.style.setProperty('--quote-gap',Math.max(0,bottom+8-quote.getBoundingClientRect().top)+'px');
   }
   // 가장 긴 줄이 날짜·시간 줄 폭을 넘지 않게 글자 크기를 정한 뒤, 짧은 줄은 자간으로 같은 폭을 맞춘다.
-  const clock=glyphBox($('today-clock')),clockWidth=clock?clock.right-quote.getBoundingClientRect().left:Infinity;
+  const clock=trueInk($('today-clock')),clockWidth=clock?clock.right-quote.getBoundingClientRect().left:Infinity;
   const stacked=!matchMedia('(min-width:901px)').matches;
   const limit=stacked?available():Math.min(available(),clockWidth);
   // 세로 배치(≤900px)에서는 글자를 줄이지 않고 오른쪽 칸 폭에 맞춰 어절 단위로 줄을 채운다.
@@ -390,7 +390,7 @@ function stackedQuoteMarkup(quote){
 }
 // 사용자 요청: 문구 각 줄의 자간을 넓혀 위의 날짜·시간 줄과 가로 길이를 맞춘다(줄바꿈 모드에서는 하지 않는다).
 function justifyQuoteLines(quote,lines){
-  const clock=glyphBox($('today-clock'));
+  const clock=trueInk($('today-clock'));
   if(!clock||quote.classList.contains('quote-wrap'))return;
   const qbox=quote.getBoundingClientRect(),target=matchMedia('(min-width:901px)').matches?clock.right-qbox.left:qbox.width-1;
   if(target>quote.getBoundingClientRect().width+1)return;
@@ -451,17 +451,22 @@ function sizeTodayHeading(){
   // 사용자 요청: 날짜·시간 한 줄이 위의 월 글자(DEC~2026) 묶음과 같은 가로 길이가 되도록 글자 크기를 맞춘다.
   // 상자가 아니라 실제 글자 잉크 기준: DEC의 D 왼쪽 선 ~ 2026 오른쪽 선.
   heading.style.removeProperty('margin-left');
-  const monthInk=glyphBox($('month-name')),yearInk=[glyphBox(year),glyphBox(year,true)].filter(Boolean);
-  // 오른쪽 끝은 2026 글자와 월 숫자 원(12) 중 더 오른쪽 선(2026-12-16 사용자 결정: D 왼쪽 선~원 오른쪽 선).
+  // 2026-12-16 사용자 결정: 글자 상자가 아니라 실제로 칠해진 잉크 선 기준으로 맞춘다(왼쪽 D 잉크 선 ~ 오른쪽 원(12) 또는 2026 잉크 선 중 더 오른쪽).
+  const monthInk=trueInk($('month-name')),yearInk=[trueInk(year),trueInk(year,true)].filter(Boolean);
   const monthCircle=$('month-number')?.getBoundingClientRect();
   const inkLeft=monthInk?monthInk.left:month.getBoundingClientRect().left,inkRight=Math.max(yearInk.length?Math.max(...yearInk.map(g=>g.right)):year.getBoundingClientRect().right,monthCircle&&monthCircle.width?monthCircle.right:-Infinity);
   const lineLeft=inkLeft,target=inkRight-inkLeft;
-  // 자간을 넓히면 마지막 글자 뒤에도 자간이 붙으므로 그만큼 빼고 잰다(2026-12-16 글씨 작게·자간 넓게).
-  const trail=()=>parseFloat(getComputedStyle(time).letterSpacing)||0;
-  const inkWidth=()=>{const g=glyphBox(time);return (g?g.right-g.left:time.getBoundingClientRect().width)-trail()};let low=6,high=64;
-  while(high-low>.05){const size=(low+high)/2;heading.style.fontSize=size+'px';if(inkWidth()<=target)low=size;else high=size;}
+  const inkWidth=()=>{const g=trueInk(time);return g?g.right-g.left:time.getBoundingClientRect().width};let low=6,high=64;
+  while(high-low>.01){const size=(low+high)/2;heading.style.fontSize=size+'px';if(inkWidth()<=target)low=size;else high=size;}
   heading.style.fontSize=low+'px';
-  const timeInk=glyphBox(time);if(timeInk)heading.style.marginLeft=(lineLeft-timeInk.left)+'px';
+  // CSS에 원래 있는 왼쪽 여백(음수일 수 있음)에 더해야 정확히 맞는다.
+  const timeInk=trueInk(time);if(timeInk)heading.style.marginLeft=((parseFloat(getComputedStyle(heading).marginLeft)||0)+lineLeft-timeInk.left)+'px';
+  // PC: 오늘의 문구도 첫 글자 잉크 왼쪽 선을 D 왼쪽 선에 맞춘다(2026-12-16 사용자 결정). 세로 배치에서는 문구가 오른쪽 칸이라 하지 않는다.
+  const quoteP=$('today-panel').querySelector('p');
+  if(quoteP){quoteP.style.removeProperty('margin-left');
+    const text=quoteP.textContent.trim();
+    if(text&&matchMedia('(min-width:901px)').matches){const cs=getComputedStyle(quoteP),size=parseFloat(cs.fontSize),b=glyphBearing(text[0],`${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`,size);
+      quoteP.style.marginLeft=((parseFloat(cs.marginLeft)||0)+lineLeft-(quoteP.getBoundingClientRect().left+b.left))+'px';}}
   fitDailyQuote();
   fitTodayGame();
   alignMonthAgenda();
@@ -717,6 +722,31 @@ function markAgendaOverflow(){const list=$('month-agenda-list');list.classList.t
 // Glyph box of an element's first (or last) text line, so the cover blocks line up by the ink, not by line boxes.
 const glyphCanvas=document.createElement('canvas').getContext('2d');
 function pageGlyph(el,last=false){const g=glyphBox(el,last);return g&&{...g,top:g.top+scrollY,bottom:g.bottom+scrollY};}
+// 글자 상자(glyphBox)에서 첫 글자 왼쪽 여백·끝 글자 오른쪽 여백과 끝 자간을 빼, 실제로 칠해진 잉크의 왼쪽·오른쪽 선을 구한다.
+// canvas measureText의 잉크 값은 글꼴에 따라 정수로 반올림되어 1px 가까이 어긋나므로, 글자를 8배로 그려 픽셀을 직접 훑는다(2026-12-16).
+const inkCanvas=document.createElement('canvas'),inkCache=new Map();
+function glyphBearing(ch,font,size){
+  const key=font+'|'+size+'|'+ch;if(inkCache.has(key))return inkCache.get(key);
+  const k=8,px=size*k,pad=Math.ceil(px*.5),ctx=inkCanvas.getContext('2d',{willReadFrequently:true});
+  ctx.font=font.replace(/\d+(\.\d+)?px/,px+'px');const adv=ctx.measureText(ch).width;
+  inkCanvas.width=Math.ceil(adv+pad*2);inkCanvas.height=Math.ceil(px*2);
+  ctx.font=font.replace(/\d+(\.\d+)?px/,px+'px');ctx.textBaseline='middle';ctx.fillStyle='#000';ctx.fillText(ch,pad,inkCanvas.height/2);
+  const {data,width,height}=ctx.getImageData(0,0,inkCanvas.width,inkCanvas.height);let lo=-1,hi=-1;
+  for(let x=0;x<width;x++){for(let y=0;y<height;y++){if(data[(y*width+x)*4+3]>=128){if(lo<0)lo=x;hi=x;break;}}}
+  const out=lo<0?{left:0,right:adv/k,advance:adv/k}:{left:(lo-pad)/k,right:(hi+1-pad)/k,advance:adv/k};
+  inkCache.set(key,out);return out;
+}
+function trueInk(el,last=false){
+  const g=glyphBox(el,last);if(!g)return null;
+  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.textContent.trim()&&!n.parentElement.closest('.quote-emoji')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP});
+  let node,pick=null;while((node=walker.nextNode())){pick=node;if(!last)break;}
+  const text=pick.textContent.trim(),cs=getComputedStyle(pick.parentElement),size=parseFloat(cs.fontSize);
+  const font=`${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+  // glyphBox의 좌우는 이미 반올림된 canvas 잉크 값이 섞여 있으므로, 글자 상자(range) 좌우에 픽셀로 잰 여백만 더한다.
+  const range=document.createRange();range.selectNodeContents(pick);const rects=range.getClientRects(),box=rects[last?rects.length-1:0];
+  const first=glyphBearing(text[0],font,size),end=glyphBearing(text[text.length-1],font,size),ls=parseFloat(cs.letterSpacing)||0;
+  return {...g,left:box.left+first.left,right:box.right-ls-(end.advance-end.right)};
+}
 function glyphBox(el,last=false){
   if(!el)return null;
   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.textContent.trim()&&!n.parentElement.closest('.quote-emoji')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP});
