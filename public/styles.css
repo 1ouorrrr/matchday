@@ -558,3 +558,5 @@
 @media(min-width:1024px){.month-nav>span#month-korean{font-size:17px;font-weight:700}.month-nav .today{font-size:13px;padding:6px 15px}}
 #month-korean .month-year{margin-right:.3em}
 @media(max-width:740px){#month-korean .month-year{display:none}}
+/* 모바일 화살표 가로 2/3(40→27px, 2026-12-16 사용자 결정). slice로 화살촉은 그대로 두고 꼬리만 짧아진다 */
+@media(max-width:740px){.month-arrow{width:27px}.month-nav #prev,.month-nav #next{flex-basis:36px;width:36px}}
