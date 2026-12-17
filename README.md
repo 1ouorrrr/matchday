@@ -15,7 +15,7 @@ npm start              # http://localhost:3000 (PORT로 변경 가능)
 ```
 
 Supabase 프로젝트에 `supabase/migrations/*.sql`을 순서대로 적용해야 합니다(설명: `docs/SUPABASE.md`, 배포: `docs/DEPLOYMENT.md`).
-`.env`는 `.gitignore`로 제외하며 저장소에는 값이 빈 `.env.example`만 있습니다. 공개 배포 주소는 위의 Vercel 주소입니다.
+`.env`는 `.gitignore`로 제외하며 저장소에는 값이 빈 `.env.example`만 있습니다.
 
 ## 핵심 기능
 
@@ -36,8 +36,8 @@ Supabase 프로젝트에 `supabase/migrations/*.sql`을 순서대로 적용해�
 
 - 목록에는 2026년 일정을 실제로 받아 확인한 대회만 넣었습니다(12월 기준 40개, 비시즌 리그는 빠짐). 종목에 국내·해외 리그가 함께 있으면 '농구(국내)/농구(해외)'처럼 나눕니다.
 - 팀 이름은 가장 짧은 약칭으로 표시합니다. LoL은 Leaguepedia 공식 약칭, ESPN·MLB는 약칭, 국내 리그는 흔히 쓰는 한글 약칭 표를 씁니다.
-- 시각이 확정되지 않은 경기나 발표되지 않은 일정은 가짜 경기로 채우지 않습니다. 받지 못한 대회는 '무료 API 범위', '요청 속도 제한', '비시즌' 등 이유를 안내합니다.
-- KBO 공식 사이트·네이버처럼 자동 수집을 금지한 곳은 크롤링하지 않습니다. 키 발급부터 무료 범위 결정까지의 과정은 `docs/API_KEY_JOURNEY.md`에 있습니다.
+- 받지 못한 대회는 '무료 API 범위', '요청 속도 제한', '비시즌' 등 이유를 안내합니다.
+- 키 발급부터 무료 범위 결정까지의 과정은 `docs/API_KEY_JOURNEY.md`에 있습니다.
 - 경기 시각은 UTC로 저장하고 한국 시간(KST)으로 표시합니다. 다시 받아도 경기 ID가 유지되어 메모가 사라지지 않습니다.
 
 ## 구조와 보안
@@ -77,5 +77,3 @@ npm test
 - [API 키와 무료 범위 결정 과정](docs/API_KEY_JOURNEY.md)
 - [과제 기준별 구현 현황](docs/ASSIGNMENT.md)
 - [데이터 형식](docs/DATA_FORMAT.md) · [Supabase](docs/SUPABASE.md) · [배포](docs/DEPLOYMENT.md)
-
-이 저장소에는 학생의 성명·학번·답안지를 넣지 않습니다. 기존 SQLite 데이터(`server/app.js`, `database.js`, `auth.js`)는 이전·회귀 검사용으로만 남겨 두고, 실제 실행 경로는 Supabase입니다.
