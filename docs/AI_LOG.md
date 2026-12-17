@@ -1224,3 +1224,4 @@ Supabase matchday 프로젝트 생성과 서울 리전 확인 완료. DB 스키�
 - **문제(AI 점검)**: ① 기존 `glyphBox`는 이미 canvas 잉크 값으로 좌우를 보정하는데, 새로 만든 보정을 그 위에 한 번 더 더해 이중 계산. ② canvas `actualBoundingBox` 값이 글꼴에 따라 정수로 반올림되어(Impact D 왼쪽 -4 vs 실제 -5) 1px 가까이 어긋남. ③ 날짜 줄에 원래 있던 CSS 왼쪽 여백(약 -0.9px)을 무시하고 inline 여백을 덮어씀.
 - **수정(AI)**: 글자 상자(range) 좌우에 "글자를 8배로 그려 픽셀로 잰 여백"만 더하는 `trueInk`로 통일, 여백은 CSS 값에 더함, 맞춤 반복 정밀도 0.05→0.01px. 자간 .12em→.2em. PC에서 오늘의 문구(p) 첫 글자 잉크 왼쪽을 D 왼쪽 선에 맞추고, 문구 오른쪽 맞춤 기준도 같은 `trueInk`로.
 - **근거**: 픽셀 측정(8배) 결과 날짜 줄 왼쪽/오른쪽 vs D 왼쪽/원 오른쪽: 390px 19.88~159.95 / 19.88·160.05, 820px 34.38~324.76 / 34.38·324.86, 1280px 59.00~305.22 / 59.00·305.30. PC 문구 두 줄 왼쪽 59.00·58.88. 가로 넘침 없음, `npm run check` 통과.
+- **배포(사람 지시 → AI 실행)**: 사용자가 배포를 지시. security-reviewer 점검 결과 "배포 가능"(정적 목록은 고정 경로만, innerHTML은 숫자만, 비밀값 없음, inline style 속성 없음). 39ef07c..f9ac020 main 푸시. 배포 사이트에서 styles.css 자간 .2em, `/fonts/KBLJump_R.woff` 200(font/woff), app.js `trueInk` 포함, `/api/datasets` 200 확인.
